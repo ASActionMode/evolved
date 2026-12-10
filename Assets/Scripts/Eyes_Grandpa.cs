@@ -3,12 +3,12 @@ using UnityEngine;
 public class Eyes_Grandpa : MonoBehaviour
 {
     public Camera CameraView;
-    public float ViewRange = 24f;
+    public float ViewRange = 100f;
     public GameObject Player;
     public bool IsChasing;
     public bool Seeing;
     public float TimerStopVision;
-    public float MaxVisionConvinced = 4.5f;
+    public float MaxVisionConvinced = 4f;
     public AudioSource Talk;
     public AudioClip[] YappingClips;
     public float SquareMagnitude;
@@ -21,80 +21,103 @@ public class Eyes_Grandpa : MonoBehaviour
     public float OriginalGrandpaPitch = 1f;
     public DoorLogic prisonerDoor;
 
-    private float _yapCooldown;
-
-    private void Start()
+    private void FixedUpdate()
     {
-        if (ViewRange <= 0f) ViewRange = 24f;
-        if (MaxVisionConvinced <= 0f) MaxVisionConvinced = 4.5f;
-    }
-
-    public void FixedUpdate()
-    {
-        if (_yapCooldown > 0f) _yapCooldown -= Time.fixedDeltaTime;
-
-        if (Player == null || AI == null || AI.IsDying || Paused.IsPaused)
+        if (Paused.IsPaused) return;
+        if (Player == null || AI == null || PlayerStatus == null)
         {
             Seeing = false;
             return;
         }
 
-        if (PlayerStatus != null && (PlayerStatus.Killed || PlayerStatus.HidingFromHouseEnemy))
+        if (PlayerStatus.Killed)
         {
             Seeing = false;
             return;
         }
 
-        Vector3 toPlayer = Player.transform.position - transform.position;
-        SquareMagnitude = toPlayer.sqrMagnitude;
-        bool inRange = toPlayer.magnitude <= ViewRange;
-        bool inCone = Vector3.Angle(transform.forward, toPlayer.normalized) <= 68f;
+        Eyes_Granny.DifficultyVision(PlayerStatus, ref ViewRange, ref MaxVisionConvinced);
 
-        Seeing = false;
-        if (inRange && inCone)
+        if (Talk != null)
         {
-            if (Physics.Raycast(transform.position, toPlayer.normalized, out RaycastHit hit, ViewRange, ~0, QueryTriggerInteraction.Ignore))
+            if (!AI.IsDying)
             {
-                if (hit.collider.CompareTag("Player"))
-                    Seeing = true;
+                Talk.pitch = OriginalGrandpaPitch;
+                Talk.volume = .25f;
+            }
+            else
+            {
+                if (Talk.pitch > 0f) Talk.pitch -= Time.deltaTime * .2f;
+                else if (Talk.pitch < 0f) Talk.pitch = 0f;
+                Talk.volume -= Time.deltaTime * .25f;
             }
         }
 
-        if (Seeing)
+        Vector3 playerPos = Player.transform.position;
+        Vector3 toPlayer = playerPos - transform.position;
+        SquareMagnitude = toPlayer.sqrMagnitude;
+
+        bool inView = CameraView != null
+            ? Eyes_Granny.InView(CameraView, playerPos)
+            : toPlayer.magnitude <= Mathf.Sqrt(Mathf.Max(1f, ViewRange)) &&
+              Vector3.Angle(transform.forward, toPlayer.normalized) <= 68f;
+
+        bool blocked = false;
+        if (Physics.Linecast(transform.position, playerPos, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore))
+            blocked = !hit.collider.CompareTag("Player");
+        else
+            blocked = true;
+
+        if (blocked || (prisonerDoor != null && prisonerDoor.Locked) || AI.dizzy)
+            Seeing = false;
+        else if (SquareMagnitude < ViewRange && inView)
         {
-            TimerStopVision = 0f;
-            if (!PlayerSpotted)
+            AI.IsChasing = true;
+            if (!IsChasing)
             {
-                PlayerSpotted = true;
-                if (SeeS != null && !SeeS.isPlaying) SeeS.Play();
-                if (Talk != null && YappingClips != null && YappingClips.Length > 0 && _yapCooldown <= 0f)
+                if (!AI.IsDying && Talk != null && YappingClips != null && YappingClips.Length > 0)
                 {
-                    _yapCooldown = 5f;
-                    AudioClip clip = YappingClips[Random.Range(0, YappingClips.Length)];
-                    if (clip != null) Talk.PlayOneShot(clip);
+                    int clip = Random.Range(0, YappingClips.Length);
+                    if (NoiseObjGranny != null)
+                        Instantiate(NoiseObjGranny, AI.transform.position, AI.transform.rotation);
+                    AudioClip yap = YappingClips[clip];
+                    if (yap != null) Talk.PlayOneShot(yap);
                 }
-                if (NoiseObjGranny != null)
-                    Instantiate(NoiseObjGranny, Player.transform.position, Quaternion.identity);
+                AI.ChaseAction();
+                if ((!AI.gameObject.activeSelf || AI.Ally == null || !AI.Ally.IsChasing) && SeeS != null)
+                    SeeS.Play();
                 if (E != null) E.SeenOnce = true;
             }
             IsChasing = true;
-            AI.ChaseAction();
+            Seeing = true;
+            PlayerSpotted = true;
+            AI.UnSeenPlayer = false;
+            TimerStopVision = 0f;
             if (AI.ScreenEffects != null) AI.ScreenEffects.NormalSee = true;
         }
-        else if (IsChasing)
+
+        if (AI.IsChasing && !AI.IsAngry)
         {
-            TimerStopVision += Time.fixedDeltaTime;
-            if (TimerStopVision >= MaxVisionConvinced)
+            if (!Seeing)
             {
+                TimerStopVision += Time.fixedDeltaTime;
+                if (TimerStopVision < MaxVisionConvinced) return;
+
                 TimerStopVision = 0f;
+                AI.UnSeenPlayer = true;
+                AI.StopChase();
                 IsChasing = false;
                 PlayerSpotted = false;
-                AI.StopChase();
                 if (AI.ScreenEffects != null)
                 {
                     bool allyChasing = AI.Ally != null && AI.Ally.EnemyVision != null && AI.Ally.EnemyVision.IsChasing;
                     AI.ScreenEffects.NormalSee = allyChasing;
                 }
+            }
+            else
+            {
+                AI.UnSeenPlayer = false;
+                TimerStopVision = 0f;
             }
         }
     }

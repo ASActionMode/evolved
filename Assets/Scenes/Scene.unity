@@ -309,6 +309,7 @@ GameObject:
   - component: {fileID: 11575}
   - component: {fileID: 11176}
   - component: {fileID: 12672}
+  - component: {fileID: 739200001}
   m_Layer: 8
   m_Name: CameraPivot
   m_TagString: Player
@@ -617573,6 +617574,24 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!114 &739200001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 49}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aac6475ba865ed4a67c0b69efc7fc8bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HeadBobController
+  camAnimation: {fileID: 11575}
+  days: {fileID: 13446}
+  fps: {fileID: 12952}
+  day1and2Clip: {fileID: 7400000, guid: 1b61ffc5372266b4992f9a612699c537, type: 2}
+  day3and4Clip: {fileID: 7400000, guid: d8819afec6e1adb49afe06b8cb9661e0, type: 2}
+  day5Clip: {fileID: 7400000, guid: b453a6c925b8f2b48afcd2491f15a119, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
