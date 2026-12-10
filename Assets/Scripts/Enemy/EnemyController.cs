@@ -60,6 +60,9 @@ public class EnemyController : MonoBehaviour
         };
         MaxTimerRecoverGranny = recover;
         MaxTimerRecoverGrandpa = recover;
+
+        if (Granny != null) Granny.SetActive(false);
+        if (Grandpa != null) Grandpa.SetActive(false);
     }
 
     private void Update()
@@ -87,6 +90,34 @@ public class EnemyController : MonoBehaviour
                 SpawnGrandpa();
             }
         }
+
+        if (GrandpaBed == null) return;
+        if (!GrandpaBed.activeSelf)
+        {
+            TimerInBed = 0f;
+        }
+        else
+        {
+            TimerInBed += Time.deltaTime;
+            if (TimerInBed >= MaxBedSleep && !GrandpaKilled)
+            {
+                GrandpaBed.SetActive(false);
+                MurderNoise2();
+                if (Grandpa != null)
+                {
+                    Grandpa.SetActive(true);
+                    var ai = Grandpa.GetComponent<AI_Grandpa>();
+                    if (ai != null)
+                    {
+                        ai.enabled = true;
+                        ai.ResetAIDecision();
+                    }
+                }
+            }
+        }
+
+        if (ShotgunGrandpaBed != null && ShotgunGrandpa != null)
+            ShotgunGrandpaBed.SetActive(ShotgunGrandpa.activeSelf);
     }
 
     // type: 0 = normal ragdoll, 1 = ice/frozen, 2 = crystal/lava
@@ -169,6 +200,8 @@ public class EnemyController : MonoBehaviour
     {
         GrannyKilled = false;
         GrandpaKilled = false;
+        if (Granny != null) Granny.SetActive(false);
+        if (Grandpa != null) Grandpa.SetActive(false);
         SpawnCheck?.EnterF1();
         TH?.StopAll();
         if (GrandpaBed != null) GrandpaBed.SetActive(false);
@@ -258,18 +291,34 @@ public class EnemyController : MonoBehaviour
     public void GrandpaySleep(int SpotChoosen)
     {
         if (GrandpaBed == null) return;
+        if (Grandpa != null) Grandpa.SetActive(false);
+
         Transform spot = SpotChoosen switch
         {
             1 => Bedroom1Spot,
             2 => Bedroom2Spot,
             _ => CouchSpot
         };
+        Transform gun = SpotChoosen switch
+        {
+            1 => ShotgunBedSpot_1,
+            2 => ShotgunBedSpot_2,
+            _ => ShotgunCouchSpot
+        };
+
         if (spot != null)
         {
             GrandpaBed.transform.position = spot.position;
             GrandpaBed.transform.rotation = spot.rotation;
-            GrandpaBed.SetActive(true);
+            if (gun != null && ShotgunGrandpaBed != null)
+            {
+                ShotgunGrandpaBed.transform.position = gun.position;
+                ShotgunGrandpaBed.transform.rotation = gun.rotation;
+            }
         }
+
+        TimerInBed = 0f;
+        GrandpaBed.SetActive(true);
     }
 
     public void SlendrinaSpawn()
