@@ -16,6 +16,10 @@
 DummyDLL/
 AuxiliaryFiles/
 Extracted/
+dump.cs
+il2cpp.h
+script.json
+stringliteral.json
 
 .utmp/
 /[Ll]ibrary/
