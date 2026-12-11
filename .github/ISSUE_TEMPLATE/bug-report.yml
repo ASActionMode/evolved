@@ -27,9 +27,9 @@ body:
     attributes:
       label: "Operating System:"
       options:
+        - "Universal"
         - "Android/iOS"
         - "Windows/Linux/Mac"
-        - "Universal"
     validations:
       required: true
 
@@ -50,7 +50,7 @@ body:
         2. 
         3. 
     validations:
-      required: true
+      required: false
 
   - type: "input"
     id: "game-version"
