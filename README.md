@@ -1,6 +1,6 @@
 # Core Developers
 
-<img src="docs/DVloper.png" alt="DVloper" width="50" /> <img src="docs/Kelsa.png" alt="Kelsa" width="50" /> <img src="docs/ASActionMode.png" alt="ASActionMode" width="50" />
+<img src="docs/DVloper.png" alt="DVloper" width="50" /> <img src="docs/OmGi.png" alt="OmGi" width="50" /> <img src="docs/Kelsa.png" alt="Kelsa" width="50" /> <img src="docs/ASActionMode.png" alt="ASActionMode" width="50" />
 
 > [!WARNING]
 > Granny 3 OSP is a non-vanilla modded game of Granny 3 and still in development.
