@@ -17,7 +17,8 @@ public class PlayerMovement : MonoBehaviour
     public float walkSpeed = 6.0f;
     public float crouchSpeed = 3.6f;
     public float webSpeedMultiplier = 0.45f;
-    public float gravity = 20.0f;
+    public float gravity = 26.0f;
+    public float maxFallSpeed = 45.0f;
     public float smoothAccelRate = 12.0f;
     public float smoothDecelRate = 14.0f;
 
@@ -34,6 +35,7 @@ public class PlayerMovement : MonoBehaviour
     private float _stepTimer;
     private Transform _activePlatform;
     private Vector3 _lastPlatformPosition;
+    private readonly RaycastHit[] _groundHits = new RaycastHit[8];
 
     public void Initialize(MobileFPS fps, PlayerCrouch crouch)
     {
@@ -44,7 +46,7 @@ public class PlayerMovement : MonoBehaviour
             controller = fps.characterController;
             walkSpeed = fps.SpeedMove > 0f ? fps.SpeedMove : 6.0f;
             crouchSpeed = fps.SpeedMoveCrouch > 0f && fps.SpeedMoveCrouch < walkSpeed ? fps.SpeedMoveCrouch : walkSpeed * 0.6f;
-            gravity = fps.FallSpeed > 0f ? fps.FallSpeed : 20.0f;
+            gravity = fps.FallSpeed > 0f ? fps.FallSpeed : 26.0f;
             fallingHolder = fps.FallingHolder;
             if (footStep == null)
                 footStep = fps.GetComponentInChildren<FootStep>();
@@ -89,7 +91,10 @@ public class PlayerMovement : MonoBehaviour
         if (isGrounded && _verticalVelocity < 0f)
             _verticalVelocity = -2f;
         else
+        {
             _verticalVelocity -= gravity * Time.deltaTime;
+            _verticalVelocity = Mathf.Max(_verticalVelocity, -Mathf.Max(1f, maxFallSpeed));
+        }
 
         Vector3 motion = _horizontalVelocity + Vector3.up * _verticalVelocity;
         controller.Move(motion * Time.deltaTime);
@@ -139,10 +144,21 @@ public class PlayerMovement : MonoBehaviour
         if (controller.isGrounded)
             return true;
 
-        if (legacyFps != null && legacyFps.groundCheck != null)
+        float radius = Mathf.Clamp(controller.radius * 0.9f, 0.08f, 0.45f);
+        Vector3 feet = transform.position + controller.center - Vector3.up * Mathf.Max(0f, controller.height * 0.5f - radius);
+        Vector3 origin = feet + Vector3.up * 0.03f;
+        float castDistance = 0.15f;
+        LayerMask mask = legacyFps != null && legacyFps.groundLayerMask.value != 0
+            ? legacyFps.groundLayerMask
+            : (LayerMask)~0;
+
+        int hitCount = Physics.SphereCastNonAlloc(origin, radius, Vector3.down, _groundHits, castDistance, mask, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < hitCount; i++)
         {
-            LayerMask mask = legacyFps.groundLayerMask.value != 0 ? legacyFps.groundLayerMask : ~0;
-            return Physics.CheckSphere(legacyFps.groundCheck.position, legacyFps.groundCheckRadius, mask, QueryTriggerInteraction.Ignore);
+            Collider hit = _groundHits[i].collider;
+            if (hit == null) continue;
+            if (hit.transform == transform || hit.transform.IsChildOf(transform)) continue;
+            if (_groundHits[i].normal.y > 0.25f) return true;
         }
         return false;
     }

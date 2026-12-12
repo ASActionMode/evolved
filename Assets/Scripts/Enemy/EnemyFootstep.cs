@@ -15,7 +15,8 @@ public class EnemyFootstep : MonoBehaviour
     private void Update()
     {
         Transform origin = SPRayGround != null ? SPRayGround : transform;
-        if (Physics.Raycast(origin.position, Vector3.down, out RaycastHit hit, RayDistance, LS.value != 0 ? LS : ~0))
+        int mask = LS.value != 0 ? LS.value : ~0;
+        if (Physics.Raycast(origin.position, Vector3.down, out RaycastHit hit, RayDistance, mask))
         {
             InWater = hit.collider.CompareTag("water");
             CurrentGround = hit.collider.CompareTag("grus") ? 1f : (InWater ? 2f : 0f);

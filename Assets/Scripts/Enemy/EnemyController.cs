@@ -47,9 +47,15 @@ public class EnemyController : MonoBehaviour
     public Transform ShotgunBedSpot_2;
     public Transform ShotgunCouchSpot;
 
+    private Days _days;
+    private bool _grannySpawnChecked;
+    private float _dayBeganTime = -1f;
+
     private void Start()
     {
-        int diff = PlayerPrefs.GetInt(GameSettingsKeys.Difficulty, 1);
+        _days = FindFirstObjectByType<Days>();
+
+        int diff = DifficultyLevel.Current;
         float recover = diff switch
         {
             0 => 150f,
@@ -68,6 +74,8 @@ public class EnemyController : MonoBehaviour
     private void Update()
     {
         if (Paused.IsPaused) return;
+
+        CheckGrannySpawnedAfterIntro();
 
         if (GrannyKilled)
         {
@@ -118,6 +126,36 @@ public class EnemyController : MonoBehaviour
 
         if (ShotgunGrandpaBed != null && ShotgunGrandpa != null)
             ShotgunGrandpaBed.SetActive(ShotgunGrandpa.activeSelf);
+    }
+
+    private void CheckGrannySpawnedAfterIntro()
+    {
+        if (_grannySpawnChecked) return;
+
+        if (_days == null || !_days.BeganDay)
+        {
+            _dayBeganTime = -1f;
+            return;
+        }
+
+        if (_dayBeganTime < 0f)
+        {
+            _dayBeganTime = Time.time;
+            return;
+        }
+
+        if (Time.time - _dayBeganTime < 0.5f) return;
+
+        _grannySpawnChecked = true;
+        bool enabled = GameSettingsKeys.GetBool(GameSettingsKeys.GrannyEnabled, true);
+        bool active = Granny != null && Granny.activeInHierarchy;
+        if (enabled && !GrannyKilled && !active)
+        {
+#if UNITY_EDITOR
+            Debug.LogWarning("[EnemyController] Granny was inactive after intro; forcing SpawnGranny().");
+#endif
+            SpawnGranny();
+        }
     }
 
     // type: 0 = normal ragdoll, 1 = ice/frozen, 2 = crystal/lava
@@ -200,6 +238,8 @@ public class EnemyController : MonoBehaviour
     {
         GrannyKilled = false;
         GrandpaKilled = false;
+        _grannySpawnChecked = false;
+        _dayBeganTime = -1f;
         if (Granny != null) Granny.SetActive(false);
         if (Grandpa != null) Grandpa.SetActive(false);
         SpawnCheck?.EnterF1();

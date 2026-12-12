@@ -83,8 +83,11 @@ public class ShootLogic : MonoBehaviour
             if (hit.collider.CompareTag("Player") && CanPlayerGetShoot)
             {
                 if (BloodEffect != null)
-                    Instantiate(BloodEffect, hit.point, Quaternion.identity);
-                Status?.GrandpaCaughtYou();
+                {
+                    if (Status != null) Status.SpawnTrackedBloodEffect(BloodEffect, hit.point);
+                    else Instantiate(BloodEffect, hit.point, Quaternion.identity);
+                }
+                Status?.GunshotDeath();
             }
             else if (hit.collider.GetComponent<GasExplosion>() is GasExplosion gas)
             {

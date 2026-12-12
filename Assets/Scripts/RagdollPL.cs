@@ -62,7 +62,7 @@ public class RagdollPL : MonoBehaviour
 
     private IEnumerator DestroyTimer()
     {
-        yield return new WaitForSeconds(4.5f);
+        yield return new WaitForSeconds(6f);
         Destroy(gameObject);
     }
 

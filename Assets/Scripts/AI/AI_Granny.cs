@@ -145,29 +145,57 @@ public class AI_Granny : MonoBehaviour
     {
         if (Agent == null) Agent = GetComponent<NavMeshAgent>();
 
+        ApplyDifficultySettings();
+        ApplyWeaponMode();
+    }
+
+    private void ApplyDifficultySettings()
+    {
+        if (Agent == null) Agent = GetComponent<NavMeshAgent>();
+
+        float runSpeed;
+        float runAnim;
+        float walkSpeed;
+        float walkAnim;
+        DistanceJumpscare = 2.1f;
+
         switch (DifficultyLevel.Rules)
         {
-            case 0: Run_Speed = 2.5f; Run_Anim = 1.25f; TimerMaxShoot = 2f; break;
-            case 1: Run_Speed = 3.8f; Run_Anim = 1.9f; TimerMaxShoot = 1.5f; break;
-            case 2: Run_Speed = 5f; Run_Anim = 2.5f; TimerMaxShoot = 1f; break;
-            case 3: Run_Speed = 8.5f; Run_Anim = 4.25f; TimerMaxShoot = .6f; break;
-            case 4: Run_Speed = 10.5f; Run_Anim = 5f; DistanceJumpscare = 3.5f; TimerMaxShoot = .2f; break;
+            case 0:
+                runSpeed = 2.5f; runAnim = 1.25f; walkSpeed = 1.75f; walkAnim = 0.85f;
+                TimerMaxShoot = 2f;
+                break;
+            case 2:
+                runSpeed = 5f; runAnim = 2.5f; walkSpeed = 4f; walkAnim = 1.35f;
+                TimerMaxShoot = 1f;
+                break;
+            case 3:
+                runSpeed = 8.5f; runAnim = 4.25f; walkSpeed = 5.5f; walkAnim = 2.2f;
+                TimerMaxShoot = 0.6f;
+                break;
+            case 4:
+                runSpeed = 10.5f; runAnim = 5f; walkSpeed = 6.5f; walkAnim = 2.6f;
+                TimerMaxShoot = 0.2f;
+                DistanceJumpscare = 3.5f;
+                break;
+            default:
+                runSpeed = 3.8f; runAnim = 1.9f; walkSpeed = 3.2f; walkAnim = 1f;
+                TimerMaxShoot = 1.5f;
+                break;
         }
 
         float scale = DifficultyLevel.SpeedScale;
-        Run_Speed *= scale;
-        Run_Anim *= scale;
+        Run_Speed = runSpeed * scale;
+        Run_Anim = runAnim * scale;
         float walkScale = DifficultyLevel.WalkSpeedScale;
-        Walk_Speed *= walkScale;
-        Walk_Anim *= walkScale;
+        Walk_Speed = walkSpeed * walkScale;
+        Walk_Anim = walkAnim * walkScale;
 
         if (DifficultyLevel.IsSlientlo && Agent != null)
         {
             Agent.acceleration = Mathf.Max(Agent.acceleration, Run_Speed * 8f);
             Agent.angularSpeed = Mathf.Max(Agent.angularSpeed, 720f);
         }
-
-        ApplyWeaponMode();
     }
 
     private void ApplyWeaponMode()
@@ -750,8 +778,7 @@ public class AI_Granny : MonoBehaviour
         IsDying = false;
         timerDizzyMax = 14f;
         blastOn = true;
-        Walk_Speed = 3.8f * DifficultyLevel.WalkSpeedScale;
-        Walk_Anim = 1.9f * DifficultyLevel.WalkSpeedScale;
+        ApplyDifficultySettings();
     }
 
     public void HitWithStone(bool effectOn)
@@ -865,6 +892,7 @@ public class AI_Granny : MonoBehaviour
             EnemyVision.TimerStopVision = 0f;
         }
 
+        ApplyDifficultySettings();
         PlayClip(Idle, 1f);
         EnsureAgentOnNavMesh();
         ChooseWaypoint();

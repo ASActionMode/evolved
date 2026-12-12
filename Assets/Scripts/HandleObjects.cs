@@ -94,7 +94,7 @@ public class HandleObjects : MonoBehaviour
         if (Seed_11 != null) Seed_11.SetActive(useSeed && ver == 1 && !extras);
         if (Seed_10 != null) Seed_10.SetActive(useSeed && ver == 0 && !extras);
 
-        int diff = PlayerPrefs.GetInt(GameSettingsKeys.Difficulty, 1);
+        int diff = DifficultyLevel.Current;
         if (AmmoThere != null) AmmoThere.SetActive(diff < 3); // Extreme/Impossible limit extra ammo
     }
 }

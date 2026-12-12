@@ -500,7 +500,7 @@ namespace Granny3OSP.UI
         public void RefreshGameInfoStats()
         {
             string[] diffs = { "Easy", "Normal", "Hard", "Extreme", "Impossible" };
-            int d = Mathf.Clamp(PlayerPrefs.GetInt(GameSettingsKeys.Difficulty, 1), 0, 4);
+            int d = DifficultyLevel.Current;
             string diffStr = "Difficulty : " + diffs[d];
 
             bool grannyOn = GameSettingsKeys.GetBool(GameSettingsKeys.GrannyEnabled, true);

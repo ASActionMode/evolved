@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using Granny3OSP.UI;
 
@@ -17,6 +18,10 @@ public class PlayerStatus : MonoBehaviour
     public GameObject BloodSpatterHit;
     public bool CanBloodSpatter = true;
     public ScreenEffects ScreenEffects;
+
+    [Header("Death Sequence")]
+    public float DeathHoldDuration = 2.5f;
+    public float DeathFadeDuration = 1.6f;
     public bool IsJumpscared;
     public bool Killed;
     public AudioClip SoundHurt;
@@ -69,6 +74,10 @@ public class PlayerStatus : MonoBehaviour
 
     private bool _timerVisible;
     private AudioSource _localAudio;
+    private Coroutine _deathRoutine;
+    private Coroutine _jumpscareFallbackRoutine;
+    private bool _deathFinalized;
+    private readonly List<GameObject> _spawnedBlood = new List<GameObject>();
 
     private void Start()
     {
@@ -134,90 +143,134 @@ public class PlayerStatus : MonoBehaviour
 
     public void SquidDeath()
     {
-        if (Killed) return;
+        if (Killed || _deathFinalized) return;
         Killed = true;
         IsJumpscared = true;
         lookAtAlligator = true;
         if (Escapedo != null) Escapedo.DiedOnce = true;
         PlayerGettingStopped();
         GameHUDController.Instance?.SetBitenVisible(true);
-        StartCoroutine(SquidDeathCount());
-    }
-
-    private IEnumerator SquidDeathCount()
-    {
-        yield return new WaitForSeconds(2.0f);
-        GameHUDController.Instance?.SetBitenVisible(false);
-        AdvanceDayOrGameOver();
+        FinalizeDeath(false, false);
     }
 
     public void GrannyCaughtYou()
     {
-        if (Killed) return;
-        Killed = true;
+        if (Killed || IsJumpscared) return;
         IsJumpscared = true;
         LookAtGranny = true;
+        LookAtGrandpa = false;
+        lookAtAlligator = false;
         if (Escapedo != null) Escapedo.DiedOnce = true;
         PlayerGettingStopped();
-        if (CanBloodSpatter && BloodSpatterHit != null && Player != null)
-            Instantiate(BloodSpatterHit, Player.transform.position + Vector3.up, Quaternion.identity);
-        GameHUDController.Instance?.SetPlayerHitVisible(true);
-        StartCoroutine(DeathCount());
+        SpawnBloodSpatter();
+        StartMeleeJumpscareFallback();
     }
 
     public void GrannyCaughtYouBed()
     {
-        if (Killed) return;
+        if (Killed || _deathFinalized) return;
         Killed = true;
         IsJumpscared = true;
         if (Escapedo != null) Escapedo.DiedOnce = true;
         PlayerGettingStopped();
-        GameHUDController.Instance?.SetPlayerHitVisible(true);
-        StartCoroutine(DeathCountBed(2.0f));
+        SpawnBloodSpatter();
+        FinalizeDeath(false, true);
     }
 
     public void GrandpaCaughtYou()
     {
-        if (Killed) return;
-        Killed = true;
+        if (Killed || IsJumpscared) return;
         IsJumpscared = true;
+        LookAtGranny = false;
         LookAtGrandpa = true;
+        lookAtAlligator = false;
         if (Escapedo != null) Escapedo.DiedOnce = true;
         PlayerGettingStopped();
-        if (CanBloodSpatter && BloodSpatterHit != null && Player != null)
-            Instantiate(BloodSpatterHit, Player.transform.position + Vector3.up, Quaternion.identity);
-        GameHUDController.Instance?.SetPlayerHitVisible(true);
-        StartCoroutine(DeathCount());
+        SpawnBloodSpatter();
+        StartMeleeJumpscareFallback();
     }
 
     public void GrandpaCaughtYouBed()
     {
-        if (Killed) return;
+        if (Killed || _deathFinalized) return;
         Killed = true;
         IsJumpscared = true;
         if (Escapedo != null) Escapedo.DiedOnce = true;
         PlayerGettingStopped();
-        GameHUDController.Instance?.SetPlayerHitVisible(true);
-        StartCoroutine(DeathCountBed(2.0f));
+        SpawnBloodSpatter();
+        FinalizeDeath(false, true);
+    }
+
+    public void GunshotDeath()
+    {
+        if (Killed || _deathFinalized) return;
+        Killed = true;
+        IsJumpscared = true;
+        LookAtGranny = false;
+        LookAtGrandpa = true;
+        lookAtAlligator = false;
+        if (Escapedo != null) Escapedo.DiedOnce = true;
+        PlayerGettingStopped();
+        FinalizeDeath(false, false);
     }
 
     public void KnockDeath()
     {
-        NormalDeath(false);
+        if (_deathFinalized) return;
+        if (!Killed)
+        {
+            Killed = true;
+            IsJumpscared = true;
+            if (Escapedo != null) Escapedo.DiedOnce = true;
+            PlayerGettingStopped();
+        }
+        FinalizeDeath(false, false);
     }
 
     public void NormalDeath(bool electric)
     {
-        if (Killed) return;
+        if (Killed || _deathFinalized) return;
         Killed = true;
         IsJumpscared = true;
         if (Escapedo != null) Escapedo.DiedOnce = true;
         PlayerGettingStopped();
-        SpawnRagdoll(electric);
-        StartCoroutine(DeathCount());
+        FinalizeDeath(electric, false);
     }
 
     public void SpawnRagdoll() => SpawnRagdoll(false);
+
+    private void FinalizeDeath(bool electric, bool inBed)
+    {
+        if (_deathFinalized) return;
+        _deathFinalized = true;
+
+        if (_jumpscareFallbackRoutine != null)
+        {
+            StopCoroutine(_jumpscareFallbackRoutine);
+            _jumpscareFallbackRoutine = null;
+        }
+
+        SpawnRagdoll(electric);
+        GameHUDController.Instance?.SetPlayerHitVisible(true);
+
+        if (_deathRoutine != null) StopCoroutine(_deathRoutine);
+        _deathRoutine = StartCoroutine(DeathSequence(inBed));
+    }
+
+    private void StartMeleeJumpscareFallback()
+    {
+        if (_jumpscareFallbackRoutine != null) StopCoroutine(_jumpscareFallbackRoutine);
+        _jumpscareFallbackRoutine = StartCoroutine(MeleeJumpscareFallbackRoutine());
+    }
+
+    private IEnumerator MeleeJumpscareFallbackRoutine()
+    {
+        // Guard against AI disable/reset interrupting SmackTimer before KnockDeath runs.
+        yield return new WaitForSeconds(1.5f);
+        _jumpscareFallbackRoutine = null;
+        if (!_deathFinalized && IsJumpscared)
+            KnockDeath();
+    }
 
     private void SpawnRagdoll(bool electric)
     {
@@ -234,18 +287,38 @@ public class PlayerStatus : MonoBehaviour
         }
     }
 
-    private IEnumerator DeathCount()
+    private void SpawnBloodSpatter()
     {
-        yield return new WaitForSeconds(2.2f);
-        GameHUDController.Instance?.SetPlayerHitVisible(false);
-        AdvanceDayOrGameOver();
+        if (!CanBloodSpatter || BloodSpatterHit == null || Player == null) return;
+        SpawnTrackedBloodEffect(BloodSpatterHit, Player.transform.position + Vector3.up);
     }
 
-    private IEnumerator DeathCountBed(float Timer)
+    public GameObject SpawnTrackedBloodEffect(GameObject prefab, Vector3 position)
     {
-        yield return new WaitForSeconds(Timer);
-        GameHUDController.Instance?.SetPlayerHitVisible(false);
-        ExitAllBeds();
+        if (prefab == null) return null;
+        var fx = Instantiate(prefab, position, Quaternion.identity);
+        if (fx != null) _spawnedBlood.Add(fx);
+        return fx;
+    }
+
+    private IEnumerator DeathSequence(bool inBed)
+    {
+        yield return new WaitForSeconds(Mathf.Max(0f, DeathHoldDuration));
+
+        float elapsed = 0f;
+        float duration = Mathf.Max(0.05f, DeathFadeDuration);
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            GameHUDController.Instance?.SetBlackStartAlpha(Mathf.Clamp01(elapsed / duration));
+            yield return null;
+        }
+
+        GameHUDController.Instance?.SetBlackStartAlpha(1f);
+        HideDeathVisuals();
+        if (inBed) ExitAllBeds();
+
+        _deathRoutine = null;
         AdvanceDayOrGameOver();
     }
 
@@ -256,6 +329,42 @@ public class PlayerStatus : MonoBehaviour
         BedHide3?.ForceExitBed();
         InBed1 = InBed2 = InBed3 = false;
         HidingFromHouseEnemy = false;
+    }
+
+    public void ClearDeathVisuals()
+    {
+        HideDeathVisuals();
+    }
+
+    public void ResetDeathState()
+    {
+        if (_deathRoutine != null)
+        {
+            StopCoroutine(_deathRoutine);
+            _deathRoutine = null;
+        }
+        if (_jumpscareFallbackRoutine != null)
+        {
+            StopCoroutine(_jumpscareFallbackRoutine);
+            _jumpscareFallbackRoutine = null;
+        }
+
+        Killed = false;
+        IsJumpscared = false;
+        LookAtGranny = LookAtGrandpa = lookAtAlligator = false;
+        _deathFinalized = false;
+        HideDeathVisuals();
+    }
+
+    private void HideDeathVisuals()
+    {
+        GameHUDController.Instance?.SetPlayerHitVisible(false);
+        GameHUDController.Instance?.SetBitenVisible(false);
+        ScreenEffects?.ClearBloodImmediate();
+
+        for (int i = _spawnedBlood.Count - 1; i >= 0; i--)
+            if (_spawnedBlood[i] != null) Destroy(_spawnedBlood[i]);
+        _spawnedBlood.Clear();
     }
 
     private void AdvanceDayOrGameOver()

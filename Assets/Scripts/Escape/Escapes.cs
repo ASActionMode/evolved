@@ -219,7 +219,7 @@ public class Escapes : MonoBehaviour
 
     public void EscapeCoinsEarn()
     {
-        int diff = Mathf.Clamp(PlayerPrefs.GetInt(GameSettingsKeys.Difficulty, 1), 0, 4);
+        int diff = DifficultyLevel.Current;
         int reward = diff switch
         {
             0 => 1,
@@ -235,7 +235,7 @@ public class Escapes : MonoBehaviour
 
     private void UnlockEscapeAchievements(string route)
     {
-        int diff = PlayerPrefs.GetInt(GameSettingsKeys.Difficulty, 1);
+        int diff = DifficultyLevel.Current;
         bool grannyOn = GameSettingsKeys.GetBool(GameSettingsKeys.GrannyEnabled, true);
         bool grandpaOn = GameSettingsKeys.GetBool(GameSettingsKeys.GrandpaEnabled, true);
         bool grannySling = GameSettingsKeys.GetBool(GameSettingsKeys.GrannyWeapon, false);

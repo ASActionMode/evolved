@@ -96,6 +96,13 @@ public class ScreenEffects : MonoBehaviour
         }
     }
 
+    public void ClearBloodImmediate()
+    {
+        Hurt = false;
+        Blood = 0f;
+        GameHUDController.Instance?.SetBloodScreenAlpha(0f);
+    }
+
     public void HurtPlayer()
     {
         StartCoroutine(HurtPlayerS());
