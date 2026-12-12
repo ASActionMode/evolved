@@ -5,7 +5,7 @@
         <ui:VisualElement name="GrannyLogoChapterThree" picking-mode="Ignore" class="logo-container">
             <ui:VisualElement name="GrannyTree" picking-mode="Ignore" class="logo-tree"/>
             <ui:VisualElement name="GrannyText" picking-mode="Ignore" class="logo-title"/>
-            <ui:Label name="EvolvedText" text="Evolved" picking-mode="Ignore" class="osp-label logo-evolved"/>
+            <ui:Label name="EvolvedText" text="OSP" picking-mode="Ignore" class="osp-label logo-evolved"/>
         </ui:VisualElement>
         <ui:VisualElement name="FirstPart" picking-mode="Ignore" class="menu-layer">
             <ui:Label name="VersionNumber" text="V1.2.5" picking-mode="Ignore" class="osp-label version-label"/>
@@ -287,6 +287,6 @@
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:VisualElement name="BlackFade" picking-mode="Ignore" class="black-fade-overlay"/>
+        <ui:VisualElement name="BlackFade" picking-mode="Ignore" enabled="true" class="black-fade-overlay" style="align-items: auto; justify-content: flex-start; align-self: flex-end;"/>
     </ui:VisualElement>
 </ui:UXML>
