@@ -13,6 +13,10 @@ public class HeadBobController : MonoBehaviour
     public AnimationClip day3and4Clip;
     public AnimationClip day5Clip;
 
+    [Header("Intensity")]
+    [Range(0f, 1f)]
+    public float bobAmplitude = 0.35f;
+
     private Vector3 _baseLocalPosition;
     private Quaternion _baseLocalRotation;
     private AnimationClip _activeClip;
@@ -75,6 +79,10 @@ public class HeadBobController : MonoBehaviour
 
         clip.SampleAnimation(gameObject, _clipTime);
         transform.localPosition = _baseLocalPosition;
+
+        float amplitude = Mathf.Clamp01(bobAmplitude);
+        if (amplitude < 1f)
+            transform.localRotation = Quaternion.Slerp(_baseLocalRotation, transform.localRotation, amplitude);
     }
 
     private bool ShouldBob()

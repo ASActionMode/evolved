@@ -592244,8 +592244,8 @@ MonoBehaviour:
   CamPivot: {fileID: 4728}
   moveSpeed: 6
   SpeedMove: 6
-  SpeedMoveCrouch: 6
-  FallSpeed: 20
+  SpeedMoveCrouch: 3.6
+  FallSpeed: 26
   isMoving: 0
   cameraRotationSpeed: 4
   maxXRotation: 90
@@ -613820,6 +613820,8 @@ MonoBehaviour:
   BloodSpatterHit: {fileID: 1709254077376921, guid: 7e06ba1273abe324cb847ae3f0a7ce7b, type: 3}
   CanBloodSpatter: 1
   ScreenEffects: {fileID: 13606}
+  DeathHoldDuration: 2.5
+  DeathFadeDuration: 1.6
   IsJumpscared: 0
   Killed: 0
   SoundHurt: {fileID: 8300000, guid: f765189a67cae404abc3fbf4830ae7ef, type: 3}
@@ -615541,7 +615543,7 @@ MonoBehaviour:
   crouchHeight: 0.95
   standPivotY: 0.65
   crouchPivotY: 0.1
-  transitionSpeed: 10
+  transitionSpeed: 14
   upCheckRadius: 0.25
   obstacleMask:
     serializedVersion: 2
@@ -615569,7 +615571,8 @@ MonoBehaviour:
   walkSpeed: 6
   crouchSpeed: 3.6
   webSpeedMultiplier: 0.45
-  gravity: 20
+  gravity: 26
+  maxFallSpeed: 45
   smoothAccelRate: 12
   smoothDecelRate: 14
   walkStepInterval: 0.46
@@ -617592,6 +617595,7 @@ MonoBehaviour:
   day1and2Clip: {fileID: 7400000, guid: 1b61ffc5372266b4992f9a612699c537, type: 2}
   day3and4Clip: {fileID: 7400000, guid: d8819afec6e1adb49afe06b8cb9661e0, type: 2}
   day5Clip: {fileID: 7400000, guid: b453a6c925b8f2b48afcd2491f15a119, type: 2}
+  bobAmplitude: 0.35
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

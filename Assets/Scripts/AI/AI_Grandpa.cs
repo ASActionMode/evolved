@@ -126,21 +126,52 @@ public class AI_Grandpa : MonoBehaviour
     {
         if (Agent == null) Agent = GetComponent<NavMeshAgent>();
 
+        ApplyDifficultySettings();
+    }
+
+    private void ApplyDifficultySettings()
+    {
+        if (Agent == null) Agent = GetComponent<NavMeshAgent>();
+
+        float runSpeed;
+        float runAnim;
+        float walkSpeed;
+        float walkAnim;
+        float shootSpeed;
+        DistanceJumpscare = 2.1f;
+
         switch (DifficultyLevel.Rules)
         {
-            case 0: Run_Speed = 2.5f; Run_Anim = 1.25f; TimerMaxShoot = 2f; SetShootSpeed(.8f); break;
-            case 1: Run_Speed = 3.8f; Run_Anim = 1.9f; TimerMaxShoot = 1.8f; SetShootSpeed(1f); break;
-            case 2: Run_Speed = 5f; Run_Anim = 2.5f; TimerMaxShoot = 1.1f; SetShootSpeed(1.3f); break;
-            case 3: Run_Speed = 8.5f; Run_Anim = 4.25f; TimerMaxShoot = .8f; SetShootSpeed(1.4f); break;
-            case 4: Run_Speed = 10.5f; Run_Anim = 5f; DistanceJumpscare = 3.5f; TimerMaxShoot = .5f; SetShootSpeed(1.6f); break;
+            case 0:
+                runSpeed = 2.5f; runAnim = 1.25f; walkSpeed = 1.6f; walkAnim = 0.85f;
+                TimerMaxShoot = 2f; shootSpeed = 0.8f;
+                break;
+            case 2:
+                runSpeed = 5f; runAnim = 2.5f; walkSpeed = 3.5f; walkAnim = 1.35f;
+                TimerMaxShoot = 1.1f; shootSpeed = 1.3f;
+                break;
+            case 3:
+                runSpeed = 8.5f; runAnim = 4.25f; walkSpeed = 5.2f; walkAnim = 2.2f;
+                TimerMaxShoot = 0.8f; shootSpeed = 1.4f;
+                break;
+            case 4:
+                runSpeed = 10.5f; runAnim = 5f; walkSpeed = 6.2f; walkAnim = 2.6f;
+                TimerMaxShoot = 0.5f; shootSpeed = 1.6f;
+                DistanceJumpscare = 3.5f;
+                break;
+            default:
+                runSpeed = 3.8f; runAnim = 1.9f; walkSpeed = 2.9f; walkAnim = 1f;
+                TimerMaxShoot = 1.8f; shootSpeed = 1f;
+                break;
         }
 
         float scale = DifficultyLevel.SpeedScale;
-        Run_Speed *= scale;
-        Run_Anim *= scale;
+        Run_Speed = runSpeed * scale;
+        Run_Anim = runAnim * scale;
         float walkScale = DifficultyLevel.WalkSpeedScale;
-        Walk_Speed *= walkScale;
-        Walk_Anim *= walkScale;
+        Walk_Speed = walkSpeed * walkScale;
+        Walk_Anim = walkAnim * walkScale;
+        SetShootSpeed(shootSpeed);
 
         if (DifficultyLevel.IsSlientlo && Agent != null)
         {
@@ -670,8 +701,7 @@ public class AI_Grandpa : MonoBehaviour
         IsDying = false;
         timerDizzyMax = 14f;
         blastOn = true;
-        Walk_Speed = 3.8f * DifficultyLevel.WalkSpeedScale;
-        Walk_Anim = 1.9f * DifficultyLevel.WalkSpeedScale;
+        ApplyDifficultySettings();
     }
 
     public void HitWithStone(bool effectOn)
@@ -777,6 +807,7 @@ public class AI_Grandpa : MonoBehaviour
             EnemyVision.TimerStopVision = 0f;
         }
 
+        ApplyDifficultySettings();
         PlayClip(Idle, 1f);
         EnsureAgentOnNavMesh();
         ChooseWaypoint();

@@ -131,7 +131,7 @@ public class Days : MonoBehaviour
 
     private void ApplyDifficultyAndModeSettings()
     {
-        int diff = Mathf.Clamp(PlayerPrefs.GetInt(GameSettingsKeys.Difficulty, 1), 0, 4);
+        int diff = DifficultyLevel.Current;
 
         if (elevatorVariableEasy != null) elevatorVariableEasy.SetActive(diff == 0);
         if (NormalFeature != null) NormalFeature.SetActive(diff >= 1);
@@ -266,6 +266,7 @@ public class Days : MonoBehaviour
 
         GameHUDController.Instance?.SetMainHudVisible(false);
         GameHUDController.Instance?.SetBlackStartAlpha(1f);
+        FindFirstObjectByType<PlayerStatus>()?.ClearDeathVisuals();
 
         PlayerBackInTheProperSpot();
         DoorsClose();
@@ -358,11 +359,7 @@ public class Days : MonoBehaviour
                 fps.CamK = true;
             }
             var ps = FindFirstObjectByType<PlayerStatus>();
-            if (ps != null)
-            {
-                ps.Killed = false;
-                ps.IsJumpscared = false;
-            }
+            ps?.ResetDeathState();
         }
 
         EC?.SpawnGranny();
@@ -392,6 +389,8 @@ public class Days : MonoBehaviour
 
     public void KillRagdolls()
     {
+        foreach (var r in FindObjectsByType<RagdollPL>(FindObjectsSortMode.None))
+            Destroy(r.gameObject);
         foreach (var r in FindObjectsByType<R_Granny>(FindObjectsSortMode.None))
             Destroy(r.gameObject);
         foreach (var r in FindObjectsByType<R_Grandpa>(FindObjectsSortMode.None))

@@ -49,7 +49,7 @@ public class ElectricDynamites : MonoBehaviour
     {
         while (true)
         {
-            float wait = PlayerPrefs.GetInt(GameSettingsKeys.Difficulty, 1) >= 2
+            float wait = DifficultyLevel.Current >= 2
                 ? Mathf.Max(15f, restrictedSpawnTimer)
                 : Mathf.Max(20f, normalSpawnTimer);
 

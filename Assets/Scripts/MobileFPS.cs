@@ -13,7 +13,7 @@ public class MobileFPS : MonoBehaviour
     public float moveSpeed = 6f;
     public float SpeedMove = 6f;
     public float SpeedMoveCrouch = 3.6f;
-    public float FallSpeed = 20f;
+    public float FallSpeed = 26f;
     public bool isMoving;
 
     [Header("Camera Rotate")]

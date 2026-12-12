@@ -1,4 +1,7 @@
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEngine.SceneManagement;
+#endif
 
 public static class DifficultyLevel
 {
@@ -8,7 +11,9 @@ public static class DifficultyLevel
     public const int Extreme = 3;
     public const int Impossible = 4;
 
-    public static int Current => Mathf.Clamp(PlayerPrefs.GetInt(GameSettingsKeys.Difficulty, Normal), Easy, Impossible);
+    private static int? _sessionOverride;
+
+    public static int Current => _sessionOverride ?? Mathf.Clamp(PlayerPrefs.GetInt(GameSettingsKeys.Difficulty, Normal), Easy, Impossible);
 
     public static int Rules => Current;
 
@@ -21,4 +26,24 @@ public static class DifficultyLevel
     public static float DoorSpeedScale => 1f;
 
     public static float SlientloShootScale => 1f;
+
+    public static void MarkStartedFromMenu()
+    {
+        _sessionOverride = null;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetSessionState()
+    {
+        _sessionOverride = null;
+    }
+
+#if UNITY_EDITOR
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void ApplyEditorDirectPlayDefault()
+    {
+        if (SceneManager.GetActiveScene().name == "Scene")
+            _sessionOverride = Normal;
+    }
+#endif
 }
