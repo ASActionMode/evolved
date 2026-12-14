@@ -441,6 +441,58 @@ public class PickRay : MonoBehaviour
     private bool TryCheckWorldInteraction(GameObject go, out string prompt, bool execute)
     {
         prompt = "";
+
+        if (WJ != null && (go == WJ.windowOld || go == WJ.windowBroken || go == WJ.windowCollision ||
+                           go.name == "SubwayCrowbarRoomWindow" || go.name == "SubwayCrowbarRoomCollisionWindowGlass"))
+        {
+            if (!WJ.canJump)
+            {
+                prompt = "Pry window";
+                if (execute)
+                {
+                    if (Inventory != null && Inventory.IsHolding("Crowbar"))
+                        WJ.DestroyWindow();
+                    else
+                        TimedTextInitiate("I need a crowbar");
+                }
+            }
+            else
+            {
+                prompt = "Jump through window";
+                if (execute)
+                    WJ.JumpInside();
+            }
+            return true;
+        }
+
+        if (go.name == "TurnOnFlameCollision" && BL != null)
+        {
+            prompt = "Turn on burner";
+            if (execute)
+                BL.TurnOnBurner(this);
+            return true;
+        }
+
+        var ticketBot = go.GetComponentInParent<TicketControlBot>();
+        if (ticketBot != null && !ticketBot.dead && !ticketBot.gaveTicket)
+        {
+            bool hasTicket = PlayerStatus != null && PlayerStatus.HasTrainTicket;
+            prompt = hasTicket ? "Give train ticket" : "Ticket robot";
+            if (execute)
+            {
+                if (hasTicket)
+                {
+                    PlayerStatus.ConsumeTrainTicket();
+                    ticketBot.GiveTicket();
+                }
+                else
+                {
+                    TimedTextInitiate("I need a train ticket");
+                }
+            }
+            return true;
+        }
+
         var puzzle = go.GetComponent<RegPuzzle>() ?? go.GetComponentInParent<RegPuzzle>();
         if (puzzle != null && puzzle.enabled)
         {
@@ -460,6 +512,11 @@ public class PickRay : MonoBehaviour
                     if (_cashRegisterPuzzle == null)
                         _cashRegisterPuzzle = Object.FindFirstObjectByType<CashRegisterPuzzle>();
                     _cashRegisterPuzzle?.ShowPaperCodeOnHUD();
+                }
+                else if (interactive.gameObject.name == "TrainTicket")
+                {
+                    PlayerStatus?.GrantTrainTicket();
+                    interactive.gameObject.SetActive(false);
                 }
                 interactive.Interacted();
             }
@@ -601,7 +658,7 @@ public class PickRay : MonoBehaviour
         AmmoAmount -= 1f;
         if (MuzzleFront != null) MuzzleFront.SetActive(true);
         if (ShootHead != null) ShootHead.Play();
-        if (Noisy1 != null) Instantiate(Noisy1, transform.position, Quaternion.identity);
+        SoundTrigger.SpawnNoise(Noisy1, transform.position, Quaternion.identity);
 
         Vector3 origin = RayShoot2 != null ? RayShoot2.position : transform.position;
         Vector3 dir = RayShoot2 != null ? RayShoot2.forward : transform.forward;
@@ -785,12 +842,12 @@ public class PickRay : MonoBehaviour
 
     public void FellObjectDining()
     {
-        if (Noisy1 != null) Instantiate(Noisy1, transform.position, Quaternion.identity);
+        SoundTrigger.SpawnNoise(Noisy1, transform.position, Quaternion.identity);
     }
 
     public void FellObjectMoat()
     {
-        if (Noisy2 != null) Instantiate(Noisy2, transform.position, Quaternion.identity);
+        SoundTrigger.SpawnNoise(Noisy2, transform.position, Quaternion.identity);
     }
 
     public void OffHoldingItemLogic()

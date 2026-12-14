@@ -12,6 +12,7 @@ public class EscapeTriggerGate : MonoBehaviour
     {
         if (Stopped || !other.CompareTag("Player")) return;
         Stopped = true;
+        // Achievement-only flag (EX_Kirky); does not block escaping.
         spotted = (AI1 != null && AI1.IsChasing) && (AI2 != null && AI2.IsChasing);
         Escapes?.EscapeGate();
     }

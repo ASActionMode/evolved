@@ -24,6 +24,9 @@ public class DoorLogic : MonoBehaviour
     public GameObject lockPickCollider;
 
     private bool _busy;
+    private Coroutine _enemyPassRoutine;
+
+    public bool EnemyPassingThrough { get; private set; }
 
     private void Start()
     {
@@ -69,6 +72,8 @@ public class DoorLogic : MonoBehaviour
     {
         StopAllCoroutines();
         _busy = false;
+        _enemyPassRoutine = null;
+        EnemyPassingThrough = false;
         Closed = true;
         if (AnimatedObject != null && CloseAnimation != null)
             AnimatedObject.Play(CloseAnimation.name);
@@ -96,18 +101,40 @@ public class DoorLogic : MonoBehaviour
 
     public void EnemyOpeningFromLockState()
     {
-        StartCoroutine(EnemyOpeningFromLockStateTimed());
+        if (EnemyPassingThrough) return;
+        if (_enemyPassRoutine != null) StopCoroutine(_enemyPassRoutine);
+        _enemyPassRoutine = StartCoroutine(EnemyOpeningFromLockStateTimed());
     }
 
     public IEnumerator EnemyOpeningFromLockStateTimed()
     {
+        EnemyPassingThrough = true;
+        Closed = false;
         if (Audio != null && OpenSound != null) Audio.PlayOneShot(OpenSound);
         if (AnimatedObject != null && OpenAnimation != null) AnimatedObject.Play(OpenAnimation.name);
-        yield return new WaitForSeconds(Mathf.Max(0.25f, OpeningTimer));
+
+        yield return new WaitForSeconds(Mathf.Max(2.2f, OpeningTimer + 1.8f));
+
+        if (Locked)
+        {
+            Closed = true;
+            if (Audio != null && CloseSound != null) Audio.PlayOneShot(CloseSound);
+            if (AnimatedObject != null && CloseAnimation != null) AnimatedObject.Play(CloseAnimation.name);
+            yield return new WaitForSeconds(Mathf.Max(0.15f, ClosingTimer));
+        }
+
+        EnemyPassingThrough = false;
+        _enemyPassRoutine = null;
     }
 
     public void UnlockDoor(bool lockpick)
     {
+        if (_enemyPassRoutine != null)
+        {
+            StopCoroutine(_enemyPassRoutine);
+            _enemyPassRoutine = null;
+        }
+        EnemyPassingThrough = false;
         Locked = false;
         if (lockPickCollider != null) lockPickCollider.SetActive(false);
         if (lockpick)

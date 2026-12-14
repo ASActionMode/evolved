@@ -78,8 +78,7 @@ public class Eyes_Grandpa : MonoBehaviour
                 if (!AI.IsDying && Talk != null && YappingClips != null && YappingClips.Length > 0)
                 {
                     int clip = Random.Range(0, YappingClips.Length);
-                    if (NoiseObjGranny != null)
-                        Instantiate(NoiseObjGranny, AI.transform.position, AI.transform.rotation);
+                    SoundTrigger.SpawnNoise(NoiseObjGranny, AI.transform.position, AI.transform.rotation);
                     AudioClip yap = YappingClips[clip];
                     if (yap != null) Talk.PlayOneShot(yap);
                 }

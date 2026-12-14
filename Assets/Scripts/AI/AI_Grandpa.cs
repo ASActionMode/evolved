@@ -121,12 +121,22 @@ public class AI_Grandpa : MonoBehaviour
 
     private float _stuckTimer;
     private Vector3 _lastProgressPosition;
+    private HeadLookController _headLook;
 
     private void Start()
     {
         if (Agent == null) Agent = GetComponent<NavMeshAgent>();
 
+        EnsureHeadLookController();
         ApplyDifficultySettings();
+    }
+
+    private void EnsureHeadLookController()
+    {
+        if (_headLook != null) return;
+        GameObject host = BC != null ? BC.gameObject : gameObject;
+        _headLook = host.GetComponent<HeadLookController>() ?? host.AddComponent<HeadLookController>();
+        _headLook.Configure(transform);
     }
 
     private void ApplyDifficultySettings()
@@ -195,9 +205,13 @@ public class AI_Grandpa : MonoBehaviour
 
     private void SetLookTarget(Transform target)
     {
-        if (target == null) return;
-        var head = GetComponentInChildren<HeadLookController>(true);
-        if (head != null) head.target = target;
+        EnsureHeadLookController();
+        if (_headLook == null) return;
+
+        bool canTrack = target != null && !CaughtPlayer && !IsDying && !dizzy && !IsShooting &&
+                        (IsChasing || (EnemyVision != null && EnemyVision.Seeing));
+        _headLook.target = target;
+        _headLook.trackingEnabled = canTrack;
     }
 
     private const float Still = 1e-10f;
@@ -320,6 +334,7 @@ public class AI_Grandpa : MonoBehaviour
             CaughtPlayer = true;
             PlayerStatus.GrandpaCaughtYou();
             MurderNoiseObjs();
+            SetLookTarget(null);
             if (BC != null) BC.enabled = false;
             if (MusicBG != null) MusicBG.GrannyHunting = false;
             if (ScreenEffects != null) ScreenEffects.NormalSee = false;
@@ -415,6 +430,15 @@ public class AI_Grandpa : MonoBehaviour
 
         string name = best.collider.gameObject.name;
 
+        if (bestDoor != null && bestDoor.EnemyPassingThrough)
+        {
+            TimerDoorOpening = 0f;
+            LockedDoorAttempts = 0f;
+            IsOpeningDoor = false;
+            SetAgentStopped(false);
+            return;
+        }
+
         if (bestDoor != null && bestDoor.Closed && !bestDoor.Locked)
         {
             IsOpeningDoor = true;
@@ -446,8 +470,21 @@ public class AI_Grandpa : MonoBehaviour
             }
             else if (TimerDoorOpening > 4.3f && LockedDoorAttempts == 3f)
             {
+                TimerDoorOpening = 0f;
                 LockedDoorAttempts = 0f;
-                if (swing == null || !swing.isPlaying) bestDoor.UnlockDoor(true);
+                if (swing == null || !swing.isPlaying)
+                {
+                    if (bestDoor.LockpickAvailable)
+                    {
+                        bestDoor.EnemyOpeningFromLockState();
+                        IsOpeningDoor = false;
+                        SetAgentStopped(false);
+                    }
+                    else
+                    {
+                        bestDoor.UnlockDoor(true);
+                    }
+                }
             }
             return;
         }
@@ -479,10 +516,15 @@ public class AI_Grandpa : MonoBehaviour
         {
             if (ScreenEffects != null) ScreenEffects.NormalSee = true;
             CurrentTarget = PlayerSpot != null ? PlayerSpot.position : Player.position;
-            if (EnemyVision != null && EnemyVision.IsChasing)
+            bool shouldTrackHead = EnemyVision != null && (EnemyVision.IsChasing || EnemyVision.Seeing);
+            if (shouldTrackHead)
             {
                 if (MusicBG != null) MusicBG.GrannyHunting = true;
-                if (BC != null) BC.enabled = true;
+                if (BC != null) BC.enabled = !IsShooting;
+            }
+            else if (BC != null)
+            {
+                BC.enabled = false;
             }
 
             IsWalking = false;
@@ -725,6 +767,7 @@ public class AI_Grandpa : MonoBehaviour
     {
         MurderNoiseObjs();
         TimerNearNoise = 0f;
+        SetLookTarget(null);
         if (BC != null) BC.enabled = false;
         if (MusicBG != null) MusicBG.GrannyHunting = false;
         IsChasing = false;
@@ -839,6 +882,7 @@ public class AI_Grandpa : MonoBehaviour
         MurderNoiseObjs();
         if (EnemyVision != null) EnemyVision.IsChasing = false;
         TimerNearNoise = 0f;
+        SetLookTarget(null);
         if (BC != null) BC.enabled = false;
         if (MusicBG != null) MusicBG.GrannyHunting = false;
         IsFollowingSound = false;
@@ -1048,6 +1092,12 @@ public class AI_Grandpa : MonoBehaviour
 
     public void SetNewBoneControllerStare(Transform t)
     {
-        SetLookTarget(t);
+        EnsureHeadLookController();
+        if (_headLook != null)
+        {
+            _headLook.target = t;
+            _headLook.trackingEnabled = t != null;
+        }
+        if (BC != null) BC.enabled = t != null;
     }
 }

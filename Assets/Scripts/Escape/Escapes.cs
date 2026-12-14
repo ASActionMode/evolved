@@ -133,6 +133,12 @@ public class Escapes : MonoBehaviour
     {
         BeginEscapeSequence("Balloon");
         CutsceneUtility.ActivateCutsceneRoot(cutsceneCamBalloon);
+        if (BL != null)
+        {
+            var anim = BL.GetComponent<Animation>();
+            if (anim != null && anim.GetClip("BalloonUp") != null)
+                anim.Play("BalloonUp");
+        }
         if (escapeBalloonMusic != null) escapeBalloonMusic.SetActive(true);
         if (playerSilhouette != null) playerSilhouette.SetActive(true);
         PositionEnemies(PosGrannyEndBalloon, PosGrandpaEndBalloon, posSlendrinaBalloonEnd);

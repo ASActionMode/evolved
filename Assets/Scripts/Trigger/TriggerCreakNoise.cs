@@ -14,7 +14,7 @@ public class TriggerCreakNoise : MonoBehaviour
         if (crouch != null && crouch.IsCrouched) return;
 
         CanCreak = false;
-        if (NoiseObj != null) Instantiate(NoiseObj, transform.position, Quaternion.identity);
+        SoundTrigger.SpawnNoise(NoiseObj, transform.position, Quaternion.identity);
         var src = GetComponent<AudioSource>();
         if (src != null) src.Play();
         StartCoroutine(WaitForNextCreak());

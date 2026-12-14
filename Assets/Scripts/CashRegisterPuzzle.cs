@@ -19,6 +19,8 @@ public class CashRegisterPuzzle : MonoBehaviour
 
     private string _enteredCode = "";
     private string _targetCode = "";
+    private bool _paperVisible;
+    private float _paperHideTimer;
 
     public string TargetCode => _targetCode;
 
@@ -44,14 +46,39 @@ public class CashRegisterPuzzle : MonoBehaviour
             }
         }
 
-        _targetCode = string.Join("", correctOrder);
+        if (paperObj != null && !paperObj.activeSelf)
+            paperObj.SetActive(true);
+
+        _targetCode = string.Join(" - ", correctOrder);
         if (codeDisplay1 != null) codeDisplay1.SetText(_targetCode);
         if (codeDisplay2 != null) codeDisplay2.SetText(_targetCode);
     }
 
+    private void Update()
+    {
+        if (!_paperVisible) return;
+        _paperHideTimer -= Time.deltaTime;
+        if (_paperHideTimer <= 0f || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(1))
+            HidePaperCodeOnHUD();
+    }
+
     public void ShowPaperCodeOnHUD()
     {
+        if (_paperVisible)
+        {
+            HidePaperCodeOnHUD();
+            return;
+        }
+        _paperVisible = true;
+        _paperHideTimer = 6f;
         GameHUDController.Instance?.SetPaperCodeUI(true, _targetCode);
+    }
+
+    public void HidePaperCodeOnHUD()
+    {
+        _paperVisible = false;
+        _paperHideTimer = 0f;
+        GameHUDController.Instance?.SetPaperCodeUI(false, "");
     }
 
     public void InsertCoin()
@@ -83,8 +110,7 @@ public class CashRegisterPuzzle : MonoBehaviour
         inputLocked = true;
         var anim = GetComponent<Animation>();
         if (anim != null) anim.Play("CashRegisterOpen");
-        if (paperObj != null) paperObj.SetActive(true);
-        GameHUDController.Instance?.SetPaperCodeUI(true, _targetCode);
+        HidePaperCodeOnHUD();
     }
 
     public void ClearButton()

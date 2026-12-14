@@ -1,4 +1,5 @@
 using UnityEngine;
+using Granny3OSP.UI;
 
 public class HandleObjects : MonoBehaviour
 {
@@ -96,5 +97,6 @@ public class HandleObjects : MonoBehaviour
 
         int diff = DifficultyLevel.Current;
         if (AmmoThere != null) AmmoThere.SetActive(diff < 3); // Extreme/Impossible limit extra ammo
+        GameHUDController.Instance?.RefreshGameInfoStats();
     }
 }

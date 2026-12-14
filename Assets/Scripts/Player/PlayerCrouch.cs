@@ -18,7 +18,7 @@ public class PlayerCrouch : MonoBehaviour
     public float crouchHeight = 0.95f;
     public float standPivotY = 0.65f;
     public float crouchPivotY = 0.1f;
-    public float transitionSpeed = 14f;
+    public float transitionSpeed = 6.0f;
 
     [Header("Ceiling Check")]
     public float upCheckRadius = 0.25f;

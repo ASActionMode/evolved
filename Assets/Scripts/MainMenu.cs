@@ -348,6 +348,7 @@ public class MainMenu : MonoBehaviour
     public void PlayLoad()
     {
         DifficultyLevel.MarkStartedFromMenu();
+        PlayerPrefs.Save();
         if (_isLoadingScene) return;
         _isLoadingScene = true;
         StartCoroutine(Timerloading());

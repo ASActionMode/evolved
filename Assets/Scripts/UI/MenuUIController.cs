@@ -394,17 +394,7 @@ namespace Granny3OSP.UI
             BindBoolToggle(_optBloom, GameSettingsKeys.EffectBloom, false, () => MainMenuRef?.ApplyPostProcessingSettings());
             BindBoolToggle(_optOcclu, GameSettingsKeys.OcclusionCulling, true, () => MainMenuRef?.ApplyVisualSettings());
 
-            if (_diffSlider != null)
-            {
-                _diffSlider.RegisterValueChangedCallback(evt =>
-                {
-                    int val = Mathf.RoundToInt(evt.newValue);
-                    _diffSlider.SetValueWithoutNotify(val);
-                    PlayerPrefs.SetInt(GameSettingsKeys.Difficulty, val);
-                    MainMenuRef?.OnClickSound();
-                    UpdateDifficultyDisplay(val);
-                });
-            }
+            BindIntSlider(_diffSlider, GameSettingsKeys.Difficulty, 1, UpdateDifficultyDisplay);
 
             if (_volumeSlider != null)
             {
@@ -415,66 +405,15 @@ namespace Granny3OSP.UI
                 });
             }
 
-            if (_versionSlider != null)
+            BindIntSlider(_versionSlider, GameSettingsKeys.GameVersion, 2, UpdateVersionDisplay);
+            BindIntSlider(_presetSlider, GameSettingsKeys.Preset, 0, UpdatePresetDisplay);
+            BindIntSlider(_outlineSlider, GameSettingsKeys.Outlines, 0, UpdateOutlineDisplay);
+            BindIntSlider(_fovSlider, GameSettingsKeys.FOV, 1, UpdateFovDisplay, asFloat: true);
+            BindIntSlider(_qualitySlider, GameSettingsKeys.Quality, 2, val =>
             {
-                _versionSlider.RegisterValueChangedCallback(evt =>
-                {
-                    int val = Mathf.RoundToInt(evt.newValue);
-                    _versionSlider.SetValueWithoutNotify(val);
-                    PlayerPrefs.SetInt(GameSettingsKeys.GameVersion, val);
-                    MainMenuRef?.OnClickSound();
-                    UpdateVersionDisplay(val);
-                });
-            }
-
-            if (_presetSlider != null)
-            {
-                _presetSlider.RegisterValueChangedCallback(evt =>
-                {
-                    int val = Mathf.RoundToInt(evt.newValue);
-                    _presetSlider.SetValueWithoutNotify(val);
-                    PlayerPrefs.SetInt(GameSettingsKeys.Preset, val);
-                    MainMenuRef?.OnClickSound();
-                    UpdatePresetDisplay(val);
-                });
-            }
-
-            if (_outlineSlider != null)
-            {
-                _outlineSlider.RegisterValueChangedCallback(evt =>
-                {
-                    int val = Mathf.RoundToInt(evt.newValue);
-                    _outlineSlider.SetValueWithoutNotify(val);
-                    PlayerPrefs.SetInt(GameSettingsKeys.Outlines, val);
-                    MainMenuRef?.OnClickSound();
-                    UpdateOutlineDisplay(val);
-                });
-            }
-
-            if (_fovSlider != null)
-            {
-                _fovSlider.RegisterValueChangedCallback(evt =>
-                {
-                    int val = Mathf.RoundToInt(evt.newValue);
-                    _fovSlider.SetValueWithoutNotify(val);
-                    PlayerPrefs.SetFloat(GameSettingsKeys.FOV, val);
-                    MainMenuRef?.OnClickSound();
-                    UpdateFovDisplay(val);
-                });
-            }
-
-            if (_qualitySlider != null)
-            {
-                _qualitySlider.RegisterValueChangedCallback(evt =>
-                {
-                    int val = Mathf.RoundToInt(evt.newValue);
-                    _qualitySlider.SetValueWithoutNotify(val);
-                    PlayerPrefs.SetInt(GameSettingsKeys.Quality, val);
-                    MainMenuRef?.OnClickSound();
-                    UpdateQualityDisplay(val);
-                    MainMenuRef?.ApplyVisualSettings();
-                });
-            }
+                UpdateQualityDisplay(val);
+                MainMenuRef?.ApplyVisualSettings();
+            });
 
             if (_seedInput != null)
             {
@@ -489,6 +428,33 @@ namespace Granny3OSP.UI
                 });
                 _seedInput.RegisterCallback<BlurEvent>(_ => SaveSeedInput());
             }
+        }
+
+        private void BindIntSlider(Slider slider, string prefKey, int defaultVal, Action<int> onChanged, bool asFloat = false)
+        {
+            if (slider == null) return;
+            slider.RegisterValueChangedCallback(evt =>
+            {
+                int val = Mathf.RoundToInt(evt.newValue);
+                int prev = Mathf.RoundToInt(evt.previousValue);
+                int stored = asFloat
+                    ? Mathf.RoundToInt(PlayerPrefs.GetFloat(prefKey, defaultVal))
+                    : PlayerPrefs.GetInt(prefKey, defaultVal);
+
+                if (val == prev && val == stored)
+                    return;
+
+                if (asFloat) PlayerPrefs.SetFloat(prefKey, val);
+                else PlayerPrefs.SetInt(prefKey, val);
+                PlayerPrefs.Save();
+
+                MainMenuRef?.OnClickSound();
+                onChanged?.Invoke(val);
+            });
+            slider.RegisterCallback<PointerCaptureOutEvent>(_ =>
+            {
+                slider.SetValueWithoutNotify(Mathf.RoundToInt(slider.value));
+            });
         }
 
         private void BindBoolToggle(Toggle toggle, string prefKey, bool defaultVal, Action onChanged)

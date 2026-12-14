@@ -63,11 +63,35 @@ public class TicketControlBot : MonoBehaviour
         if (agent == null) agent = GetComponent<NavMeshAgent>();
         if (headUnitAnim != null && headUnitAnim.GetClip("RobotHeadSpin") != null)
             headUnitAnim.Play("RobotHeadSpin");
+        SetDoorActivatorPickable(false);
+    }
+
+    private void SetDoorActivatorPickable(bool pickable)
+    {
+        if (doorActivator == null) return;
+        foreach (var col in doorActivator.GetComponentsInChildren<Collider>(true))
+            col.enabled = pickable;
+    }
+
+    public void GiveTicket()
+    {
+        if (dead || gaveTicket) return;
+        gaveTicket = true;
+        hunting = false;
+        alert = false;
     }
 
     private void Update()
     {
         if (Paused.IsPaused || dead) return;
+
+        if (PS != null && PS.HasTrainTicket && !gaveTicket && !ticketStartedAction && player != null &&
+            Vector3.Distance(transform.position, player.position) <= 2.4f)
+        {
+            PS.ConsumeTrainTicket();
+            GiveTicket();
+            return;
+        }
 
         if (gaveTicket && !ticketStartedAction)
         {
@@ -166,7 +190,11 @@ public class TicketControlBot : MonoBehaviour
         if (lampObject != null) lampObject.SetActive(false);
         if (patrolSFX != null) patrolSFX.SetActive(false);
         if (alarmSFX != null) alarmSFX.SetActive(false);
-        if (doorActivator != null) doorActivator.SetActive(true);
+        if (doorActivator != null)
+        {
+            doorActivator.SetActive(true);
+            SetDoorActivatorPickable(true);
+        }
         if (robotDefeat != null) AudioSource.PlayClipAtPoint(robotDefeat, transform.position);
     }
 
@@ -194,8 +222,18 @@ public class TicketControlBot : MonoBehaviour
             if (anim != null) anim.Play();
         }
         yield return new WaitForSeconds(1.2f);
-        if (doorActivator != null) doorActivator.SetActive(true);
-        if (actionDoorActivatorTrains != null) actionDoorActivatorTrains.Interacted();
+        if (doorActivator != null)
+        {
+            doorActivator.SetActive(true);
+            SetDoorActivatorPickable(true);
+        }
+        if (actionDoorActivatorTrains != null && actionDoorActivatorTrains.enabled)
+        {
+            actionDoorActivatorTrains.performedAction = true;
+            actionDoorActivatorTrains.performedEvent?.Invoke();
+            if (actionDoorActivatorTrains.isTimed)
+                actionDoorActivatorTrains.StartCoroutine(actionDoorActivatorTrains.InitiateTimedEvent());
+        }
         ticketTravel = false;
         travelBack = true;
     }
@@ -205,8 +243,8 @@ public class TicketControlBot : MonoBehaviour
         alert = true;
         if (SPNoisy != null)
         {
-            if (noisyGranny != null) Instantiate(noisyGranny, SPNoisy.position, Quaternion.identity);
-            if (noisyGrandpa != null) Instantiate(noisyGrandpa, SPNoisy.position, Quaternion.identity);
+            SoundTrigger.SpawnNoise(noisyGranny, SPNoisy.position, Quaternion.identity);
+            SoundTrigger.SpawnNoise(noisyGrandpa, SPNoisy.position, Quaternion.identity);
         }
         else if (triggerNoisy != null)
         {

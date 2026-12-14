@@ -16,12 +16,14 @@ public class PlankPlacementTrigger : MonoBehaviour
 
     private void OnTriggerStay(Collider other)
     {
+        if (!other.CompareTag("Player")) return;
         if (Highlight != null && H_PL != null)
             Highlight.SetActive(H_PL.activeInHierarchy);
     }
 
     private void OnTriggerExit(Collider other)
     {
+        if (!other.CompareTag("Player")) return;
         if (Highlight != null) Highlight.SetActive(false);
     }
 }

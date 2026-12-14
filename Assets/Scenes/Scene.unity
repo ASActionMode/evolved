@@ -3211,7 +3211,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!1 &214
 GameObject:
   m_ObjectHideFlags: 0
@@ -3628,7 +3628,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!1 &238
 GameObject:
   m_ObjectHideFlags: 0
@@ -12057,7 +12057,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!1 &719
 GameObject:
   m_ObjectHideFlags: 0
@@ -12911,7 +12911,7 @@ GameObject:
   - component: {fileID: 10007}
   - component: {fileID: 10261}
   - component: {fileID: 12610}
-  m_Layer: 13
+  m_Layer: 7
   m_Name: VaseGrannyTop
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24200,7 +24200,7 @@ GameObject:
   - component: {fileID: 10065}
   - component: {fileID: 10341}
   - component: {fileID: 12614}
-  m_Layer: 13
+  m_Layer: 7
   m_Name: VaseGrandpaTop
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -201912,7 +201912,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 0
+  m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 0.038426943, y: 0.13500713, z: 0.02988791}
   m_Center: {x: 0.00027689943, y: 0.011156688, z: -0.000087989516}
@@ -570594,6 +570594,7 @@ MonoBehaviour:
   m_Script: {fileID: -91948227, guid: 2fa277733cf6e1533c5b7283121f7261, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  m_SerializedVersion: 0
   m_AgentTypeID: 0
   m_CollectObjects: 1
   m_Size: {x: 19.6, y: 0.89, z: 21.63}
@@ -570625,6 +570626,7 @@ MonoBehaviour:
   m_Script: {fileID: -91948227, guid: 2fa277733cf6e1533c5b7283121f7261, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  m_SerializedVersion: 0
   m_AgentTypeID: 0
   m_CollectObjects: 1
   m_Size: {x: 9, y: 0.89, z: 44.5}
@@ -570656,6 +570658,7 @@ MonoBehaviour:
   m_Script: {fileID: -91948227, guid: 2fa277733cf6e1533c5b7283121f7261, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  m_SerializedVersion: 0
   m_AgentTypeID: 0
   m_CollectObjects: 0
   m_Size: {x: 9, y: 0.89, z: 44.5}
@@ -575856,8 +575859,8 @@ MonoBehaviour:
   diskMovementSound: {fileID: 371}
   grannyPedestal: {fileID: 4985}
   grandpaPedestal: {fileID: 5123}
-  pedestalMoveSpeed: 0.023
-  diskRotateSpeed: 0.18
+  pedestalMoveSpeed: 0.5
+  diskRotateSpeed: 25
   grannyVaseFinished: 0
   grandpaVaseFinished: 0
   vasePlaceCollider1: {fileID: 149}
@@ -576678,13 +576681,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   requiredItem: {fileID: 1080}
   moreThanOne: 0
-  failedText: I need ninjago dragons rising season 4 NOW
+  failedText: I need some sort of door activator
   isTimed: 1
   timerEventTimed: 0.6
   performedAction: 0
   performedEvent:
     m_PersistentCalls:
       m_Calls:
+      - m_Target: {fileID: 12660}
+        m_TargetAssemblyTypeName: PickRay, Assembly-CSharp
+        m_MethodName: OffHoldingItemLogic
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
       - m_Target: {fileID: 11369}
         m_TargetAssemblyTypeName: UnityEngine.AudioSource, UnityEngine
         m_MethodName: Play
@@ -577402,13 +577417,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   requiredItem: {fileID: 419}
   moreThanOne: 0
-  failedText: I need ninjago dragons rising season 4 PART 2 NOW
+  failedText: I need matches
   isTimed: 1
   timerEventTimed: 0.25
   performedAction: 0
   performedEvent:
     m_PersistentCalls:
       m_Calls:
+      - m_Target: {fileID: 12660}
+        m_TargetAssemblyTypeName: PickRay, Assembly-CSharp
+        m_MethodName: OffHoldingItemLogic
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
       - m_Target: {fileID: 11173}
         m_TargetAssemblyTypeName: UnityEngine.AudioSource, UnityEngine
         m_MethodName: Play
@@ -578505,25 +578532,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   requiredItem: {fileID: 966}
   moreThanOne: 0
-  failedText: I need ninjago dragons rising season 4 NOW
+  failedText: I need a crowbar
   isTimed: 0
   timerEventTimed: 1.5
   performedAction: 0
   performedEvent:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 12660}
-        m_TargetAssemblyTypeName: PickRay, Assembly-CSharp
-        m_MethodName: OffHoldingItemLogic
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
       - m_Target: {fileID: 12693}
         m_TargetAssemblyTypeName: UnityEngine.Behaviour, UnityEngine
         m_MethodName: set_enabled
@@ -589843,7 +589858,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 663}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0c3f01134cf9af787cccaddc829d5043, type: 3}
   m_Name: 
@@ -589914,14 +589929,14 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 663}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fb1993f187b1e30a1a2abc5cfb0ec88d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   requiredItem: {fileID: 502}
   moreThanOne: 0
-  failedText: 
+  failedText: There is no power
   isTimed: 1
   timerEventTimed: 0.45
   performedAction: 0
@@ -592206,6 +592221,7 @@ MonoBehaviour:
   FallDurationHold: 0.47
   FallChecker: 0.2
   FallMega: 0.95
+  MinLethalFallHeight: 4.5
   Speed: 1.3
   groundCheckDis: 0.2
   groundLayer:
@@ -594008,7 +594024,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   requiredItem: {fileID: 502}
   moreThanOne: 1
-  failedText: I need ninjago dragons rising season 4 NOW
+  failedText: It doesn't work
   isTimed: 0
   timerEventTimed: 1.5
   performedAction: 0
@@ -594110,18 +594126,6 @@ MonoBehaviour:
           m_FloatArgument: 0
           m_StringArgument: 
           m_BoolArgument: 0
-        m_CallState: 2
-      - m_Target: {fileID: 446}
-        m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
-        m_MethodName: SetActive
-        m_Mode: 6
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 1
         m_CallState: 2
   timedEvent:
     m_PersistentCalls:
@@ -594704,13 +594708,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   requiredItem: {fileID: 551}
   moreThanOne: 0
-  failedText: I need ninjago dragons rising season 4 NOW
+  failedText: I need a shed key
   isTimed: 0
   timerEventTimed: 1.5
   performedAction: 0
   performedEvent:
     m_PersistentCalls:
       m_Calls:
+      - m_Target: {fileID: 12660}
+        m_TargetAssemblyTypeName: PickRay, Assembly-CSharp
+        m_MethodName: OffHoldingItemLogic
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
       - m_Target: {fileID: 13068}
         m_TargetAssemblyTypeName: DoorLogic, Assembly-CSharp
         m_MethodName: UnlockDoor
@@ -601059,7 +601075,7 @@ MonoBehaviour:
     - BalloonPack3
     Priority: 0
     requiredItemNames:
-    - WPKey
+    - Crowbar
     forbiddenCombos: []
     containedItems: []
   - puzzleName: SubwayCrate
@@ -601074,7 +601090,7 @@ MonoBehaviour:
     - PropaneTank
     Priority: 0
     requiredItemNames:
-    - WPKey
+    - Crowbar
     forbiddenCombos: []
     containedItems: []
   - puzzleName: AtticCrate
@@ -601089,7 +601105,7 @@ MonoBehaviour:
     - PropaneTank
     Priority: 0
     requiredItemNames:
-    - WPKey
+    - Crowbar
     forbiddenCombos: []
     containedItems: []
   - puzzleName: OldRoom
@@ -601523,7 +601539,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   requiredItem: {fileID: 2708}
   moreThanOne: 1
-  failedText: I need ninjago dragons rising season 4 NOW
+  failedText: The gate is locked
   isTimed: 0
   timerEventTimed: 1.5
   performedAction: 0
@@ -601558,6 +601574,30 @@ MonoBehaviour:
         m_TargetAssemblyTypeName: UnityEngine.Behaviour, UnityEngine
         m_MethodName: set_enabled
         m_Mode: 6
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+      - m_Target: {fileID: 446}
+        m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
+        m_MethodName: SetActive
+        m_Mode: 6
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 1
+        m_CallState: 2
+      - m_Target: {fileID: 13571}
+        m_TargetAssemblyTypeName: EscapeRouteChecks, Assembly-CSharp
+        m_MethodName: SetGateOpened
+        m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
@@ -601982,7 +602022,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   requiredItem: {fileID: 4224}
   moreThanOne: 0
-  failedText: I need ninjago dragons rising season 4 NOW
+  failedText: I need the balloon basket
   isTimed: 0
   timerEventTimed: 1.5
   performedAction: 0
@@ -603343,7 +603383,7 @@ MonoBehaviour:
   EC: {fileID: 13519}
   HurtTemp: 0
   burningLog: {fileID: 1000}
-  logEndTimer: 71
+  logEndTimer: 15
   flewff: 0
   log: {fileID: 10754}
   player: {fileID: 4471}
@@ -603365,25 +603405,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   requiredItem: {fileID: 214}
   moreThanOne: 0
-  failedText: I need ninjago dragons rising season 4 NOW
+  failedText: I need a generator cable
   isTimed: 1
   timerEventTimed: 1
   performedAction: 0
   performedEvent:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 12660}
-        m_TargetAssemblyTypeName: PickRay, Assembly-CSharp
-        m_MethodName: OffHoldingItemLogic
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
       - m_Target: {fileID: 115}
         m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
         m_MethodName: SetActive
@@ -603626,7 +603654,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1024}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0c3f01134cf9af787cccaddc829d5043, type: 3}
   m_Name: 
@@ -603697,14 +603725,14 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1024}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fb1993f187b1e30a1a2abc5cfb0ec88d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   requiredItem: {fileID: 502}
   moreThanOne: 0
-  failedText: 
+  failedText: There is no power
   isTimed: 1
   timerEventTimed: 0.45
   performedAction: 0
@@ -603805,7 +603833,7 @@ MonoBehaviour:
     - BalloonPack3
     Priority: 0
     requiredItemNames:
-    - WPKey
+    - Crowbar
     forbiddenCombos: []
     containedItems: []
   - puzzleName: SubwayCrate
@@ -603820,7 +603848,7 @@ MonoBehaviour:
     - PropaneTank
     Priority: 0
     requiredItemNames:
-    - WPKey
+    - Crowbar
     forbiddenCombos: []
     containedItems: []
   - puzzleName: AtticCrate
@@ -603835,7 +603863,7 @@ MonoBehaviour:
     - PropaneTank
     Priority: 0
     requiredItemNames:
-    - WPKey
+    - Crowbar
     forbiddenCombos: []
     containedItems: []
   - puzzleName: OldRoom
@@ -604120,25 +604148,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   requiredItem: {fileID: 541}
   moreThanOne: 0
-  failedText: I need ninjago dragons rising season 4 NOW
+  failedText: I need a padlock key
   isTimed: 0
   timerEventTimed: 1.5
   performedAction: 0
   performedEvent:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 3337}
-        m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
-        m_MethodName: SetActive
-        m_Mode: 6
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 1
-        m_CallState: 2
       - m_Target: {fileID: 10141}
         m_TargetAssemblyTypeName: UnityEngine.Rigidbody, UnityEngine
         m_MethodName: set_isKinematic
@@ -605230,7 +605246,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1003}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0c3f01134cf9af787cccaddc829d5043, type: 3}
   m_Name: 
@@ -605301,14 +605317,14 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1003}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fb1993f187b1e30a1a2abc5cfb0ec88d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   requiredItem: {fileID: 502}
   moreThanOne: 0
-  failedText: 
+  failedText: There is no power
   isTimed: 1
   timerEventTimed: 0.45
   performedAction: 0
@@ -608221,7 +608237,7 @@ MonoBehaviour:
     - BalloonPack3
     Priority: 0
     requiredItemNames:
-    - WPKey
+    - Crowbar
     forbiddenCombos: []
     containedItems: []
   - puzzleName: SubwayCrate
@@ -608236,7 +608252,7 @@ MonoBehaviour:
     - PropaneTank
     Priority: 0
     requiredItemNames:
-    - WPKey
+    - Crowbar
     forbiddenCombos: []
     containedItems: []
   - puzzleName: AtticCrate
@@ -608251,7 +608267,7 @@ MonoBehaviour:
     - PropaneTank
     Priority: 0
     requiredItemNames:
-    - WPKey
+    - Crowbar
     forbiddenCombos: []
     containedItems: []
   - puzzleName: OldRoom
@@ -608775,7 +608791,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   requiredItem: {fileID: 2737}
   moreThanOne: 0
-  failedText: I need ninjago dragons rising season 4 NOW
+  failedText: I need a balloon part
   isTimed: 0
   timerEventTimed: 1.5
   performedAction: 0
@@ -609697,7 +609713,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   requiredItem: {fileID: 4088}
   moreThanOne: 0
-  failedText: I need ninjago dragons rising season 4 NOW
+  failedText: I need a gas valve
   isTimed: 0
   timerEventTimed: 1.5
   performedAction: 0
@@ -610234,7 +610250,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   requiredItem: {fileID: 3563}
   moreThanOne: 0
-  failedText: I need ninjago dragons rising season 4 NOW
+  failedText: I need a balloon part
   isTimed: 0
   timerEventTimed: 1.5
   performedAction: 0
@@ -611754,7 +611770,7 @@ MonoBehaviour:
   b1: {fileID: 11860}
   b2: {fileID: 11850}
   blendInt: 0
-  inflateSpeedBalloon: 5
+  inflateSpeedBalloon: 35
   timerInflateOff: 25
   ballonPart1: {fileID: 3838}
   ballonPart2: {fileID: 3995}
@@ -613243,7 +613259,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   requiredItem: {fileID: 4116}
   moreThanOne: 0
-  failedText: I need ninjago dragons rising season 4 NOW
+  failedText: I need a propane tank
   isTimed: 0
   timerEventTimed: 1.5
   performedAction: 0
@@ -615543,7 +615559,7 @@ MonoBehaviour:
   crouchHeight: 0.95
   standPivotY: 0.65
   crouchPivotY: 0.1
-  transitionSpeed: 14
+  transitionSpeed: 6
   upCheckRadius: 0.25
   obstacleMask:
     serializedVersion: 2
@@ -616061,6 +616077,25 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!114 &739200001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 49}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aac6475ba865ed4a67c0b69efc7fc8bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HeadBobController
+  camAnimation: {fileID: 11575}
+  days: {fileID: 13446}
+  fps: {fileID: 12952}
+  day1and2Clip: {fileID: 7400000, guid: 1b61ffc5372266b4992f9a612699c537, type: 2}
+  day3and4Clip: {fileID: 7400000, guid: d8819afec6e1adb49afe06b8cb9661e0, type: 2}
+  day5Clip: {fileID: 7400000, guid: b453a6c925b8f2b48afcd2491f15a119, type: 2}
+  bobAmplitude: 0.35
 --- !u!114 &743219508
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -617577,25 +617612,6 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
---- !u!114 &739200001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 49}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: aac6475ba865ed4a67c0b69efc7fc8bd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::HeadBobController
-  camAnimation: {fileID: 11575}
-  days: {fileID: 13446}
-  fps: {fileID: 12952}
-  day1and2Clip: {fileID: 7400000, guid: 1b61ffc5372266b4992f9a612699c537, type: 2}
-  day3and4Clip: {fileID: 7400000, guid: d8819afec6e1adb49afe06b8cb9661e0, type: 2}
-  day5Clip: {fileID: 7400000, guid: b453a6c925b8f2b48afcd2491f15a119, type: 2}
-  bobAmplitude: 0.35
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
