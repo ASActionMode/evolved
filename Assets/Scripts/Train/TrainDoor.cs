@@ -27,8 +27,8 @@ public class TrainDoor : MonoBehaviour
         closed = !closed;
         if (animDoors != null)
         {
-            string clip = closed ? "Close" : "Open";
-            if (animDoors.GetClip(clip) != null) animDoors.Play(clip);
+            string clip = ResolveClipName(closed);
+            if (!string.IsNullOrEmpty(clip)) animDoors.Play(clip);
             else if (animDoors.clip != null) animDoors.Play();
         }
         if (audioDoors != null)
@@ -36,5 +36,19 @@ public class TrainDoor : MonoBehaviour
             AudioClip c = closed ? closeSound : openSound;
             if (c != null) audioDoors.PlayOneShot(c);
         }
+    }
+
+    private string ResolveClipName(bool isClosing)
+    {
+        string[] candidates = isClosing
+            ? new[] { "Close", "TrainPairClose", "TrainPairClose2" }
+            : new[] { "Open", "TrainPairOpen", "TrainPairOpen2" };
+
+        for (int i = 0; i < candidates.Length; i++)
+        {
+            if (animDoors.GetClip(candidates[i]) != null)
+                return candidates[i];
+        }
+        return null;
     }
 }

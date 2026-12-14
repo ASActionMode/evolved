@@ -47,6 +47,7 @@ public class PlayerStatus : MonoBehaviour
     public bool HidingFromHouseEnemy;
     public GameObject TeddyHand;
     public bool HasTeddy;
+    public bool HasTrainTicket;
     public bool InBed1;
     public bool InBed2;
     public bool InBed3;
@@ -114,6 +115,18 @@ public class PlayerStatus : MonoBehaviour
             TH.AlreadyHunted = true;
             TH.NeedPlay = true;
         }
+    }
+
+    public void GrantTrainTicket()
+    {
+        HasTrainTicket = true;
+        GameHUDController.Instance?.SetTicketUI(true, false);
+    }
+
+    public void ConsumeTrainTicket()
+    {
+        HasTrainTicket = false;
+        GameHUDController.Instance?.SetTicketUI(false, false);
     }
 
     public void PlayerGettingStopped()

@@ -34,7 +34,7 @@ public class CocoCut : MonoBehaviour
         if (DeadCoco != null) DeadCoco.SetActive(true);
         if (Coco != null) Coco.SetActive(false);
         if (subKey != null) subKey.SetActive(true);
-        if (Noice != null) Instantiate(Noice, transform.position, Quaternion.identity);
+        SoundTrigger.SpawnNoise(Noice, transform.position, Quaternion.identity);
     }
 
     private void OnTriggerEnter(Collider other)
@@ -60,7 +60,7 @@ public class CocoCut : MonoBehaviour
                 subKey.transform.position = itemPoint.position;
                 subKey.SetActive(true);
             }
-            if (Noice != null) Instantiate(Noice, transform.position, Quaternion.identity);
+            SoundTrigger.SpawnNoise(Noice, transform.position, Quaternion.identity);
             StartCoroutine(MomDisappearTimer());
         }
     }

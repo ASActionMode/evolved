@@ -14,22 +14,13 @@ public class VaseTop : MonoBehaviour
             other.gameObject.name.IndexOf(nameVase, System.StringComparison.OrdinalIgnoreCase) >= 0)
         {
             didIt = true;
-            if (vts != null)
+            var disk = Object.FindFirstObjectByType<DiskLogic>();
+            if (disk != null)
             {
-                bool allDone = true;
-                foreach (var vt in vts)
-                {
-                    if (vt != null && !vt.didIt) { allDone = false; break; }
-                }
-                if (allDone)
-                {
-                    var disk = Object.FindFirstObjectByType<DiskLogic>();
-                    if (disk != null)
-                    {
-                        disk.vaseGrannyFilled = true;
-                        disk.vaseGrandpaFilled = true;
-                    }
-                }
+                bool isGrandpa = nameVase.IndexOf("Grandpa", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 nameVase.IndexOf("Vase2", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                if (isGrandpa) disk.vaseGrandpaFilled = true;
+                else disk.vaseGrannyFilled = true;
             }
         }
     }

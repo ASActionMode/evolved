@@ -24,9 +24,14 @@ public class SoundTrigger : MonoBehaviour
     private AudioSource _audio;
     private float _cooldown;
 
+    private void OnEnable()
+    {
+        if (_audio == null) _audio = GetComponent<AudioSource>();
+    }
+
     private void Start()
     {
-        _audio = GetComponent<AudioSource>();
+        if (_audio == null) _audio = GetComponent<AudioSource>();
     }
 
     private void Update()
@@ -34,10 +39,20 @@ public class SoundTrigger : MonoBehaviour
         if (_cooldown > 0f) _cooldown -= Time.deltaTime;
     }
 
+    public static GameObject SpawnNoise(GameObject prefab, Vector3 position, Quaternion rotation)
+    {
+        if (prefab == null) return null;
+        GameObject clone = Instantiate(prefab, position, rotation);
+        if (clone != null && !clone.activeSelf)
+            clone.SetActive(true);
+        return clone;
+    }
+
     private void OnTriggerEnter(Collider other)
     {
-        if (Stopped || _cooldown > 0f) return;
-        if (other.CompareTag("Player")) return;
+        if (Stopped || _cooldown > 0f || Time.timeSinceLevelLoad < 0.5f) return;
+        if (other.CompareTag("Player") || other.CompareTag("Enemy")) return;
+        if (other.GetComponentInParent<AI_Granny>() != null || other.GetComponentInParent<AI_Grandpa>() != null) return;
 
         if (other.CompareTag("water") && CanWater)
         {
@@ -48,15 +63,16 @@ public class SoundTrigger : MonoBehaviour
             return;
         }
 
-        if (HouseMaterial || other.CompareTag("floor"))
+        if (HouseMaterial || other.CompareTag("floor") || !other.isTrigger)
         {
             if (OnlyOnce && TimesDropped >= 1f) return;
             TimesDropped += 1f;
             _cooldown = 0.75f;
             PlayRandomSound();
 
-            if (NoiseOBJ_Granny != null) Instantiate(NoiseOBJ_Granny, transform.position, Quaternion.identity);
-            if (AlertsGrandpa && NoiseOBJ_Grandpa != null) Instantiate(NoiseOBJ_Grandpa, transform.position, Quaternion.identity);
+            SpawnNoise(NoiseOBJ_Granny, transform.position, Quaternion.identity);
+            if (AlertsGrandpa)
+                SpawnNoise(NoiseOBJ_Grandpa, transform.position, Quaternion.identity);
             if (DestroyOnSound) Destroy(gameObject, 0.2f);
         }
     }
@@ -64,9 +80,17 @@ public class SoundTrigger : MonoBehaviour
     public void PlayRandomSound()
     {
         if (Sounds == null || Sounds.Length == 0) return;
+        if (_audio == null) _audio = GetComponent<AudioSource>();
         AudioClip c = Sounds[Random.Range(0, Sounds.Length)];
         if (c == null) return;
-        if (_audio != null) _audio.PlayOneShot(c);
-        else AudioSource.PlayClipAtPoint(c, transform.position);
+        if (_audio != null)
+        {
+            if (_audio.volume <= 0f) _audio.volume = 1f;
+            _audio.PlayOneShot(c);
+        }
+        else
+        {
+            AudioSource.PlayClipAtPoint(c, transform.position);
+        }
     }
 }

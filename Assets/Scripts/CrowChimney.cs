@@ -34,6 +34,7 @@ public class CrowChimney : MonoBehaviour
         else oldRotation = transform.localRotation;
         if (NestBird != null && NestBird.GetClip("idle_0") != null)
             NestBird.Play("idle_0");
+        if (ColliderPickUp != null) ColliderPickUp.SetActive(true);
     }
 
     private void Update()
@@ -51,7 +52,7 @@ public class CrowChimney : MonoBehaviour
                     flewff = true;
                     if (Flying != null && Flying.GetClip("FlyAway") != null)
                         Flying.Play("FlyAway");
-                    if (ColliderPickUp != null) ColliderPickUp.SetActive(true);
+                    if (ColliderPickUp != null) ColliderPickUp.SetActive(false);
                     StartCoroutine(TimerWaitBirdReturn());
                 }
             }
@@ -96,7 +97,7 @@ public class CrowChimney : MonoBehaviour
             NestBird.Play("hurt");
         if (Audio != null && Crow != null)
             Audio.PlayOneShot(Crow);
-        if (ColliderPickUp != null) ColliderPickUp.SetActive(true);
+        if (ColliderPickUp != null) ColliderPickUp.SetActive(false);
         StartCoroutine(WaitAfterAttack2());
     }
 
@@ -114,7 +115,7 @@ public class CrowChimney : MonoBehaviour
         Killed = true;
         if (Audio != null && Crow != null) Audio.PlayOneShot(Crow);
         if (BloodKill != null) Instantiate(BloodKill, transform.position, Quaternion.identity);
-        if (ColliderPickUp != null) ColliderPickUp.SetActive(true);
+        if (ColliderPickUp != null) ColliderPickUp.SetActive(false);
         if (Flying != null && Flying.GetClip("FlyAway") != null) Flying.Play("FlyAway");
         else gameObject.SetActive(false);
     }
@@ -146,6 +147,7 @@ public class CrowChimney : MonoBehaviour
         if (!Killed)
         {
             flewff = false;
+            if (ColliderPickUp != null) ColliderPickUp.SetActive(true);
             if (Flying != null && Flying.GetClip("FlyBack") != null)
                 Flying.Play("FlyBack");
             if (NestBird != null && NestBird.GetClip("idle_0") != null)

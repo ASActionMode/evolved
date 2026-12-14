@@ -234,7 +234,7 @@ AudioSource:
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
   m_PlayOnAwake: 1
-  m_Volume: 0
+  m_Volume: 1
   m_Pitch: 3
   Loop: 0
   Mute: 0
@@ -340,7 +340,7 @@ MonoBehaviour:
   OnlyOnce: 0
   TimesDropped: 0
   CanWater: 0
-  Stopped: 1
+  Stopped: 0
   AlertsGrandpa: 0
   DestroyOnSound: 0
   WaterDes: 0

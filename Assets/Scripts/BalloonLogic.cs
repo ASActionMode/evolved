@@ -30,8 +30,23 @@ public class BalloonLogic : MonoBehaviour
 
     private float _inflateProgress;
 
+    private void Start()
+    {
+        foreach (var col in GetComponentsInChildren<BoxCollider>(true))
+        {
+            if (col.gameObject.name == "HotAirBalloonTrigger")
+            {
+                var trigger = col.gameObject.GetComponent<HotAirBalloonEnterZone>() ??
+                              col.gameObject.AddComponent<HotAirBalloonEnterZone>();
+                trigger.owner = this;
+            }
+        }
+    }
+
     private void Update()
     {
+        SyncRouteChecks();
+
         if (valveGasOn && !floating)
         {
             if (flameThrowerTop != null && !flameThrowerTop.activeSelf) flameThrowerTop.SetActive(true);
@@ -50,6 +65,42 @@ public class BalloonLogic : MonoBehaviour
                 E?.EscapeBalloon();
             }
         }
+    }
+
+    private void SyncRouteChecks()
+    {
+        if (E == null || E.ERC == null) return;
+        bool part1Ready = ballonPart1 != null && ballonPart1.activeInHierarchy;
+        bool part2Ready = ballonPart2 != null && ballonPart2.activeInHierarchy;
+        if (part1Ready && part2Ready)
+            E.ERC.maximizedBalloon = true;
+        if (valveGas != null && valveGas.activeInHierarchy)
+            E.ERC.valveKnobPlaced = true;
+        if (propaneTank != null && propaneTank.activeInHierarchy)
+            E.ERC.propaneTankPlaced = true;
+    }
+
+    public void SetPlayerInsideBasket(bool inside)
+    {
+        insideBalloon = inside;
+        if (inside && valveGasOn)
+            BalloonContainPlayer();
+    }
+
+    public void TurnOnBurner(PickRay pickRay = null)
+    {
+        SyncRouteChecks();
+        if (E == null || E.ERC == null || !E.ERC.ballonAvailable)
+        {
+            pickRay?.TimedTextInitiate("I need more parts assembled before I turn on the gas");
+            return;
+        }
+        valveGasOn = true;
+        if (deterioratedBalloon != null) deterioratedBalloon.SetActive(false);
+        if (ballonPart1 != null) ballonPart1.SetActive(true);
+        if (ballonPart2 != null) ballonPart2.SetActive(true);
+        if (insideBalloon)
+            BalloonContainPlayer();
     }
 
     public void BalloonContainPlayer()
@@ -89,11 +140,29 @@ public class BalloonLogic : MonoBehaviour
         else if (inv.IsHolding("PropaneTank"))
         {
             inv.ConsumeHeldItem();
+            E.ERC.propaneTankPlaced = true;
             if (propaneTank != null) propaneTank.SetActive(true);
         }
         else
         {
             pickRay?.TimedTextInitiate("I need more parts assembled before I turn on the gas");
         }
+    }
+}
+
+public class HotAirBalloonEnterZone : MonoBehaviour
+{
+    public BalloonLogic owner;
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (owner != null && other.CompareTag("Player"))
+            owner.SetPlayerInsideBasket(true);
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (owner != null && other.CompareTag("Player") && !owner.floating)
+            owner.SetPlayerInsideBasket(false);
     }
 }

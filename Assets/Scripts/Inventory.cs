@@ -129,6 +129,7 @@ public class Inventory : MonoBehaviour
 
             if (dropped != null)
             {
+                EnsureDropSoundTrigger(dropped, def);
                 var rb = dropped.GetComponent<Rigidbody>();
                 if (rb != null)
                 {
@@ -147,5 +148,36 @@ public class Inventory : MonoBehaviour
         CurrentHeldItem = null;
         _worldSourceObject = null;
         GameHUDController.Instance?.SetDropPrompt(false);
+    }
+
+    private static void EnsureDropSoundTrigger(GameObject dropped, ItemDefs def)
+    {
+        if (dropped == null) return;
+
+        foreach (var sfx in dropped.GetComponentsInChildren<EnableSFX>(true))
+            sfx.EnableDropSound();
+
+        var st = dropped.GetComponentInChildren<SoundTrigger>(true);
+        if (st == null && def != null && def.dropPrefabObject != null)
+        {
+            var prefabTrigger = def.dropPrefabObject.GetComponentInChildren<SoundTrigger>(true);
+            if (prefabTrigger != null)
+            {
+                var clone = Instantiate(prefabTrigger.gameObject, dropped.transform, false);
+                clone.name = prefabTrigger.gameObject.name;
+                st = clone.GetComponent<SoundTrigger>();
+            }
+        }
+
+        if (st != null)
+        {
+            st.gameObject.SetActive(true);
+            st.enabled = true;
+            st.Stopped = false;
+            var col = st.GetComponent<Collider>();
+            if (col != null) col.enabled = true;
+            var src = st.GetComponent<AudioSource>();
+            if (src != null && src.volume <= 0f) src.volume = 1f;
+        }
     }
 }

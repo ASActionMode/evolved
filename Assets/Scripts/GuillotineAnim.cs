@@ -27,7 +27,7 @@ public class GuillotineAnim : MonoBehaviour
         if (anim != null) anim.Play("giljotinOn");
         if (SoundGuillotine != null) AudioSource.PlayClipAtPoint(SoundGuillotine, transform.position);
         if (CutArea != null) CutArea.SetActive(true);
-        if (NoiseOBJ != null) Instantiate(NoiseOBJ, transform.position, Quaternion.identity);
+        SoundTrigger.SpawnNoise(NoiseOBJ, transform.position, Quaternion.identity);
         StartCoroutine(WaitForAnimationEnd1());
     }
 

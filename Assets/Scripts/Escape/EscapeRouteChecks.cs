@@ -20,6 +20,7 @@ public class EscapeRouteChecks : MonoBehaviour
     [Header("Hot Air Balloon Escape")]
     public bool maximizedBalloon;
     public bool valveKnobPlaced;
+    public bool propaneTankPlaced;
     public bool ballonAvailable;
 
     [Header("Submarine Escape")]
@@ -28,7 +29,7 @@ public class EscapeRouteChecks : MonoBehaviour
     private void Update()
     {
         TrainAvailable = PlacedAccelerator && PlacedTrainKey && FlippedSwitch1 && FlippedSwitch2 && FlippedSwitch3;
-        ballonAvailable = maximizedBalloon && valveKnobPlaced;
+        ballonAvailable = maximizedBalloon && valveKnobPlaced && propaneTankPlaced;
         bool extras = GameSettingsKeys.GetBool(GameSettingsKeys.UnlockExtras, false) &&
                       GameSettingsKeys.GetBool(GameSettingsKeys.ExtrasEnabled, false);
         AllRoutesOpen = OpenedGate && TrainAvailable && (!extras || (ballonAvailable && submarineReady));

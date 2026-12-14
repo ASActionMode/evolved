@@ -226,12 +226,20 @@ public class EnemyController : MonoBehaviour
 
     public void MurderNoise1()
     {
-        if (N1 != null) N1.SetActive(false);
+        string tag = Granny != null && Granny.TryGetComponent<AI_Granny>(out var ai) && !string.IsNullOrEmpty(ai.NoiseObjectTag)
+            ? ai.NoiseObjectTag
+            : "noiseobject";
+        foreach (var obj in GameObject.FindGameObjectsWithTag(tag))
+            Destroy(obj);
     }
 
     public void MurderNoise2()
     {
-        if (N2 != null) N2.SetActive(false);
+        string tag = Grandpa != null && Grandpa.TryGetComponent<AI_Grandpa>(out var ai) && !string.IsNullOrEmpty(ai.NoiseObjectTag)
+            ? ai.NoiseObjectTag
+            : "noiseobject_grandpa";
+        foreach (var obj in GameObject.FindGameObjectsWithTag(tag))
+            Destroy(obj);
     }
 
     public void EnemyRearrange()

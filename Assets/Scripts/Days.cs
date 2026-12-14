@@ -117,6 +117,7 @@ public class Days : MonoBehaviour
 
         ApplyDifficultyAndModeSettings();
         ApplyNightmareAndSkins();
+        GameHUDController.Instance?.RefreshGameInfoStats();
         StartNew();
     }
 
