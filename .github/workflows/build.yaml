@@ -94,4 +94,3 @@ jobs:
             evolved.android.arm64.apk
             evolved.ios.arm64.ipa
           fail_on_unmatched_files: false
-s
