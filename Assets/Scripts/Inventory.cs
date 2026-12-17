@@ -44,7 +44,10 @@ public class Inventory : MonoBehaviour
         CurrentHeldItem = def.itemName;
         _worldSourceObject = worldObject;
         if (worldObject != null)
+        {
+            worldObject.transform.SetParent(null, true);
             worldObject.SetActive(false);
+        }
 
         if (def.handObject != null)
             def.handObject.SetActive(true);
@@ -117,6 +120,7 @@ public class Inventory : MonoBehaviour
             GameObject dropped = null;
             if (_worldSourceObject != null)
             {
+                _worldSourceObject.transform.SetParent(null, true);
                 _worldSourceObject.transform.position = spawnPos;
                 _worldSourceObject.transform.rotation = spawnRot;
                 _worldSourceObject.SetActive(true);

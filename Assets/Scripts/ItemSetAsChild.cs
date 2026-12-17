@@ -9,6 +9,18 @@ public class ItemSetAsChild : MonoBehaviour
     public AnimationClip CloseDoor;
     public bool offSomeSpecifics;
 
+    private AttachToConstrainedParent _attach;
+    private Collider _triggerCollider;
+    private Animated _targetAnimated;
+
+    private void Awake()
+    {
+        _attach = GetComponent<AttachToConstrainedParent>();
+        _triggerCollider = GetComponent<Collider>();
+        if (Anim != null)
+            _targetAnimated = Anim.GetComponent<Animated>();
+    }
+
     private void Start()
     {
     }
@@ -20,20 +32,37 @@ public class ItemSetAsChild : MonoBehaviour
     private IEnumerator SetItOff()
     {
         yield return new WaitForSeconds(0.5f);
-        if (AnimationLater && Anim != null && CloseDoor != null)
+        if (AnimationLater && Anim != null && CloseDoor != null && (_targetAnimated == null || _targetAnimated.Closed))
             Anim.Play(CloseDoor.name);
         if (offSomeSpecifics)
-            gameObject.SetActive(false);
+        {
+            if (transform.childCount == 0)
+                gameObject.SetActive(false);
+            else if (_triggerCollider != null)
+                _triggerCollider.enabled = false;
+        }
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        if (PlacedItemIn || other.CompareTag("Player")) return;
-        if (other.attachedRigidbody != null)
-        {
-            other.transform.SetParent(transform);
-            PlacedItemIn = true;
-            StartCoroutine(SetItOff());
-        }
+        if (PlacedItemIn || other == null || other.isTrigger || other.CompareTag("Player")) return;
+
+        // Ignore drawers, doors, and enemies so triggers never reparent/disable drawers themselves.
+        if (other.GetComponentInParent<Animated>() != null || other.GetComponentInParent<DoorLogic>() != null)
+            return;
+
+        Transform itemRoot = null;
+        if (other.GetComponentInParent<ItemSeedData>() is ItemSeedData seedData)
+            itemRoot = seedData.transform;
+        else if (other.gameObject.layer == 7 && other.attachedRigidbody != null)
+            itemRoot = other.attachedRigidbody.transform;
+
+        if (itemRoot == null) return;
+
+        itemRoot.SetParent(transform, true);
+        _attach?.AttachNow();
+        if (_triggerCollider != null) _triggerCollider.enabled = false;
+        PlacedItemIn = true;
+        StartCoroutine(SetItOff());
     }
 }
