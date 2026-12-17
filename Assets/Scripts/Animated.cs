@@ -21,6 +21,12 @@ public class Animated : MonoBehaviour
 
     private bool _busy;
 
+    private void Start()
+    {
+        if (Closed && AnimatedObject != null && CloseAnimation != null && !AnimatedObject.isPlaying)
+            AnimatedObject.Play(CloseAnimation.name);
+    }
+
     public void OpenAction()
     {
         if (_busy || !Closed) return;

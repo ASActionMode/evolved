@@ -61,7 +61,8 @@ public class DoorRay : MonoBehaviour
         _hoveredAnimated = null;
         _hoveringDoor = false;
 
-        if (Physics.Raycast(transform.position, transform.forward, out RaycastHit hit, dist))
+        bool hasSolidHit = Physics.Raycast(transform.position, transform.forward, out RaycastHit hit, dist, ~0, QueryTriggerInteraction.Ignore);
+        if (hasSolidHit)
         {
             _hoveredDoor = hit.collider.GetComponent<DoorLogic>() ?? hit.collider.GetComponentInParent<DoorLogic>();
             if (_hoveredDoor != null)
@@ -74,7 +75,31 @@ public class DoorRay : MonoBehaviour
                 if (_hoveredAnimated != null)
                     _hoveringDoor = true;
             }
+        }
 
+        // Fallback for drawers whose non-convex negative-scaled MeshCollider can be skipped by single-sided raycasts:
+        // check trigger BoxColliders on Animated objects as long as they aren't occluded behind another solid collider.
+        if (_hoveredDoor == null && _hoveredAnimated == null)
+        {
+            float maxTriggerDist = hasSolidHit ? hit.distance + 0.05f : dist;
+            RaycastHit[] triggerHits = Physics.RaycastAll(transform.position, transform.forward, maxTriggerDist, ~0, QueryTriggerInteraction.Collide);
+            float bestDist = float.MaxValue;
+            for (int i = 0; i < triggerHits.Length; i++)
+            {
+                Collider col = triggerHits[i].collider;
+                if (col == null) continue;
+                Animated anim = col.GetComponent<Animated>() ?? col.GetComponentInParent<Animated>();
+                if (anim != null && triggerHits[i].distance < bestDist)
+                {
+                    bestDist = triggerHits[i].distance;
+                    _hoveredAnimated = anim;
+                    _hoveringDoor = true;
+                }
+            }
+        }
+
+        if (hasSolidHit || _hoveringDoor)
+        {
             if (InputAssetManager.Instance.PrimaryInteractPressed || buttonClicked)
             {
                 buttonClicked = false;
@@ -86,7 +111,7 @@ public class DoorRay : MonoBehaviour
                 {
                     _hoveredAnimated.OpeningClosingAttempts();
                 }
-                else
+                else if (hasSolidHit)
                 {
                     var bh = hit.collider.GetComponent<BedHide>() ?? hit.collider.GetComponentInParent<BedHide>();
                     bh?.ToggleBed();

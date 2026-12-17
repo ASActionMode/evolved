@@ -75,9 +75,18 @@ public class AI_Slendrina : MonoBehaviour
     public Days Days;
     public BGManager BGM;
 
+    public static float CurrentBloodAlpha { get; private set; }
+
     private bool _staredKilled;
     private float _lookAwayTimer;
     private float _caughtDistance;
+    private ShakeReset _shakeReset;
+
+    private void Awake()
+    {
+        if (ShakeAnim != null)
+            _shakeReset = ShakeAnim.GetComponent<ShakeReset>();
+    }
 
     private void Start()
     {
@@ -106,19 +115,26 @@ public class AI_Slendrina : MonoBehaviour
 
         if (!GameSettingsKeys.GetBool(GameSettingsKeys.SlendrinaEnabled, true))
         {
-            DisappearLogic();
+            DisappearLogic(true);
             return;
         }
 
         if (Days != null && Days.WakingUp)
         {
-            DisappearLogic();
+            DisappearLogic(true);
             return;
         }
 
-        if (PS != null && (PS.Killed || PS.IsJumpscared || PS.HidingFromHouseEnemy))
+        if (PS != null && (PS.Killed || PS.IsJumpscared))
         {
-            DisappearLogic();
+            DisappearLogic(true);
+            return;
+        }
+
+        if (PS != null && PS.HidingFromHouseEnemy)
+        {
+            FadeBloodOut();
+            DisappearLogic(false);
             return;
         }
 
@@ -153,7 +169,7 @@ public class AI_Slendrina : MonoBehaviour
             // If player actively backed/moved away after triggering her jumpscare, banish her cleanly
             if (dist >= _caughtDistance + 3.0f || dist > CloseDistance + 3.0f)
             {
-                DisappearLogic();
+                DisappearLogic(false);
                 return;
             }
 
@@ -169,12 +185,12 @@ public class AI_Slendrina : MonoBehaviour
                 if (SawSource.clip != null) SawSource.Play();
             }
 
-            if (ShakeAnim != null && !ShakeAnim.isPlaying)
-                ShakeAnim.Play();
+            PlayLookShake();
 
             if (Health <= 0f && canAttack && PS != null && DamageSpeed > 0f)
             {
                 _staredKilled = true;
+                StopLookShake();
                 if (SlendrinaHunts != null) SlendrinaHunts.Play();
                 PS.NormalDeath(false);
             }
@@ -182,15 +198,16 @@ public class AI_Slendrina : MonoBehaviour
         else
         {
             if (SawSource != null && SawSource.isPlaying) SawSource.Stop();
+            StopLookShake();
             Health = Mathf.MoveTowards(Health, 100f, Time.deltaTime * 25f);
-            BorderBloodValue = Mathf.MoveTowards(BorderBloodValue, 0f, Time.deltaTime * Mathf.Max(SpeedBorderFadeGo, 1.2f));
+            FadeBloodOut();
 
             if (PlayerCaughtAttention)
             {
                 _lookAwayTimer += Time.deltaTime;
                 if (_lookAwayTimer >= 0.25f || dist >= _caughtDistance + 2.5f)
                 {
-                    DisappearLogic();
+                    DisappearLogic(false);
                     return;
                 }
             }
@@ -212,9 +229,45 @@ public class AI_Slendrina : MonoBehaviour
         }
 
         if (PS != null && dist <= TeleportAwayDistance && !IsRenderingSlendrina)
-            DisappearLogic();
+            DisappearLogic(false);
 
-        GameHUDController.Instance?.SetSlendrinaBloodAlpha(BorderBloodValue);
+        PushBloodAlpha();
+    }
+
+    private void PlayLookShake()
+    {
+        if (ShakeAnim == null) return;
+        if (ShakeAnim.GetClip("LookAtSlendrina") != null)
+        {
+            if (!ShakeAnim.IsPlaying("LookAtSlendrina"))
+                ShakeAnim.Play("LookAtSlendrina");
+        }
+        else if (!ShakeAnim.isPlaying)
+        {
+            ShakeAnim.Play();
+        }
+    }
+
+    private void StopLookShake()
+    {
+        if (ShakeAnim != null && ShakeAnim.IsPlaying("LookAtSlendrina"))
+        {
+            ShakeAnim.Stop("LookAtSlendrina");
+            if (_shakeReset == null) _shakeReset = ShakeAnim.GetComponent<ShakeReset>();
+            _shakeReset?.ResetLogic();
+        }
+    }
+
+    private void FadeBloodOut()
+    {
+        float fadeSpeed = SpeedBorderFadeGo > 0f ? Mathf.Max(SpeedBorderFadeGo, 0.5f) : 0.5f;
+        BorderBloodValue = Mathf.MoveTowards(BorderBloodValue, 0f, Time.deltaTime * fadeSpeed);
+    }
+
+    private void PushBloodAlpha()
+    {
+        CurrentBloodAlpha = Mathf.Clamp01(BorderBloodValue);
+        GameHUDController.Instance?.SetSlendrinaBloodAlpha(Mathf.Max(CurrentBloodAlpha, AI_Slender.CurrentBloodAlpha));
     }
 
     private bool IsInFrontOfCamera()
@@ -254,17 +307,20 @@ public class AI_Slendrina : MonoBehaviour
         DisappearLogic();
     }
 
-    public void DisappearLogic()
+    public void DisappearLogic() => DisappearLogic(true);
+
+    private void DisappearLogic(bool resetBlood)
     {
         _staredKilled = false;
         PlayerCaughtAttention = false;
         IsRenderingSlendrina = false;
         _lookAwayTimer = 0f;
         TimerTeleport = 0f;
-        BorderBloodValue = 0f;
         Health = 100f;
         if (SawSource != null && SawSource.isPlaying) SawSource.Stop();
-        GameHUDController.Instance?.SetSlendrinaBloodAlpha(0f);
+        StopLookShake();
+        if (resetBlood) BorderBloodValue = 0f;
+        PushBloodAlpha();
         if (Agent != null && Agent.isOnNavMesh)
         {
             Agent.ResetPath();
@@ -274,6 +330,12 @@ public class AI_Slendrina : MonoBehaviour
         {
             transform.position = StartPos != null ? StartPos.position : StartPosV;
         }
+    }
+
+    private void OnDisable()
+    {
+        StopLookShake();
+        CurrentBloodAlpha = 0f;
     }
 
     public void KeepDistanceManual(float desiredDistance)

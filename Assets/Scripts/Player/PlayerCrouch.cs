@@ -10,8 +10,8 @@ public class PlayerCrouch : MonoBehaviour
     public MobileFPS legacyFps;
 
     [Header("Dimensions")]
-    public float standHeight = 1.8f;
-    public float crouchHeight = 0.95f;
+    public float standHeight = 2.45f;
+    public float crouchHeight = 1.1f;
     public float standPivotY = 0.65f;
     public float crouchPivotY = 0.1f;
     public float transitionSpeed = 6.0f;
@@ -28,9 +28,16 @@ public class PlayerCrouch : MonoBehaviour
     public bool IsCrouched { get; private set; }
     public bool Disabled { get; set; }
 
+    private const float Granny3StandHeight = 2.45f;
+    private const float Granny3CrouchHeight = 1.1f;
+    private const float Granny3CameraDrop = 1.385f;
+    private const float MinCameraHeadClearance = 0.08f;
+
     private Vector3 _standCenter;
     private bool _capturedDimensions;
     private bool _capturedPivot;
+    private float _crouchT;
+    private readonly RaycastHit[] _ceilingHits = new RaycastHit[16];
 
     public void Initialize(CrouchHolder crouchHolder, MobileFPS fps)
     {
@@ -67,14 +74,34 @@ public class PlayerCrouch : MonoBehaviour
         {
             standHeight = controller.height;
             _standCenter = controller.center;
-            crouchHeight = Mathf.Max(0.75f, standHeight * 0.52f);
+            float minHeight = Mathf.Max(0.75f, controller.radius * 2f + 0.05f);
+            crouchHeight = Mathf.Max(minHeight, standHeight * (Granny3CrouchHeight / Granny3StandHeight));
             _capturedDimensions = true;
         }
 
         if (!_capturedPivot && _capturedDimensions && cameraPivot != null)
         {
             standPivotY = cameraPivot.localPosition.y;
-            crouchPivotY = standPivotY - (standHeight - crouchHeight) * 0.8f;
+            float heightDrop = Mathf.Max(0.1f, standHeight - crouchHeight);
+            float cameraDrop = heightDrop * (Granny3CameraDrop / (Granny3StandHeight - Granny3CrouchHeight));
+            crouchPivotY = standPivotY - cameraDrop;
+
+            // Keep the crouched camera safely below the top of the crouched CharacterController capsule
+            // so it never clips through low ceilings/walls before the collider stops the player.
+            if (controller != null)
+            {
+                float crouchedTopLocalY = _standCenter.y + crouchHeight - standHeight * 0.5f;
+                Vector3 targetLocal = cameraPivot.localPosition;
+                targetLocal.y = crouchPivotY;
+                Vector3 targetWorld = cameraPivot.parent != null
+                    ? cameraPivot.parent.TransformPoint(targetLocal)
+                    : targetLocal;
+                float camInControllerY = controller.transform.InverseTransformPoint(targetWorld).y;
+                float maxAllowedY = crouchedTopLocalY - MinCameraHeadClearance;
+                if (camInControllerY > maxAllowedY)
+                    crouchPivotY -= (camInControllerY - maxAllowedY);
+            }
+
             _capturedPivot = true;
         }
     }
@@ -103,6 +130,43 @@ public class PlayerCrouch : MonoBehaviour
 
     public bool CanStandUp()
     {
+        if (controller != null)
+        {
+            Vector3 scale = controller.transform.lossyScale;
+            float scaleY = Mathf.Abs(scale.y) > 0.001f ? Mathf.Abs(scale.y) : 1f;
+            float scaleXZ = Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
+            if (scaleXZ < 0.001f) scaleXZ = scaleY;
+
+            // Slightly inset the radial sweep so side walls in narrow crawlspaces do not block standing
+            // when overhead clearance is open, while still detecting any ceiling slab above the crouched torso.
+            float checkRadius = Mathf.Max(0.08f, controller.radius * scaleXZ * 0.78f);
+            float radiusLocalY = checkRadius / scaleY;
+            float startLocalY = controller.center.y;
+            float standTopLocalY = _standCenter.y + standHeight * 0.5f;
+            float endLocalY = Mathf.Max(startLocalY, standTopLocalY - radiusLocalY);
+
+            Vector3 startWorld = controller.transform.TransformPoint(new Vector3(_standCenter.x, startLocalY, _standCenter.z));
+            Vector3 endWorld = controller.transform.TransformPoint(new Vector3(_standCenter.x, endLocalY, _standCenter.z));
+            Vector3 delta = endWorld - startWorld;
+            float dist = delta.magnitude;
+
+            if (dist > 0.001f)
+            {
+                int hitCount = Physics.SphereCastNonAlloc(
+                    startWorld, checkRadius, delta / dist, _ceilingHits, dist,
+                    obstacleMask, QueryTriggerInteraction.Ignore);
+
+                for (int i = 0; i < hitCount; i++)
+                {
+                    Collider col = _ceilingHits[i].collider;
+                    if (col == null || col == controller || col.transform.IsChildOf(controller.transform))
+                        continue;
+                    return false;
+                }
+            }
+            return true;
+        }
+
         if (upCheck == null)
             return true;
 
@@ -128,6 +192,7 @@ public class PlayerCrouch : MonoBehaviour
     public void ForceStandForJumpscare()
     {
         IsCrouched = false;
+        _crouchT = 0f;
         SyncLegacyFlags();
         if (controller != null)
         {
@@ -144,21 +209,21 @@ public class PlayerCrouch : MonoBehaviour
 
     private void ApplyHeightAndPivotSmooth()
     {
-        float step = Mathf.Max(0.01f, transitionSpeed) * Time.deltaTime;
+        float heightSpan = Mathf.Max(0.1f, standHeight - crouchHeight);
+        float blendRate = Mathf.Max(0.01f, transitionSpeed) / heightSpan;
+        _crouchT = Mathf.MoveTowards(_crouchT, IsCrouched ? 1f : 0f, blendRate * Time.deltaTime);
 
-        float targetHeight = IsCrouched ? crouchHeight : standHeight;
         if (controller != null)
         {
-            controller.height = Mathf.MoveTowards(controller.height, targetHeight, step);
+            controller.height = Mathf.Lerp(standHeight, crouchHeight, _crouchT);
             float heightDelta = standHeight - controller.height;
             controller.center = new Vector3(_standCenter.x, _standCenter.y - heightDelta * 0.5f, _standCenter.z);
         }
 
         if (cameraPivot != null)
         {
-            float targetY = IsCrouched ? crouchPivotY : standPivotY;
             Vector3 lp = cameraPivot.localPosition;
-            lp.y = Mathf.MoveTowards(lp.y, targetY, step);
+            lp.y = Mathf.Lerp(standPivotY, crouchPivotY, _crouchT);
             cameraPivot.localPosition = lp;
         }
     }

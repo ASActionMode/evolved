@@ -59,6 +59,8 @@ public class AI_Slender : MonoBehaviour
     public FallingHolder Fall;
     public BGManager BGM;
 
+    public static float CurrentBloodAlpha { get; private set; }
+
     private bool _stareCoroutineActive;
     private float _lookAwayTimer;
     private float _caughtDistance;
@@ -85,9 +87,16 @@ public class AI_Slender : MonoBehaviour
             return;
         }
 
-        if (PS != null && (PS.Killed || PS.IsJumpscared || PS.HidingFromHouseEnemy))
+        if (PS != null && (PS.Killed || PS.IsJumpscared))
         {
-            DisappearLogic();
+            DisappearLogic(true);
+            return;
+        }
+
+        if (PS != null && PS.HidingFromHouseEnemy)
+        {
+            FadeBloodOut();
+            DisappearLogic(false);
             return;
         }
 
@@ -126,7 +135,7 @@ public class AI_Slender : MonoBehaviour
 
             if (dist >= _caughtDistance + 3.0f || dist > CloseDistance + 3.0f)
             {
-                DisappearLogic();
+                DisappearLogic(false);
                 return;
             }
 
@@ -142,7 +151,7 @@ public class AI_Slender : MonoBehaviour
 
             if (dist <= TeleportAwayDistance && TeleportAwayDistance > 0f)
             {
-                DisappearLogic();
+                DisappearLogic(false);
                 return;
             }
 
@@ -156,14 +165,14 @@ public class AI_Slender : MonoBehaviour
         {
             if (SawSource != null && SawSource.isPlaying) SawSource.Stop();
             Health = Mathf.MoveTowards(Health, 100f, Time.deltaTime * 25f);
-            BorderBloodValue = Mathf.MoveTowards(BorderBloodValue, 0f, Time.deltaTime * Mathf.Max(SpeedBorderFadeGo, 1.2f));
+            FadeBloodOut();
 
             if (PlayerCaughtAttention)
             {
                 _lookAwayTimer += Time.deltaTime;
                 if (_lookAwayTimer >= 0.25f || dist >= _caughtDistance + 2.5f)
                 {
-                    DisappearLogic();
+                    DisappearLogic(false);
                     return;
                 }
             }
@@ -178,10 +187,22 @@ public class AI_Slender : MonoBehaviour
             }
         }
 
-        GameHUDController.Instance?.SetSlendrinaBloodAlpha(BorderBloodValue);
+        PushBloodAlpha();
 
         if (BorderBloodValue > 0.25f && !_stareCoroutineActive)
             StartCoroutine(screenDistort());
+    }
+
+    private void FadeBloodOut()
+    {
+        float fadeSpeed = SpeedBorderFadeGo > 0f ? Mathf.Max(SpeedBorderFadeGo, 0.5f) : 0.5f;
+        BorderBloodValue = Mathf.MoveTowards(BorderBloodValue, 0f, Time.deltaTime * fadeSpeed);
+    }
+
+    private void PushBloodAlpha()
+    {
+        CurrentBloodAlpha = Mathf.Clamp01(BorderBloodValue);
+        GameHUDController.Instance?.SetSlendrinaBloodAlpha(Mathf.Max(CurrentBloodAlpha, AI_Slendrina.CurrentBloodAlpha));
     }
 
     private bool CameraRenderSlendrina(Renderer MeshE, Camera Player)
@@ -203,20 +224,27 @@ public class AI_Slender : MonoBehaviour
         DisappearLogic();
     }
 
-    public void DisappearLogic()
+    public void DisappearLogic() => DisappearLogic(true);
+
+    private void DisappearLogic(bool resetBlood)
     {
         PlayerCaughtAttention = false;
         IsRenderingSlender = false;
         _lookAwayTimer = 0f;
         TimerTeleport = 0f;
-        BorderBloodValue = 0f;
         Health = 100f;
         if (SawSource != null && SawSource.isPlaying) SawSource.Stop();
-        GameHUDController.Instance?.SetSlendrinaBloodAlpha(0f);
+        if (resetBlood) BorderBloodValue = 0f;
+        PushBloodAlpha();
         if (StartPos != null)
             transform.position = StartPos.position;
         else
             transform.position = StartPosV;
+    }
+
+    private void OnDisable()
+    {
+        CurrentBloodAlpha = 0f;
     }
 
     public void Teleport()
