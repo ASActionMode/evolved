@@ -34,15 +34,10 @@ jobs:
 
       - name: Setup Unity (Windows & macOS runners)
         if: matrix.os != 'ubuntu-latest'
-        uses: game-ci/unity-setup@v1
+        uses: RageAgainstThePixel/unity-setup@v3
         with:
           unity-version: 6000.3.30f1
-          modules: >-
-            ${{
-              matrix.targetPlatform == 'StandaloneWindows64' && 'windows-il2cpp' ||
-              matrix.targetPlatform == 'StandaloneOSX' && 'mac-il2cpp' ||
-              'ios'
-            }}
+          build-targets: ${{ matrix.targetPlatform }}
 
       - name: Build Unity Project
         id: build
@@ -70,19 +65,24 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/*.app Payload/
-          zip -r ../../iOS.ipa Payload
+          zip -r ../../evolved.ios.arm64.ipa Payload
 
       - name: Package Desktop Builds
         if: matrix.targetPlatform != 'Android' && matrix.targetPlatform != 'iOS'
         shell: bash
         run: |
+          case "${{ matrix.targetPlatform }}" in
+            StandaloneWindows64) OUT="evolved.win.x86_64.zip" ;;
+            StandaloneOSX) OUT="evolved.mac.arm64.zip" ;;
+            StandaloneLinux64) OUT="evolved.linux.x86_64.zip" ;;
+          esac
           cd build/${{ matrix.targetPlatform }}
-          zip -r ../../${{ matrix.targetPlatform }}.zip .
+          zip -r ../../"$OUT" .
 
       - name: Prepare Android APK
         if: matrix.targetPlatform == 'Android'
         run: |
-          cp build/Android/*.apk ./Android.apk
+          cp build/Android/*.apk ./evolved.android.arm64.apk
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
@@ -94,4 +94,4 @@ jobs:
             evolved.android.arm64.apk
             evolved.ios.arm64.ipa
           fail_on_unmatched_files: false
-          
+s
