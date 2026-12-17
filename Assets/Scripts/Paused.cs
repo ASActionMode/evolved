@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Granny3OSP.Input;
 using Granny3OSP.UI;
 
 public class Paused : MonoBehaviour
@@ -42,12 +43,12 @@ public class Paused : MonoBehaviour
         if (PlayerStatus != null && (PlayerStatus.Killed || PlayerStatus.IsJumpscared))
             return;
 
-        if (!IsPaused && Input.GetKeyDown(KeyCode.V))
+        if (!IsPaused && InputAssetManager.Instance.ToggleGameInfoPressed)
         {
             GameHUDController.Instance?.ToggleStandaloneGameInfo();
         }
 
-        if (Input.GetKeyDown(KeyCode.Escape))
+        if (InputAssetManager.Instance.PausePressed)
         {
             if (IsPaused)
             {
@@ -69,6 +70,9 @@ public class Paused : MonoBehaviour
         Time.timeScale = 0f;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+#if UNITY_ANDROID || UNITY_IOS
+        InputAssetManager.Instance.ClearTouchState();
+#endif
 
         if (AudiosAffected != null)
         {

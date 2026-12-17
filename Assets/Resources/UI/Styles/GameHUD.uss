@@ -41,6 +41,14 @@
     -unity-background-scale-mode: scale-to-fit;
 }
 
+.reticle-ring--mobile {
+    margin-top: -43.5px;
+    background-color: rgba(0, 0, 0, 0);
+    border-radius: 50%;
+    border-width: 4px;
+    border-color: rgba(255, 255, 255, 0.92);
+}
+
 .timer-label {
     position: absolute;
     left: 24px;
@@ -204,4 +212,157 @@
     align-items: center;
     justify-content: center;
     padding: 32px;
+}
+
+.timer-label--mobile {
+    left: 11%;
+    top: 4.5%;
+}
+
+/* Mobile Touch Controls (matched to reference layout, no button outlines) */
+.touch-look-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.touch-joystick-base {
+    position: absolute;
+    left: 7.5%;
+    bottom: 7%;
+    width: 304px;
+    height: 304px;
+    background-image: url("project://database/Assets/Resources/UI/Touch/outliner.svg");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: rgba(255, 255, 255, 0.72);
+    align-items: center;
+    justify-content: center;
+}
+
+.touch-joystick-knob {
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    border-width: 7px;
+    border-color: rgba(255, 255, 255, 0.92);
+    background-image: url("project://database/Assets/Resources/UI/Touch/joystick.svg");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: rgba(255, 255, 255, 0.76);
+}
+
+.touch-menu-btn {
+    position: absolute;
+    left: 2.8%;
+    top: 3.4%;
+    width: 96px;
+    height: 96px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    background-image: url("project://database/Assets/Resources/UI/Touch/menu.svg");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: rgba(255, 255, 255, 0.92);
+    margin: 0;
+    padding: 0;
+}
+
+.touch-crouch-btn {
+    position: absolute;
+    left: 8.6%;
+    top: 35%;
+    width: 140px;
+    height: 180px;
+    margin-left: -70px;
+    margin-top: -90px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0;
+    margin-right: 0;
+    padding: 0;
+}
+
+.touch-crouch-icon {
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: rgba(255, 255, 255, 0.95);
+}
+
+.touch-crouch-icon--standing {
+    width: 82px;
+    height: 164px;
+    background-image: url("project://database/Assets/Resources/UI/Touch/stand.svg");
+}
+
+.touch-crouch-icon--crouched {
+    width: 114px;
+    height: 114px;
+    background-image: url("project://database/Assets/Resources/UI/Touch/crouch.svg");
+}
+
+.touch-grab-btn {
+    position: absolute;
+    right: 4.8%;
+    top: 24%;
+    width: 184px;
+    height: 184px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.45;
+}
+
+.touch-grab-btn--active {
+    opacity: 1;
+}
+
+.touch-grab-icon {
+    width: 100%;
+    height: 100%;
+    background-image: url("project://database/Assets/Resources/UI/Touch/grab.svg");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: rgba(255, 255, 255, 0.96);
+}
+
+.touch-text-btn {
+    position: absolute;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 8px 16px;
+}
+
+.touch-weapon-btn {
+    right: 4.5%;
+    bottom: 3.8%;
+    padding: 12px 20px;
+}
+
+.touch-weapon-label {
+    font-size: 62px;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-center;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.85);
+}
+
+.touch-drop-btn {
+    left: 50%;
+    bottom: 3.6%;
+    width: 320px;
+    margin-left: -160px;
+    padding: 0;
+}
+
+.touch-drop-label {
+    font-size: 76px;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-center;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.85);
+    margin: 0;
+    padding: 0;
 }

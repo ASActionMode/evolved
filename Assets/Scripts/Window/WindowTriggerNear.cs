@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using Granny3OSP.Input;
 using Granny3OSP.UI;
 
 public class WindowTriggerNear : MonoBehaviour
@@ -27,8 +28,7 @@ public class WindowTriggerNear : MonoBehaviour
             GameHUDController.Instance?.SetReticleState(false, false, true);
         }
 
-        KeyCode key = GameSettingsKeys.GetKeyCode(GameSettingsKeys.PrimaryKey, KeyCode.E);
-        if (Input.GetKeyDown(key))
+        if (InputAssetManager.Instance.PrimaryInteractPressed)
         {
             WJ.JumpInside();
             StartCoroutine(OffTrigger());

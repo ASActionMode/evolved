@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using Granny3OSP.Input;
 using Granny3OSP.UI;
 
 public class LockPickRay : MonoBehaviour
@@ -27,6 +28,10 @@ public class LockPickRay : MonoBehaviour
     private void Start()
     {
         _interactKey = GameSettingsKeys.GetKeyCode(GameSettingsKeys.PrimaryKey, KeyCode.E);
+#if UNITY_ANDROID || UNITY_IOS
+        if (lockPickHintKeybind != null) lockPickHintKeybind.SetActive(false);
+        if (indicatorKeyLockPick != null) indicatorKeyLockPick.SetActive(false);
+#endif
         GameHUDController.Instance?.SetLockpickPresence(hasLockpick);
         GameHUDController.Instance?.SetLockpickActiveUI(false, 0f);
     }
@@ -65,12 +70,12 @@ public class LockPickRay : MonoBehaviour
         if (availableToLockPick && !hasLockpick)
         {
             GameHUDController.Instance?.SetLockpickActiveUI(false, 0f);
-            if (Input.GetKeyDown(_interactKey))
+            if (InputAssetManager.Instance.PrimaryInteractPressed)
                 PRay?.TimedTextInitiate("I need a lockpick");
             return;
         }
 
-        if (availableToLockPick && hasLockpick && Input.GetKey(_interactKey))
+        if (availableToLockPick && hasLockpick && InputAssetManager.Instance.PrimaryInteractHeld)
         {
             lockPicking = true;
             if (lockPickingSound != null && !lockPickingSound.activeSelf) lockPickingSound.SetActive(true);
@@ -83,7 +88,9 @@ public class LockPickRay : MonoBehaviour
             if (!lockPickActivated)
             {
                 lockPickActivated = true;
+#if !(UNITY_ANDROID || UNITY_IOS)
                 StartCoroutine(HowtoUseLockPick());
+#endif
             }
 
             if (lockPickProgress >= 1f)
@@ -108,10 +115,12 @@ public class LockPickRay : MonoBehaviour
         }
     }
 
+#if !(UNITY_ANDROID || UNITY_IOS)
     private IEnumerator HowtoUseLockPick()
     {
         if (lockPickHintKeybind != null) lockPickHintKeybind.SetActive(true);
         yield return new WaitForSeconds(3f);
         if (lockPickHintKeybind != null) lockPickHintKeybind.SetActive(false);
     }
+#endif
 }

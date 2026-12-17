@@ -1,9 +1,7 @@
 using System.Collections;
 using UnityEngine;
+using Granny3OSP.Input;
 
-/// <summary>
-/// Modular first-person camera look, FOV management, cursor lock, and forced jumpscare look-at controller.
-/// </summary>
 public class PlayerLook : MonoBehaviour
 {
     [Header("References")]
@@ -77,8 +75,9 @@ public class PlayerLook : MonoBehaviour
         if (canLook && _forcedLookTarget == null && _dragRestoreTimer <= 0f)
         {
             float sens = PlayerPrefs.GetFloat(GameSettingsKeys.Sensitivity, sensitivity);
-            float mouseX = Input.GetAxis("Mouse X") * sens;
-            float mouseY = Input.GetAxis("Mouse Y") * sens;
+            Vector2 look = InputAssetManager.Instance.LookInput;
+            float mouseX = look.x * sens;
+            float mouseY = look.y * sens;
 
             if (yawTarget != null)
                 yawTarget.Rotate(Vector3.up * mouseX);
@@ -179,6 +178,13 @@ public class PlayerLook : MonoBehaviour
 
     private void UpdateCursorState(bool locked)
     {
+#if UNITY_ANDROID || UNITY_IOS
+        if (Cursor.lockState != CursorLockMode.None || !Cursor.visible)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+#else
         bool shouldLock = locked && Cursor.lockState != CursorLockMode.Locked;
         bool shouldUnlock = !locked && Cursor.lockState != CursorLockMode.None;
         if (shouldLock)
@@ -191,5 +197,6 @@ public class PlayerLook : MonoBehaviour
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
+#endif
     }
 }

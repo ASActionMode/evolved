@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using System.Collections;
 
 
@@ -56,9 +57,6 @@ namespace TMPro.Examples
                 Application.targetFrameRate = 60;
             else
                 Application.targetFrameRate = -1;
-
-            if (Application.platform == RuntimePlatform.IPhonePlayer || Application.platform == RuntimePlatform.Android)
-                Input.simulateMouseWithTouches = false;
 
             cameraTransform = transform;
             previousSmoothing = MovementSmoothing;
@@ -127,30 +125,52 @@ namespace TMPro.Examples
         {
             moveVector = Vector3.zero;
 
+            var mouse = Mouse.current;
+            var keyboard = Keyboard.current;
+            var touchscreen = Touchscreen.current;
+
             // Check Mouse Wheel Input prior to Shift Key so we can apply multiplier on Shift for Scrolling
-            mouseWheel = Input.GetAxis("Mouse ScrollWheel");
+            mouseWheel = mouse != null ? mouse.scroll.ReadValue().y * 0.001f : 0f;
 
-            float touchCount = Input.touchCount;
+            int activeTouchCount = 0;
+            UnityEngine.InputSystem.Controls.TouchControl touch0 = null;
+            UnityEngine.InputSystem.Controls.TouchControl touch1 = null;
+            if (touchscreen != null)
+            {
+                var touches = touchscreen.touches;
+                for (int i = 0; i < touches.Count; i++)
+                {
+                    if (touches[i].isInProgress)
+                    {
+                        if (activeTouchCount == 0) touch0 = touches[i];
+                        else if (activeTouchCount == 1) touch1 = touches[i];
+                        activeTouchCount++;
+                    }
+                }
+            }
 
-            if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) || touchCount > 0)
+            bool shiftHeld = keyboard != null && (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed);
+
+            if (shiftHeld || activeTouchCount > 0)
             {
                 mouseWheel *= 10;
 
-                if (Input.GetKeyDown(KeyCode.I))
+                if (keyboard != null && keyboard.iKey.wasPressedThisFrame)
                     CameraMode = CameraModes.Isometric;
 
-                if (Input.GetKeyDown(KeyCode.F))
+                if (keyboard != null && keyboard.fKey.wasPressedThisFrame)
                     CameraMode = CameraModes.Follow;
 
-                if (Input.GetKeyDown(KeyCode.S))
+                if (keyboard != null && keyboard.sKey.wasPressedThisFrame)
                     MovementSmoothing = !MovementSmoothing;
 
 
                 // Check for right mouse button to change camera follow and elevation angle
-                if (Input.GetMouseButton(1))
+                if (mouse != null && mouse.rightButton.isPressed)
                 {
-                    mouseY = Input.GetAxis("Mouse Y");
-                    mouseX = Input.GetAxis("Mouse X");
+                    Vector2 delta = mouse.delta.ReadValue() * 0.1f;
+                    mouseY = delta.y;
+                    mouseX = delta.x;
 
                     if (mouseY > 0.01f || mouseY < -0.01f)
                     {
@@ -170,9 +190,9 @@ namespace TMPro.Examples
                 }
 
                 // Get Input from Mobile Device
-                if (touchCount == 1 && Input.GetTouch(0).phase == TouchPhase.Moved)
+                if (activeTouchCount == 1 && touch0 != null && touch0.phase.ReadValue() == UnityEngine.InputSystem.TouchPhase.Moved)
                 {
-                    Vector2 deltaPosition = Input.GetTouch(0).deltaPosition;
+                    Vector2 deltaPosition = touch0.delta.ReadValue();
 
                     // Handle elevation changes
                     if (deltaPosition.y > 0.01f || deltaPosition.y < -0.01f)
@@ -196,9 +216,9 @@ namespace TMPro.Examples
                 }
 
                 // Check for left mouse button to select a new CameraTarget or to reset Follow position
-                if (Input.GetMouseButton(0))
+                if (mouse != null && mouse.leftButton.isPressed)
                 {
-                    Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+                    Ray ray = Camera.main.ScreenPointToRay(mouse.position.ReadValue());
                     RaycastHit hit;
 
                     if (Physics.Raycast(ray, out hit, 300, 1 << 10 | 1 << 11 | 1 << 12 | 1 << 14))
@@ -219,7 +239,7 @@ namespace TMPro.Examples
                 }
 
 
-                if (Input.GetMouseButton(2))
+                if (mouse != null && mouse.middleButton.isPressed)
                 {
                     if (dummyTarget == null)
                     {
@@ -242,8 +262,9 @@ namespace TMPro.Examples
                     }
 
 
-                    mouseY = Input.GetAxis("Mouse Y");
-                    mouseX = Input.GetAxis("Mouse X");
+                    Vector2 delta = mouse.delta.ReadValue() * 0.1f;
+                    mouseY = delta.y;
+                    mouseX = delta.x;
 
                     moveVector = cameraTransform.TransformDirection(mouseX, mouseY, 0);
 
@@ -254,16 +275,15 @@ namespace TMPro.Examples
             }
 
             // Check Pinching to Zoom in - out on Mobile device
-            if (touchCount == 2)
+            if (activeTouchCount == 2 && touch0 != null && touch1 != null)
             {
-                Touch touch0 = Input.GetTouch(0);
-                Touch touch1 = Input.GetTouch(1);
-
-                Vector2 touch0PrevPos = touch0.position - touch0.deltaPosition;
-                Vector2 touch1PrevPos = touch1.position - touch1.deltaPosition;
+                Vector2 touch0Pos = touch0.position.ReadValue();
+                Vector2 touch1Pos = touch1.position.ReadValue();
+                Vector2 touch0PrevPos = touch0Pos - touch0.delta.ReadValue();
+                Vector2 touch1PrevPos = touch1Pos - touch1.delta.ReadValue();
 
                 float prevTouchDelta = (touch0PrevPos - touch1PrevPos).magnitude;
-                float touchDelta = (touch0.position - touch1.position).magnitude;
+                float touchDelta = (touch0Pos - touch1Pos).magnitude;
 
                 float zoomDelta = prevTouchDelta - touchDelta;
 

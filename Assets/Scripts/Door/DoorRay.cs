@@ -1,4 +1,5 @@
 using UnityEngine;
+using Granny3OSP.Input;
 using Granny3OSP.UI;
 
 public class DoorRay : MonoBehaviour
@@ -74,7 +75,7 @@ public class DoorRay : MonoBehaviour
                     _hoveringDoor = true;
             }
 
-            if (Input.GetKeyDown(InteractKey) || buttonClicked)
+            if (InputAssetManager.Instance.PrimaryInteractPressed || buttonClicked)
             {
                 buttonClicked = false;
                 if (_hoveredDoor != null)

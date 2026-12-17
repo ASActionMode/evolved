@@ -1,9 +1,5 @@
 using UnityEngine;
-
-/// <summary>
-/// Modular crouch/stand controller managing CharacterController height, ceiling obstacle checks,
-/// camera pivot lowering, and crouch/stand audio.
-/// </summary>
+using Granny3OSP.Input;
 public class PlayerCrouch : MonoBehaviour
 {
     [Header("References")]
@@ -94,10 +90,7 @@ public class PlayerCrouch : MonoBehaviour
         if (legacyFps != null && legacyFps.PS != null && (legacyFps.PS.Killed || legacyFps.PS.IsJumpscared))
             return;
 
-        KeyCode key = GameSettingsKeys.GetKeyCode(GameSettingsKeys.CrouchKey,
-            legacyCrouch != null && legacyCrouch.CrouchKey != KeyCode.None ? legacyCrouch.CrouchKey : KeyCode.C);
-
-        if (Input.GetKeyDown(key))
+        if (InputAssetManager.Instance.CrouchPressed)
         {
             if (!IsCrouched)
                 StartCrouch();

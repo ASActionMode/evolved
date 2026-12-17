@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using Granny3OSP.Input;
 using Granny3OSP.UI;
 
 public class PlayerStatus : MonoBehaviour
@@ -97,7 +98,7 @@ public class PlayerStatus : MonoBehaviour
         if (!TimerStopped && (Days == null || !Days.WakingUp))
             TimerCurrentRun += Time.deltaTime;
 
-        if (Input.GetKeyDown(KeyCode.L))
+        if (InputAssetManager.Instance.ToggleTimerPressed)
         {
             _timerVisible = !_timerVisible;
             GameHUDController.Instance?.SetTimerVisible(_timerVisible);

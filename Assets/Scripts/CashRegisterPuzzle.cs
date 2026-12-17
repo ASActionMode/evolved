@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Granny3OSP.Input;
 using Granny3OSP.UI;
 
 public class CashRegisterPuzzle : MonoBehaviour
@@ -58,7 +59,7 @@ public class CashRegisterPuzzle : MonoBehaviour
     {
         if (!_paperVisible) return;
         _paperHideTimer -= Time.deltaTime;
-        if (_paperHideTimer <= 0f || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(1))
+        if (_paperHideTimer <= 0f || InputAssetManager.Instance.DismissNotePressed)
             HidePaperCodeOnHUD();
     }
 

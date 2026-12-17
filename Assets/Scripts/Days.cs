@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using Granny3OSP.Input;
 using Granny3OSP.UI;
 
 public class Days : MonoBehaviour
@@ -123,7 +124,7 @@ public class Days : MonoBehaviour
 
     private void Update()
     {
-        if (WakingUp && !Paused.IsPaused && Input.GetKeyDown(KeyCode.B))
+        if (WakingUp && !Paused.IsPaused && InputAssetManager.Instance.SkipWakeupPressed)
         {
             if (_dayRoutine != null) StopCoroutine(_dayRoutine);
             FinishWakingUpImmediately();

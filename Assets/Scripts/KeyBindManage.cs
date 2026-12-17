@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Granny3OSP.Input;
 using Granny3OSP.UI;
 
 public class KeyBindManage : MonoBehaviour
@@ -44,8 +45,13 @@ public class KeyBindManage : MonoBehaviour
         "Weapon Usage"
     };
 
+    private string _pendingControlPath;
+    private string _pendingDisplayName;
+    private int _rebindStartFrame = -1;
+
     private void Start()
     {
+        InputAssetManager.EnsureInstance();
         LoadKeyBinds();
         ApplyToGameplayScripts();
         if (GameHUDController.Instance != null)
@@ -59,7 +65,10 @@ public class KeyBindManage : MonoBehaviour
     {
         if (!WaitingForKey) return;
 
-        if (NewKey != KeyCode.None && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
+        // Avoid capturing the mouse click that pressed the Rebind button on the same frame.
+        if (Time.frameCount <= _rebindStartFrame) return;
+
+        if (!string.IsNullOrEmpty(_pendingControlPath) && InputAssetManager.Instance.UISubmitPressed)
         {
             ConfirmNewKey();
             return;
@@ -103,54 +112,63 @@ public class KeyBindManage : MonoBehaviour
         CurrentKeyBindTab = Mathf.Clamp(i, 0, 4);
         WaitingForKey = true;
         NewKey = KeyCode.None;
+        _pendingControlPath = null;
+        _pendingDisplayName = null;
+        _rebindStartFrame = Time.frameCount;
         RefreshUI();
     }
 
     public void DetectKeyPress()
     {
-        foreach (KeyCode k in Enum.GetValues(typeof(KeyCode)))
+        if (InputAssetManager.TryGetPressedBindableControl(out string controlPath, out string displayName))
         {
-            if (k == KeyCode.None || k == KeyCode.Escape || k == KeyCode.Return || k == KeyCode.KeypadEnter)
-                continue;
-            if (Input.GetKeyDown(k))
-            {
-                NewKey = k;
-                RefreshUI();
-                break;
-            }
+            _pendingControlPath = controlPath;
+            _pendingDisplayName = displayName;
+            if (TryParseDisplayKeyCode(controlPath, out KeyCode parsed))
+                NewKey = parsed;
+            RefreshUI();
         }
     }
 
     public void ConfirmNewKey()
     {
-        if (NewKey == KeyCode.None) return;
-        int tab = Mathf.RoundToInt(CurrentKeyBindTab);
-        switch (tab)
+        if (string.IsNullOrEmpty(_pendingControlPath)) return;
+
+        int tab = Mathf.Clamp(Mathf.RoundToInt(CurrentKeyBindTab), 0, 4);
+        InputAssetManager.Instance.SetSlotBinding(tab, _pendingControlPath);
+
+        if (NewKey != KeyCode.None)
         {
-            case 0:
-                PrimaryInteraction = NewKey;
-                PlayerPrefs.SetInt(GameSettingsKeys.PrimaryKey, (int)NewKey);
-                break;
-            case 1:
-                SecondaryInteraction = NewKey;
-                PlayerPrefs.SetInt(GameSettingsKeys.SecondaryKey, (int)NewKey);
-                break;
-            case 2:
-                Dropping = NewKey;
-                PlayerPrefs.SetInt(GameSettingsKeys.DropKey, (int)NewKey);
-                break;
-            case 3:
-                Crouching = NewKey;
-                PlayerPrefs.SetInt(GameSettingsKeys.CrouchKey, (int)NewKey);
-                break;
-            case 4:
-                Shooting = NewKey;
-                PlayerPrefs.SetInt(GameSettingsKeys.WeaponKey, (int)NewKey);
-                break;
+            switch (tab)
+            {
+                case 0:
+                    PrimaryInteraction = NewKey;
+                    PlayerPrefs.SetInt(GameSettingsKeys.PrimaryKey, (int)NewKey);
+                    break;
+                case 1:
+                    SecondaryInteraction = NewKey;
+                    PlayerPrefs.SetInt(GameSettingsKeys.SecondaryKey, (int)NewKey);
+                    break;
+                case 2:
+                    Dropping = NewKey;
+                    PlayerPrefs.SetInt(GameSettingsKeys.DropKey, (int)NewKey);
+                    break;
+                case 3:
+                    Crouching = NewKey;
+                    PlayerPrefs.SetInt(GameSettingsKeys.CrouchKey, (int)NewKey);
+                    break;
+                case 4:
+                    Shooting = NewKey;
+                    PlayerPrefs.SetInt(GameSettingsKeys.WeaponKey, (int)NewKey);
+                    break;
+            }
+            PlayerPrefs.Save();
         }
-        PlayerPrefs.Save();
+
         WaitingForKey = false;
         NewKey = KeyCode.None;
+        _pendingControlPath = null;
+        _pendingDisplayName = null;
         ApplyToGameplayScripts();
         RefreshUI();
     }
@@ -159,6 +177,8 @@ public class KeyBindManage : MonoBehaviour
     {
         WaitingForKey = false;
         NewKey = KeyCode.None;
+        _pendingControlPath = null;
+        _pendingDisplayName = null;
         int next = Mathf.RoundToInt(CurrentKeyBindTab) + i;
         if (next < 0) next = 4;
         if (next > 4) next = 0;
@@ -169,19 +189,26 @@ public class KeyBindManage : MonoBehaviour
     public void RefreshUI()
     {
         int tab = Mathf.Clamp(Mathf.RoundToInt(CurrentKeyBindTab), 0, 4);
-        KeyCode current = tab switch
+        string currentLabel = InputAssetManager.Instance.GetSlotDisplayName(tab);
+        if (string.IsNullOrEmpty(currentLabel))
         {
-            0 => PrimaryInteraction,
-            1 => SecondaryInteraction,
-            2 => Dropping,
-            3 => Crouching,
-            _ => Shooting
-        };
-        string keyText = WaitingForKey
-            ? (NewKey == KeyCode.None ? "..." : FormatKey(NewKey))
-            : FormatKey(current);
+            KeyCode fallback = tab switch
+            {
+                0 => PrimaryInteraction,
+                1 => SecondaryInteraction,
+                2 => Dropping,
+                3 => Crouching,
+                _ => Shooting
+            };
+            currentLabel = FormatKey(fallback);
+        }
 
-        GameHUDController.Instance?.UpdateKeybindUI(TabTitles[tab], keyText, WaitingForKey && NewKey != KeyCode.None);
+        bool hasPending = WaitingForKey && !string.IsNullOrEmpty(_pendingControlPath);
+        string keyText = WaitingForKey
+            ? (hasPending ? _pendingDisplayName : "...")
+            : currentLabel;
+
+        GameHUDController.Instance?.UpdateKeybindUI(TabTitles[tab], keyText, hasPending);
     }
 
     public static string FormatKey(KeyCode k)
@@ -193,5 +220,49 @@ public class KeyBindManage : MonoBehaviour
             KeyCode.Mouse2 => "MMB",
             _ => k.ToString()
         };
+    }
+
+    private static bool TryParseDisplayKeyCode(string controlPath, out KeyCode keyCode)
+    {
+        keyCode = KeyCode.None;
+        if (string.IsNullOrEmpty(controlPath)) return false;
+
+        if (controlPath.Equals("<Mouse>/leftButton", StringComparison.OrdinalIgnoreCase)) { keyCode = KeyCode.Mouse0; return true; }
+        if (controlPath.Equals("<Mouse>/rightButton", StringComparison.OrdinalIgnoreCase)) { keyCode = KeyCode.Mouse1; return true; }
+        if (controlPath.Equals("<Mouse>/middleButton", StringComparison.OrdinalIgnoreCase)) { keyCode = KeyCode.Mouse2; return true; }
+        if (controlPath.Equals("<Mouse>/forwardButton", StringComparison.OrdinalIgnoreCase)) { keyCode = KeyCode.Mouse3; return true; }
+        if (controlPath.Equals("<Mouse>/backButton", StringComparison.OrdinalIgnoreCase)) { keyCode = KeyCode.Mouse4; return true; }
+
+        int slash = controlPath.LastIndexOf('/');
+        string leaf = slash >= 0 && slash + 1 < controlPath.Length ? controlPath.Substring(slash + 1) : controlPath;
+        if (leaf.Length == 1 && char.IsLetter(leaf[0]))
+        {
+            keyCode = KeyCode.A + (char.ToUpperInvariant(leaf[0]) - 'A');
+            return true;
+        }
+        if (leaf.Length == 1 && char.IsDigit(leaf[0]))
+        {
+            keyCode = KeyCode.Alpha0 + (leaf[0] - '0');
+            return true;
+        }
+
+        return leaf.ToLowerInvariant() switch
+        {
+            "space" => Assign(KeyCode.Space, out keyCode),
+            "leftshift" => Assign(KeyCode.LeftShift, out keyCode),
+            "rightshift" => Assign(KeyCode.RightShift, out keyCode),
+            "leftctrl" => Assign(KeyCode.LeftControl, out keyCode),
+            "rightctrl" => Assign(KeyCode.RightControl, out keyCode),
+            "leftalt" => Assign(KeyCode.LeftAlt, out keyCode),
+            "rightalt" => Assign(KeyCode.RightAlt, out keyCode),
+            "tab" => Assign(KeyCode.Tab, out keyCode),
+            _ => Enum.TryParse(leaf, true, out keyCode)
+        };
+    }
+
+    private static bool Assign(KeyCode value, out KeyCode target)
+    {
+        target = value;
+        return true;
     }
 }

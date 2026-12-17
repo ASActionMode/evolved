@@ -1,0 +1,7 @@
+INSTRUCTIONS: (Only use the systems when asked related to them)
+
+MANDATORY!
+1. UI TOOLKIT
+2. New Input System
+3. URP
+4. Modularity (Provided beforehand - use them without creating new folders unless the new thing is unrelated)

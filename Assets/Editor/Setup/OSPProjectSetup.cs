@@ -2,11 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using Granny3OSP.Input;
 using Granny3OSP.UI;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
@@ -463,6 +466,8 @@ namespace Granny3OSP.EditorSetup
             ctrl.SeedRef = UnityEngine.Object.FindFirstObjectByType<Menu_Seed>(FindObjectsInactive.Include);
             ctrl.GameJoltRef = UnityEngine.Object.FindFirstObjectByType<GameJoltMenu>(FindObjectsInactive.Include);
 
+            UpgradeEventSystemsToInputSystem();
+
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
         }
@@ -541,6 +546,8 @@ namespace Granny3OSP.EditorSetup
                 if (crp != null) crp.codeDisplay1 = disp;
             }
 
+            UpgradeEventSystemsToInputSystem();
+
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
         }
@@ -603,6 +610,18 @@ namespace Granny3OSP.EditorSetup
             {
                 if (canvas != null)
                     canvas.enabled = false;
+            }
+        }
+
+        private static void UpgradeEventSystemsToInputSystem()
+        {
+            foreach (var es in UnityEngine.Object.FindObjectsByType<EventSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (es == null) continue;
+                var legacy = es.GetComponent<StandaloneInputModule>();
+                if (legacy != null)
+                    UnityEngine.Object.DestroyImmediate(legacy, true);
+                EnsureComponent<InputSystemUIInputModule>(es.gameObject);
             }
         }
 

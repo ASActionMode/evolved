@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using Granny3OSP.Input;
 using Granny3OSP.UI;
 
 public class PickRay : MonoBehaviour
@@ -207,7 +208,7 @@ public class PickRay : MonoBehaviour
         HandleWeaponActions();
         ScanInteractables();
 
-        if (Input.GetKeyDown(DropKey))
+        if (InputAssetManager.Instance.DropPressed)
             CheckItemDropping();
     }
 
@@ -225,7 +226,8 @@ public class PickRay : MonoBehaviour
             hud.SetAmmoUI(holdingShotgun, Mathf.RoundToInt(AmmoAmount));
             hud.SetStoneUI(holdingSlingshot ? Mathf.RoundToInt(StoneAmount) : 0);
 
-            string keyLabel = ShootKey.ToString();
+            string keyLabel = InputAssetManager.Instance.GetSlotDisplayName((int)InputAssetManager.RebindSlot.Weapon);
+            if (string.IsNullOrEmpty(keyLabel)) keyLabel = KeyBindManage.FormatKey(ShootKey);
             if (holdingShotgun) hud.SetWeaponPrompt("Gun", keyLabel);
             else if (holdingSlingshot) hud.SetWeaponPrompt("Slingshot", keyLabel);
             else if (holdingBaton) hud.SetWeaponPrompt("Baton", keyLabel);
@@ -244,7 +246,7 @@ public class PickRay : MonoBehaviour
 
     private void HandleWeaponActions()
     {
-        if (!Input.GetKeyDown(ShootKey) && !buttonClicked) return;
+        if (!InputAssetManager.Instance.WeaponPressed && !buttonClicked) return;
         buttonClicked = false;
 
         if (ShotgunPickHand != null && ShotgunPickHand.activeInHierarchy)
@@ -277,7 +279,7 @@ public class PickRay : MonoBehaviour
 
         bool canPick = false;
         string highlight = "";
-        bool interactPressed = Input.GetKeyDown(MainInteract) || buttonClicked2;
+        bool interactPressed = InputAssetManager.Instance.PrimaryInteractPressed || buttonClicked2;
         buttonClicked2 = false;
 
         if (_hasHit)
@@ -861,7 +863,8 @@ public class PickRay : MonoBehaviour
         GameHUDController.Instance?.SetAmmoUI(false, 0);
         GameHUDController.Instance?.SetStoneUI(0);
         GameHUDController.Instance?.SetDropPrompt(false);
-        GameHUDController.Instance?.SetWeaponPrompt("", ShootKey.ToString());
+        string weaponLabel = InputAssetManager.Instance.GetSlotDisplayName((int)InputAssetManager.RebindSlot.Weapon);
+        GameHUDController.Instance?.SetWeaponPrompt("", string.IsNullOrEmpty(weaponLabel) ? KeyBindManage.FormatKey(ShootKey) : weaponLabel);
     }
 
     public void TimedTextInitiate(string t)

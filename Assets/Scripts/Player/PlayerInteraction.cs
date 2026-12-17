@@ -1,10 +1,6 @@
 using UnityEngine;
+using Granny3OSP.Input;
 
-/// <summary>
-/// Modular player interaction coordinator: dispatches primary/secondary/drop/weapon input
-/// across pickups, doors, lockpicking, beartrap removal, hiding, and puzzles, and reports
-/// unified HUD prompt state to UI Toolkit.
-/// </summary>
 public class PlayerInteraction : MonoBehaviour
 {
     public static PlayerInteraction Instance { get; private set; }

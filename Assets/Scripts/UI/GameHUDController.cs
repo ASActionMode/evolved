@@ -1,13 +1,14 @@
 using System;
 using UnityEngine;
 using UnityEngine.UIElements;
+#if UNITY_ANDROID || UNITY_IOS
+using UnityEngine.TextCore.Text;
+#endif
+using Granny3OSP.Input;
 
 namespace Granny3OSP.UI
 {
-    /// <summary>
-    /// UI Toolkit controller for all in-game HUD, blood/black overlays, day banners,
-    /// pause menu, keybind rebinding, and confirmation modals in Scene.unity.
-    /// </summary>
+
     public class GameHUDController : MonoBehaviour
     {
         public static GameHUDController Instance { get; private set; }
@@ -55,6 +56,38 @@ namespace Granny3OSP.UI
         private Label _kbActionTitle, _kbSaveEnterText;
         private Button _kbRebindBtn;
         private bool _standaloneInfoVisible;
+
+#if UNITY_ANDROID || UNITY_IOS
+        private const float TouchLookScale = 0.12f;
+        private const float BaseJoystickMaxRadius = 92f;
+
+        private VisualElement _touchControlsRoot;
+        private VisualElement _touchLookArea;
+        private VisualElement _touchJoystickBase;
+        private VisualElement _touchJoystickKnob;
+        private Button _touchMenuButton;
+        private VisualElement _touchGrabButton;
+        private VisualElement _touchCrouchButton;
+        private VisualElement _touchCrouchIcon;
+        private Button _touchWeaponButton;
+        private Label _touchWeaponLabel;
+        private Button _touchDropButton;
+        private Label _touchDropLabel;
+        private VisualElement _lockPickHoldEIcon;
+        private FontAsset _corsivaFontAsset;
+
+        private PlayerCrouch _playerCrouchRef;
+        private LockPickRay _lockPickRayRef;
+        private RayRemoveTraps _trapRayRef;
+
+        private int _joystickPointerId = -1;
+        private int _lookPointerId = -1;
+        private int _grabPointerId = -1;
+        private Vector2 _lastLookPointerPos;
+        private float _touchUiScale = 1f;
+        private float _joystickMaxRadius = BaseJoystickMaxRadius;
+        private bool? _lastCrouchedIconState;
+#endif
 
         private bool _bound;
 
@@ -240,7 +273,456 @@ namespace Granny3OSP.UI
 
             ApplyNightmareHUDTheme(GameSettingsKeys.GetBool(GameSettingsKeys.NightmareMode, false));
             RefreshGameInfoStats();
+
+#if UNITY_ANDROID || UNITY_IOS
+            BindTouchControls();
+#else
+            HideTouchControlsForDesktop();
+#endif
         }
+
+#if UNITY_ANDROID || UNITY_IOS
+        private void OnDestroy()
+        {
+            if (_corsivaFontAsset != null)
+            {
+                Destroy(_corsivaFontAsset);
+                _corsivaFontAsset = null;
+            }
+        }
+
+        private void Update()
+        {
+            if (!_bound) return;
+            UpdateTouchControlVisuals();
+        }
+
+        private void BindTouchControls()
+        {
+            _touchControlsRoot = _root.Q<VisualElement>("TouchControlsRoot");
+            _touchLookArea = _root.Q<VisualElement>("TouchLookArea");
+            _touchJoystickBase = _root.Q<VisualElement>("TouchJoystickBase");
+            _touchJoystickKnob = _root.Q<VisualElement>("TouchJoystickKnob");
+            _touchMenuButton = _root.Q<Button>("TouchMenuButton");
+            _touchGrabButton = _root.Q<VisualElement>("TouchGrabButton");
+            _touchCrouchButton = _root.Q<VisualElement>("TouchCrouchButton");
+            _touchCrouchIcon = _root.Q<VisualElement>("TouchCrouchIcon");
+            _touchWeaponButton = _root.Q<Button>("TouchWeaponButton");
+            _touchWeaponLabel = _root.Q<Label>("TouchWeaponLabel");
+            _touchDropButton = _root.Q<Button>("TouchDropButton");
+            _touchDropLabel = _root.Q<Label>("TouchDropLabel");
+            _lockPickHoldEIcon = _root.Q<VisualElement>("LockPickHoldEIcon");
+
+            if (_timerLabel != null)
+                _timerLabel.AddToClassList("timer-label--mobile");
+
+            SetVisible(_dropHint, false);
+            SetVisible(_holdEPickLockHint, false);
+            SetVisible(_lockPickHoldEIcon, false);
+            SetVisible(_shootGun, false);
+            SetVisible(_shootSling, false);
+            SetVisible(_batonUse, false);
+            SetVisible(_throwDynamite, false);
+            SetVisible(_blastBook, false);
+            SetVisible(_touchControlsRoot, true);
+            SetVisible(_touchDropButton, false);
+            SetVisible(_touchWeaponButton, false);
+
+            ApplyMobileReticleRing(_doorHighlight);
+            ApplyMobileReticleRing(_othersHighlight);
+            ApplyMobileReticleRing(_climbHighlight);
+
+            ApplyMonotypeCorsivaToDropButton();
+            RegisterTouchResponsiveLayout();
+            RegisterTouchJoystickCallbacks();
+            RegisterTouchLookCallbacks();
+            RegisterTouchButtonCallbacks();
+            ApplyCrouchIconState(false, force: true);
+        }
+
+        private static void ApplyMobileReticleRing(VisualElement ring)
+        {
+            if (ring == null) return;
+            ring.style.backgroundImage = new StyleBackground(StyleKeyword.None);
+            ring.AddToClassList("reticle-ring--mobile");
+        }
+
+        private void RegisterTouchResponsiveLayout()
+        {
+            if (_touchControlsRoot == null) return;
+            _touchControlsRoot.RegisterCallback<GeometryChangedEvent>(evt =>
+            {
+                ApplyResponsiveTouchScale(evt.newRect.width, evt.newRect.height);
+            });
+            var layoutRect = _touchControlsRoot.layout;
+            if (layoutRect.width > 1f && layoutRect.height > 1f)
+                ApplyResponsiveTouchScale(layoutRect.width, layoutRect.height);
+        }
+
+        private void ApplyResponsiveTouchScale(float width, float height)
+        {
+            if (width <= 1f || height <= 1f) return;
+
+            float newScale = Mathf.Clamp(Mathf.Min(width / 1920f, height / 1080f), 0.7f, 1.25f);
+            _touchUiScale = newScale;
+            _joystickMaxRadius = BaseJoystickMaxRadius * newScale;
+
+            if (_touchMenuButton != null)
+            {
+                float s = 96f * newScale;
+                _touchMenuButton.style.width = s;
+                _touchMenuButton.style.height = s;
+            }
+
+            if (_touchJoystickBase != null)
+            {
+                float baseSize = 304f * newScale;
+                _touchJoystickBase.style.width = baseSize;
+                _touchJoystickBase.style.height = baseSize;
+            }
+
+            if (_touchJoystickKnob != null)
+            {
+                float knobSize = 240f * newScale;
+                float borderW = Mathf.Max(3f, 7f * newScale);
+                _touchJoystickKnob.style.width = knobSize;
+                _touchJoystickKnob.style.height = knobSize;
+                _touchJoystickKnob.style.borderTopWidth = borderW;
+                _touchJoystickKnob.style.borderBottomWidth = borderW;
+                _touchJoystickKnob.style.borderLeftWidth = borderW;
+                _touchJoystickKnob.style.borderRightWidth = borderW;
+            }
+
+            if (_touchCrouchButton != null)
+            {
+                float w = 140f * newScale;
+                float h = 180f * newScale;
+                _touchCrouchButton.style.width = w;
+                _touchCrouchButton.style.height = h;
+                _touchCrouchButton.style.marginLeft = -w * 0.5f;
+                _touchCrouchButton.style.marginTop = -h * 0.5f;
+            }
+
+            if (_touchGrabButton != null)
+            {
+                float grabSize = 184f * newScale;
+                _touchGrabButton.style.width = grabSize;
+                _touchGrabButton.style.height = grabSize;
+            }
+
+            if (_touchDropButton != null)
+            {
+                float dropWidth = 320f * newScale;
+                _touchDropButton.style.width = dropWidth;
+                _touchDropButton.style.marginLeft = -dropWidth * 0.5f;
+            }
+
+            if (_touchDropLabel != null)
+                _touchDropLabel.style.fontSize = 76f * newScale;
+
+            if (_touchWeaponLabel != null)
+                _touchWeaponLabel.style.fontSize = 62f * newScale;
+
+            bool crouched = _playerCrouchRef != null && _playerCrouchRef.IsCrouched;
+            ApplyCrouchIconState(crouched, force: true);
+        }
+
+        private void ApplyMonotypeCorsivaToDropButton()
+        {
+            var corsivaFont = Resources.Load<Font>("UI/Fonts/MTCORSVA");
+            if (corsivaFont == null) return;
+
+            if (_corsivaFontAsset == null)
+                _corsivaFontAsset = FontAsset.CreateFontAsset(corsivaFont);
+
+            FontDefinition fontDef = _corsivaFontAsset != null
+                ? FontDefinition.FromSDFFont(_corsivaFontAsset)
+                : FontDefinition.FromFont(corsivaFont);
+            var styleFontDef = new StyleFontDefinition(fontDef);
+
+            if (_touchDropLabel != null)
+                _touchDropLabel.style.unityFontDefinition = styleFontDef;
+            if (_touchDropButton != null)
+                _touchDropButton.style.unityFontDefinition = styleFontDef;
+        }
+
+        private void RegisterTouchJoystickCallbacks()
+        {
+            if (_touchJoystickBase == null) return;
+
+            _touchJoystickBase.RegisterCallback<PointerDownEvent>(evt =>
+            {
+                if (_joystickPointerId != -1) return;
+                _joystickPointerId = evt.pointerId;
+                _touchJoystickBase.CapturePointer(evt.pointerId);
+                UpdateJoystickFromLocalPos(evt.localPosition);
+                evt.StopPropagation();
+            });
+
+            _touchJoystickBase.RegisterCallback<PointerMoveEvent>(evt =>
+            {
+                if (evt.pointerId != _joystickPointerId) return;
+                UpdateJoystickFromLocalPos(evt.localPosition);
+                evt.StopPropagation();
+            });
+
+            EventCallback<PointerUpEvent> releaseJoystick = evt =>
+            {
+                if (evt.pointerId != _joystickPointerId) return;
+                ReleaseTouchJoystick(evt.pointerId);
+                evt.StopPropagation();
+            };
+            _touchJoystickBase.RegisterCallback(releaseJoystick);
+            _touchJoystickBase.RegisterCallback<PointerCancelEvent>(evt =>
+            {
+                if (evt.pointerId == _joystickPointerId)
+                    ReleaseTouchJoystick(evt.pointerId);
+            });
+            _touchJoystickBase.RegisterCallback<PointerCaptureOutEvent>(evt =>
+            {
+                if (evt.pointerId == _joystickPointerId)
+                    ResetJoystickVisualAndInput();
+            });
+        }
+
+        private void UpdateJoystickFromLocalPos(Vector2 localPos)
+        {
+            Vector2 center = _touchJoystickBase != null ? _touchJoystickBase.layout.size * 0.5f : new Vector2(152f, 152f);
+            if (center.x <= 1f || center.y <= 1f)
+                center = new Vector2(152f * _touchUiScale, 152f * _touchUiScale);
+
+            float maxRadius = Mathf.Max(20f, _joystickMaxRadius);
+            Vector2 offset = localPos - center;
+            if (offset.magnitude > maxRadius)
+                offset = offset.normalized * maxRadius;
+
+            if (_touchJoystickKnob != null)
+                _touchJoystickKnob.style.translate = new Translate(offset.x, offset.y, 0f);
+
+            Vector2 normalized = offset / maxRadius;
+            // UI Toolkit Y grows downward; forward movement is +Y.
+            InputAssetManager.Instance.SetTouchMove(new Vector2(normalized.x, -normalized.y));
+        }
+
+        private void ReleaseTouchJoystick(int pointerId)
+        {
+            if (_touchJoystickBase != null && _touchJoystickBase.HasPointerCapture(pointerId))
+                _touchJoystickBase.ReleasePointer(pointerId);
+            ResetJoystickVisualAndInput();
+        }
+
+        private void ResetJoystickVisualAndInput()
+        {
+            _joystickPointerId = -1;
+            if (_touchJoystickKnob != null)
+                _touchJoystickKnob.style.translate = new Translate(0f, 0f, 0f);
+            if (InputAssetManager.Instance != null)
+                InputAssetManager.Instance.SetTouchMove(Vector2.zero);
+        }
+
+        private void RegisterTouchLookCallbacks()
+        {
+            if (_touchLookArea == null) return;
+
+            _touchLookArea.RegisterCallback<PointerDownEvent>(evt =>
+            {
+                if (_lookPointerId != -1) return;
+                _lookPointerId = evt.pointerId;
+                _lastLookPointerPos = evt.position;
+                _touchLookArea.CapturePointer(evt.pointerId);
+                evt.StopPropagation();
+            });
+
+            _touchLookArea.RegisterCallback<PointerMoveEvent>(evt =>
+            {
+                if (evt.pointerId != _lookPointerId) return;
+                Vector2 currentPos = evt.position;
+                Vector2 delta = currentPos - _lastLookPointerPos;
+                _lastLookPointerPos = currentPos;
+                // UI Toolkit Y grows downward; PlayerLook expects +Y for looking up.
+                InputAssetManager.Instance.AddTouchLookDelta(new Vector2(delta.x, -delta.y) * TouchLookScale);
+                evt.StopPropagation();
+            });
+
+            _touchLookArea.RegisterCallback<PointerUpEvent>(evt =>
+            {
+                if (evt.pointerId != _lookPointerId) return;
+                if (_touchLookArea.HasPointerCapture(evt.pointerId))
+                    _touchLookArea.ReleasePointer(evt.pointerId);
+                _lookPointerId = -1;
+                evt.StopPropagation();
+            });
+
+            _touchLookArea.RegisterCallback<PointerCancelEvent>(evt =>
+            {
+                if (evt.pointerId != _lookPointerId) return;
+                if (_touchLookArea.HasPointerCapture(evt.pointerId))
+                    _touchLookArea.ReleasePointer(evt.pointerId);
+                _lookPointerId = -1;
+            });
+
+            _touchLookArea.RegisterCallback<PointerCaptureOutEvent>(evt =>
+            {
+                if (evt.pointerId == _lookPointerId)
+                    _lookPointerId = -1;
+            });
+        }
+
+        private void RegisterTouchButtonCallbacks()
+        {
+            if (_touchMenuButton != null)
+                _touchMenuButton.clicked += () => InputAssetManager.Instance.TriggerTouchPause();
+
+            if (_touchCrouchButton != null)
+            {
+                _touchCrouchButton.RegisterCallback<PointerDownEvent>(evt =>
+                {
+                    InputAssetManager.Instance.TriggerTouchCrouch();
+                    evt.StopPropagation();
+                });
+            }
+
+            if (_touchDropButton != null)
+            {
+                _touchDropButton.RegisterCallback<PointerDownEvent>(evt =>
+                {
+                    InputAssetManager.Instance.TriggerTouchDrop();
+                    evt.StopPropagation();
+                }, TrickleDown.TrickleDown);
+            }
+
+            if (_touchWeaponButton != null)
+            {
+                _touchWeaponButton.RegisterCallback<PointerDownEvent>(evt =>
+                {
+                    InputAssetManager.Instance.TriggerTouchWeapon();
+                    evt.StopPropagation();
+                }, TrickleDown.TrickleDown);
+            }
+
+            if (_touchGrabButton != null)
+            {
+                _touchGrabButton.RegisterCallback<PointerDownEvent>(evt =>
+                {
+                    if (_grabPointerId != -1) return;
+                    _grabPointerId = evt.pointerId;
+                    _touchGrabButton.CapturePointer(evt.pointerId);
+                    InputAssetManager.Instance.SetTouchPrimaryInteract(true);
+                    InputAssetManager.Instance.SetTouchSecondaryInteract(true);
+                    evt.StopPropagation();
+                });
+
+                _touchGrabButton.RegisterCallback<PointerUpEvent>(evt =>
+                {
+                    if (evt.pointerId != _grabPointerId) return;
+                    ReleaseTouchGrab(evt.pointerId);
+                    evt.StopPropagation();
+                });
+
+                _touchGrabButton.RegisterCallback<PointerCancelEvent>(evt =>
+                {
+                    if (evt.pointerId == _grabPointerId)
+                        ReleaseTouchGrab(evt.pointerId);
+                });
+
+                _touchGrabButton.RegisterCallback<PointerCaptureOutEvent>(evt =>
+                {
+                    if (evt.pointerId == _grabPointerId)
+                        ResetGrabInput();
+                });
+            }
+        }
+
+        private void ReleaseTouchGrab(int pointerId)
+        {
+            if (_touchGrabButton != null && _touchGrabButton.HasPointerCapture(pointerId))
+                _touchGrabButton.ReleasePointer(pointerId);
+            ResetGrabInput();
+        }
+
+        private void ResetGrabInput()
+        {
+            _grabPointerId = -1;
+            if (InputAssetManager.Instance != null)
+            {
+                InputAssetManager.Instance.SetTouchPrimaryInteract(false);
+                InputAssetManager.Instance.SetTouchSecondaryInteract(false);
+            }
+        }
+
+        private void ResetAllTouchControls()
+        {
+            ResetJoystickVisualAndInput();
+            _lookPointerId = -1;
+            ResetGrabInput();
+            if (InputAssetManager.Instance != null)
+                InputAssetManager.Instance.ClearTouchState();
+        }
+
+        private void UpdateTouchControlVisuals()
+        {
+            if (_playerCrouchRef == null)
+                _playerCrouchRef = FindFirstObjectByType<PlayerCrouch>();
+            if (_lockPickRayRef == null)
+                _lockPickRayRef = FindFirstObjectByType<LockPickRay>();
+            if (_trapRayRef == null)
+                _trapRayRef = FindFirstObjectByType<RayRemoveTraps>();
+
+            if (_touchCrouchIcon != null)
+            {
+                bool crouched = _playerCrouchRef != null && _playerCrouchRef.IsCrouched;
+                ApplyCrouchIconState(crouched, force: false);
+            }
+
+            if (_touchGrabButton != null)
+            {
+                var pi = PlayerInteraction.Instance;
+                bool canInteract =
+                    (pi != null && (pi.IsHoveringItem || pi.IsHoveringDoorOrInteractable || pi.IsHoveringClimb)) ||
+                    (_lockPickRayRef != null && _lockPickRayRef.availableToLockPick) ||
+                    (_trapRayRef != null && _trapRayRef.Trapped);
+
+                if (canInteract)
+                    _touchGrabButton.AddToClassList("touch-grab-btn--active");
+                else
+                    _touchGrabButton.RemoveFromClassList("touch-grab-btn--active");
+            }
+        }
+
+        private void ApplyCrouchIconState(bool crouched, bool force)
+        {
+            if (_touchCrouchIcon == null) return;
+            if (!force && _lastCrouchedIconState.HasValue && _lastCrouchedIconState.Value == crouched)
+                return;
+
+            _lastCrouchedIconState = crouched;
+
+            if (crouched)
+            {
+                // Show crouch.svg (1:1 aspect ratio) while crouching
+                _touchCrouchIcon.RemoveFromClassList("touch-crouch-icon--standing");
+                _touchCrouchIcon.AddToClassList("touch-crouch-icon--crouched");
+                float size = 114f * _touchUiScale;
+                _touchCrouchIcon.style.width = size;
+                _touchCrouchIcon.style.height = size;
+            }
+            else
+            {
+                // Show stand.svg (1:2 aspect ratio) while standing/walking
+                _touchCrouchIcon.RemoveFromClassList("touch-crouch-icon--crouched");
+                _touchCrouchIcon.AddToClassList("touch-crouch-icon--standing");
+                _touchCrouchIcon.style.width = 82f * _touchUiScale;
+                _touchCrouchIcon.style.height = 164f * _touchUiScale;
+            }
+        }
+#else
+        private void HideTouchControlsForDesktop()
+        {
+            SetVisible(_root.Q<VisualElement>("TouchControlsRoot"), false);
+            SetVisible(_root.Q<Button>("TouchDropButton"), false);
+            SetVisible(_root.Q<Button>("TouchWeaponButton"), false);
+        }
+#endif
 
         private void BindBtn(string name, Action cb)
         {
@@ -309,25 +791,63 @@ namespace Granny3OSP.UI
             SetVisible(_climbHighlight, climbRing);
         }
 
-        public void SetDropPrompt(bool visible, string keyLabel = "Space")
+        public void SetDropPrompt(bool visible, string keyLabel = null)
         {
+#if UNITY_ANDROID || UNITY_IOS
+            SetVisible(_dropHint, false);
+            SetVisible(_touchDropButton, visible);
+#else
             SetVisible(_dropHint, visible);
-            if (_dropHint != null) _dropHint.text = $"({keyLabel}) to drop";
+            if (_dropHint != null)
+            {
+                if (string.IsNullOrEmpty(keyLabel))
+                    keyLabel = InputAssetManager.Instance.GetSlotDisplayName((int)InputAssetManager.RebindSlot.Drop);
+                if (string.IsNullOrEmpty(keyLabel))
+                    keyLabel = "Space";
+                _dropHint.text = $"({keyLabel}) to drop";
+            }
+#endif
         }
 
-        public void SetWeaponPrompt(string mode, string keyLabel = "LMB")
+        public void SetWeaponPrompt(string mode, string keyLabel = null)
         {
+#if UNITY_ANDROID || UNITY_IOS
+            SetVisible(_shootGun, false);
+            SetVisible(_shootSling, false);
+            SetVisible(_batonUse, false);
+            SetVisible(_throwDynamite, false);
+            SetVisible(_blastBook, false);
+
+            bool showTouchWeapon = !string.IsNullOrEmpty(mode);
+            SetVisible(_touchWeaponButton, showTouchWeapon);
+            if (_touchWeaponLabel != null && showTouchWeapon)
+            {
+                _touchWeaponLabel.text = mode switch
+                {
+                    "Baton" => "ATTACK",
+                    "Grenade" => "THROW",
+                    "Book" => "TARGET",
+                    _ => "SHOOT"
+                };
+            }
+#else
             SetVisible(_shootGun, mode == "Gun");
             SetVisible(_shootSling, mode == "Slingshot");
             SetVisible(_batonUse, mode == "Baton");
             SetVisible(_throwDynamite, mode == "Grenade");
             SetVisible(_blastBook, mode == "Book");
 
+            if (string.IsNullOrEmpty(keyLabel))
+                keyLabel = InputAssetManager.Instance.GetSlotDisplayName((int)InputAssetManager.RebindSlot.Weapon);
+            if (string.IsNullOrEmpty(keyLabel))
+                keyLabel = "LMB";
+
             if (_shootGun != null) _shootGun.text = $"({keyLabel}) = Shoot";
             if (_shootSling != null) _shootSling.text = $"({keyLabel}) = Shoot";
             if (_batonUse != null) _batonUse.text = $"({keyLabel}) = Attack";
             if (_throwDynamite != null) _throwDynamite.text = $"({keyLabel}) = Throw";
             if (_blastBook != null) _blastBook.text = $"({keyLabel}) = Target";
+#endif
         }
 
         public void SetAmmoUI(bool showContainer, int count)
@@ -347,7 +867,12 @@ namespace Granny3OSP.UI
         public void SetLockpickPresence(bool visible) => SetVisible(_lockPickPresence, visible);
         public void SetLockpickActiveUI(bool visible, float progress01)
         {
+#if UNITY_ANDROID || UNITY_IOS
+            SetVisible(_holdEPickLockHint, false);
+            SetVisible(_lockPickHoldEIcon, false);
+#else
             SetVisible(_holdEPickLockHint, visible);
+#endif
             SetVisible(_lockPickRelated, visible);
             if (_lockpickMeterFill != null)
                 _lockpickMeterFill.style.width = Length.Percent(Mathf.Clamp01(progress01) * 100f);
@@ -418,6 +943,11 @@ namespace Granny3OSP.UI
         public void SetPauseMenuVisible(bool visible)
         {
             SetVisible(_pauseMenu, visible);
+#if UNITY_ANDROID || UNITY_IOS
+            if (visible)
+                ResetAllTouchControls();
+            SetVisible(_touchControlsRoot, !visible);
+#endif
             if (!visible)
             {
                 SetVisible(_keybindMenu, false);

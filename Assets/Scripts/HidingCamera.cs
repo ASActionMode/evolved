@@ -1,4 +1,5 @@
 using UnityEngine;
+using Granny3OSP.Input;
 
 public class HidingCamera : MonoBehaviour
 {
@@ -21,7 +22,7 @@ public class HidingCamera : MonoBehaviour
     {
         if (Paused.IsPaused) return;
         float sens = PlayerPrefs.GetFloat(GameSettingsKeys.Sensitivity, cameraRotationSpeed);
-        rotationY = Mathf.Clamp(rotationY + Input.GetAxis("Mouse X") * sens, -35f, 35f);
+        rotationY = Mathf.Clamp(rotationY + InputAssetManager.Instance.LookInput.x * sens, -35f, 35f);
         if (playerCamera != null)
             playerCamera.localRotation = Quaternion.Euler(XReser, YReser + rotationY, ZReser);
     }

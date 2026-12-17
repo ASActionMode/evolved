@@ -1,4 +1,5 @@
 using UnityEngine;
+using Granny3OSP.Input;
 using Granny3OSP.UI;
 
 public class BedHide : MonoBehaviour
@@ -36,8 +37,7 @@ public class BedHide : MonoBehaviour
         if (Paused.IsPaused) return;
         if (PlayerStatus != null && (PlayerStatus.Killed || PlayerStatus.IsJumpscared)) return;
 
-        KeyCode interactKey = GameSettingsKeys.GetKeyCode(GameSettingsKeys.PrimaryKey, KeyCode.E);
-        if ((NearBed || InBed) && TimerAgain <= 0f && Input.GetKeyDown(interactKey))
+        if ((NearBed || InBed) && TimerAgain <= 0f && InputAssetManager.Instance.PrimaryInteractPressed)
         {
             ToggleBed();
         }

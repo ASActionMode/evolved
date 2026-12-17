@@ -1,9 +1,6 @@
 using UnityEngine;
+using Granny3OSP.Input;
 
-/// <summary>
-/// Modular first-person CharacterController movement, smooth/snappy acceleration,
-/// cobweb/crouch speed scaling, gravity, and moving platform (dumbwaiter) tracking.
-/// </summary>
 public class PlayerMovement : MonoBehaviour
 {
     [Header("Core References")]
@@ -131,9 +128,8 @@ public class PlayerMovement : MonoBehaviour
 
     private Vector3 ReadMoveInput()
     {
-        float h = Input.GetAxisRaw("Horizontal");
-        float v = Input.GetAxisRaw("Vertical");
-        Vector3 dir = transform.right * h + transform.forward * v;
+        Vector2 move = InputAssetManager.Instance.MoveInput;
+        Vector3 dir = transform.right * move.x + transform.forward * move.y;
         if (dir.sqrMagnitude > 1f)
             dir.Normalize();
         return dir;

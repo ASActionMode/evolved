@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using Granny3OSP.Input;
 using Granny3OSP.UI;
 
 public class MainMenu : MonoBehaviour
@@ -133,7 +134,7 @@ public class MainMenu : MonoBehaviour
             if (_fadeAlpha <= 0f) _fadingIn = false;
         }
 
-        if (!_isLoadingScene && Input.GetKeyDown(KeyCode.Escape))
+        if (!_isLoadingScene && InputAssetManager.Instance.UICancelPressed)
             MenuUIController.Instance.HandleEscapeBack();
     }
 

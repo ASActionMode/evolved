@@ -62,12 +62,13 @@ public static class GameSettingsKeys
     public const string SkinMagentaFragments = "Slingshot_Magenta_Fragments";
     public const string ActiveSkin = "Slingshot_ActiveSkin";
 
-    // Keybinds
+    // Keybinds & Input System
     public const string PrimaryKey = "PrimaryInt_KEY";
     public const string SecondaryKey = "SecondaryInt_KEY";
     public const string DropKey = "Dropping_KEY";
     public const string CrouchKey = "Crouch_KEY";
     public const string WeaponKey = "WP_KEY";
+    public const string InputBindingOverrides = "InputBindingOverrides";
 
     public static bool GetBool(string key, bool defaultValue = false)
     {

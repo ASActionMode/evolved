@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace EpicToonFX
 {
@@ -29,16 +30,19 @@ namespace EpicToonFX
         private void LateUpdate()
         {
             if (target == null) return;
-            if (Input.GetMouseButton(1))
+            var mouse = Mouse.current;
+            if (mouse != null && mouse.rightButton.isPressed)
             {
-                velocityX += xSpeed * Input.GetAxis("Mouse X") * distance * 0.02f;
-                velocityY += ySpeed * Input.GetAxis("Mouse Y") * 0.02f;
+                Vector2 delta = mouse.delta.ReadValue() * 0.1f;
+                velocityX += xSpeed * delta.x * distance * 0.02f;
+                velocityY += ySpeed * delta.y * 0.02f;
             }
             rotationYAxis += velocityX;
             rotationXAxis = ClampAngle(rotationXAxis - velocityY, yMinLimit, yMaxLimit);
 
             Quaternion rotation = Quaternion.Euler(rotationXAxis, rotationYAxis, 0f);
-            distance = Mathf.Clamp(distance - Input.GetAxis("Mouse ScrollWheel") * 5f, distanceMin, distanceMax);
+            float scrollY = mouse != null ? mouse.scroll.ReadValue().y * 0.001f : 0f;
+            distance = Mathf.Clamp(distance - scrollY * 5f, distanceMin, distanceMax);
             Vector3 position = rotation * new Vector3(0f, 0f, -distance) + target.position;
             transform.rotation = rotation;
             transform.position = position;

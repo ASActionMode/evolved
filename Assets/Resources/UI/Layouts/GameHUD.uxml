@@ -29,7 +29,7 @@
             <ui:VisualElement name="LockPickPresenceUI" class="hidden" style="position: absolute; left: 50%; top: 34px; width: 120px; height: 120px; margin-left: 305px; background-image: url('project://database/Assets/Sprite/LockpickButtonNY.asset'); -unity-background-scale-mode: scale-to-fit;" picking-mode="Ignore" />
             <ui:VisualElement name="HoldEPickLockPickHint" class="hidden" style="position: absolute; left: 50%; top: 380px; width: 686px; height: 48px; margin-left: -343px; background-image: url('project://database/Assets/Sprite/HoldToPickLock.asset'); -unity-background-scale-mode: scale-to-fit;" picking-mode="Ignore" />
             <ui:VisualElement name="LockPickRelated" class="hidden" style="position: absolute; left: 50%; bottom: 45px; width: 112px; height: 160px; margin-left: -56px; align-items: center;" picking-mode="Ignore">
-                <ui:VisualElement style="width: 48px; height: 48px; background-image: url('project://database/Assets/Sprite/Hold_E.asset'); -unity-background-scale-mode: scale-to-fit; margin-bottom: 6px;" />
+                <ui:VisualElement name="LockPickHoldEIcon" style="width: 48px; height: 48px; background-image: url('project://database/Assets/Sprite/Hold_E.asset'); -unity-background-scale-mode: scale-to-fit; margin-bottom: 6px;" />
                 <ui:VisualElement style="width: 106px; height: 106px; background-image: url('project://database/Assets/Sprite/LockpickButtonActiveNY.asset'); -unity-background-scale-mode: scale-to-fit; align-items: center; justify-content: center;">
                     <ui:VisualElement style="width: 100px; height: 100px; background-image: url('project://database/Assets/Sprite/LockpickButtonNY.asset'); -unity-background-scale-mode: scale-to-fit;" />
                     <ui:VisualElement name="LockpickMeterBarBG" style="position: absolute; left: 12px; right: 12px; bottom: 8px; height: 14px; background-color: rgba(0,0,0,0.65);">
@@ -70,6 +70,33 @@
             <ui:Label name="BatonUse" text="(LMB) = Attack" class="osp-label weapon-action-hint hidden" picking-mode="Ignore" />
             <ui:Label name="ThrowDynamite" text="(LMB) = Throw" class="osp-label weapon-action-hint hidden" picking-mode="Ignore" />
             <ui:Label name="BlastBook" text="(LMB) = Target" class="osp-label weapon-action-hint hidden" picking-mode="Ignore" />
+
+            <!-- Mobile Touch Controls (shown only on Android / iOS) -->
+            <ui:VisualElement name="TouchControlsRoot" class="hud-layer hidden" picking-mode="Ignore">
+                <ui:VisualElement name="TouchLookArea" class="touch-look-area" picking-mode="Position" />
+
+                <ui:VisualElement name="TouchJoystickBase" class="touch-joystick-base" picking-mode="Position">
+                    <ui:VisualElement name="TouchJoystickKnob" class="touch-joystick-knob" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:Button name="TouchMenuButton" class="touch-menu-btn" />
+
+                <ui:VisualElement name="TouchCrouchButton" class="touch-crouch-btn" picking-mode="Position">
+                    <ui:VisualElement name="TouchCrouchIcon" class="touch-crouch-icon touch-crouch-icon--standing" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="TouchGrabButton" class="touch-grab-btn" picking-mode="Position">
+                    <ui:VisualElement name="TouchGrabIcon" class="touch-grab-icon" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:Button name="TouchWeaponButton" class="touch-text-btn touch-weapon-btn hidden">
+                    <ui:Label name="TouchWeaponLabel" text="SHOOT" class="osp-label touch-weapon-label" picking-mode="Ignore" />
+                </ui:Button>
+
+                <ui:Button name="TouchDropButton" class="touch-text-btn touch-drop-btn hidden">
+                    <ui:Label name="TouchDropLabel" text="DROP" class="touch-drop-label" picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
         </ui:VisualElement>
 
         <!-- UI-Texts -->

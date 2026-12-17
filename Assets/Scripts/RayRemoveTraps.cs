@@ -1,4 +1,5 @@
 using UnityEngine;
+using Granny3OSP.Input;
 using Granny3OSP.UI;
 
 public class RayRemoveTraps : MonoBehaviour
@@ -50,7 +51,7 @@ public class RayRemoveTraps : MonoBehaviour
             return;
         }
 
-        if (Input.GetKey(KeyInteract))
+        if (InputAssetManager.Instance.SecondaryInteractHeld)
         {
             ValueClock = Mathf.MoveTowards(ValueClock, 1f, Time.deltaTime * (SpeedRev > 0f ? SpeedRev : 0.65f));
             GameHUDController.Instance?.SetBearTrapUI(true, ValueClock);

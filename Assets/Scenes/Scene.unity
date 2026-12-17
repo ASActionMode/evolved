@@ -582289,6 +582289,7 @@ MonoBehaviour:
   player: {fileID: 265}
   collisionBasketCollider: {fileID: 11055}
   rendererBasketCollider: {fileID: 8961}
+  placeBasketCollision: {fileID: 0}
 --- !u!114 &12727
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -595762,17 +595763,28 @@ MonoBehaviour:
   m_GameObject: {fileID: 2576}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4f231c4fb786f3946a6b90b886c48677, type: 3}
+  m_Script: {fileID: 11500000, guid: 01614664b831546d2ae94a42149d80ac, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   m_SendPointerHoverToParent: 1
-  m_HorizontalAxis: Horizontal
-  m_VerticalAxis: Vertical
-  m_SubmitButton: Submit
-  m_CancelButton: Cancel
-  m_InputActionsPerSecond: 10
-  m_RepeatDelay: 0.5
-  m_ForceModuleActive: 0
+  m_MoveRepeatDelay: 0.5
+  m_MoveRepeatRate: 0.1
+  m_XRTrackingOrigin: {fileID: 0}
+  m_ActionsAsset: {fileID: 0}
+  m_PointAction: {fileID: 0}
+  m_MoveAction: {fileID: 0}
+  m_SubmitAction: {fileID: 0}
+  m_CancelAction: {fileID: 0}
+  m_LeftClickAction: {fileID: 0}
+  m_MiddleClickAction: {fileID: 0}
+  m_RightClickAction: {fileID: 0}
+  m_ScrollWheelAction: {fileID: 0}
+  m_TrackedDevicePositionAction: {fileID: 0}
+  m_TrackedDeviceOrientationAction: {fileID: 0}
+  m_DeselectOnBackgroundClick: 1
+  m_PointerBehavior: 0
+  m_CursorLockBehavior: 0
+  m_ScrollDeltaPerTick: 6
 --- !u!114 &13099
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -607511,18 +607523,18 @@ MonoBehaviour:
   LavaPrison_Grandpa: {fileID: 1553}
   IcePrison_Grandpa: {fileID: 2024}
   PowerPrison_Grandpa: {fileID: 1741}
-  groundFog: {fileID: 4173}
+  groundFog: {fileID: 0}
   fogs:
-  - {fileID: 9092}
-  - {fileID: 9056}
-  - {fileID: 9081}
-  - {fileID: 9064}
-  - {fileID: 9090}
-  - {fileID: 9063}
-  - {fileID: 9087}
-  - {fileID: 9044}
-  - {fileID: 9066}
-  - {fileID: 9111}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   NMFog: {fileID: 2100000, guid: 64629b459419c5e4099d996c1efe4f0b, type: 2}
   AnimatedOnes:
   - {fileID: 13150}
@@ -611603,6 +611615,7 @@ MonoBehaviour:
   TrainAvailable: 0
   maximizedBalloon: 0
   valveKnobPlaced: 0
+  propaneTankPlaced: 0
   ballonAvailable: 0
   submarineReady: 0
 --- !u!114 &13572
@@ -613861,6 +613874,7 @@ MonoBehaviour:
   HidingFromHouseEnemy: 0
   TeddyHand: {fileID: 165}
   HasTeddy: 0
+  HasTrainTicket: 0
   InBed1: 0
   InBed2: 0
   InBed3: 0
