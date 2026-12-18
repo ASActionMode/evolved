@@ -7,6 +7,14 @@
 > 
 > It is neither Affiliated nor endorsed by DVloper
 
+**Granny 3 OSP Project**
+- **[FelineGames](https://github.com/felinegamesdeveloper) (aka Kelsa, NotSummer, [TinyKino on Reddit](https://www.reddit.com/user/TinyKino/comments/ ))** serving as Lead Maintainer and Developer, the project is Spearheaded by them.
+- **[ASActionMode]() (aka Action, [AS ActionMode on YouTube](https://www.youtube.com/@AsActionMode/featured))** serving as other Lead Programmer and first major Contributor and Maintainer after *FelineGames*.
+
+**Granny 3 & Granny 3 Evolved**
+- DVloper is fully credited for creating the original Granny 3.
+- **[OmGi](https://www.youtube.com/@OmGi010/featured)** is fully credited for creating the base original mod of Granny 3 Evolved.
+
 [![License:](https://img.shields.io/badge/License%202.0-red.svg)](LICENSE)
 [![Contributions Welcome](https://img.shields.io/badge/contributions-welcome-blue)](docs/CONTRIBUTING.md)
 [![GitHub Issues](https://img.shields.io/github/issues/grannyosp/evolved)](https://github.com/grannyosp/evolved/issues)
