@@ -47,7 +47,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 50f8434ca32c04740a404666c5734219, type: 3}
   m_AtlasTextureIndex: 0
   m_IsMultiAtlasTexturesEnabled: 0
-  m_ClearDynamicDataOnBuild: 1
+  m_ClearDynamicDataOnBuild: 0
   m_UsedGlyphRects: []
   m_FreeGlyphRects:
   - m_X: 0

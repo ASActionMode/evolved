@@ -8,7 +8,7 @@
             <ui:Label name="EvolvedText" text="OSP" picking-mode="Ignore" class="osp-label logo-evolved"/>
         </ui:VisualElement>
         <ui:VisualElement name="FirstPart" picking-mode="Ignore" class="menu-layer">
-            <ui:Label name="VersionNumber" text="V1.2.5" picking-mode="Ignore" class="osp-label version-label"/>
+            <ui:Label name="VersionNumber" text="V3.10" picking-mode="Ignore" class="osp-label version-label"/>
             <ui:Button name="PlayB" class="play-btn"/>
             <ui:Button name="QuitB" class="quit-btn"/>
             <ui:Button name="ShopB" text="SHOP" class="osp-outline-btn shop-btn"/>
