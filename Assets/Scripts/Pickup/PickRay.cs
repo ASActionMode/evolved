@@ -389,11 +389,23 @@ public class PickRay : MonoBehaviour
         if (Inventory == null || Inventory.ItemDefs == null || go == null) return null;
         string n = go.name;
 
-        // Placement triggers, locks, and preset containers are never directly pickable.
+        // Placement triggers, locks, preset containers, and room/structure geometry are never directly pickable.
+        if (go.layer == 10 || go.CompareTag("floor"))
+            return null;
+
         if (n.IndexOf("Collider", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             n.IndexOf("Trigger", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             n.IndexOf("Preset", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-            n.IndexOf("SpotReposition", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            n.IndexOf("SpotReposition", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Room", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Door", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Window", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Cabinet", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Wall", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Glass", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Floor", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Holder", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Frame", System.StringComparison.OrdinalIgnoreCase) >= 0)
             return null;
 
         for (int i = 0; i < ItemNameAliases.Length; i++)
@@ -412,7 +424,7 @@ public class PickRay : MonoBehaviour
             if (seedDef != null) return seedDef;
         }
 
-        bool isPickableBody = go.layer == 7 || go.GetComponent<Rigidbody>() != null;
+        bool isPickableBody = go.layer == 7 || (go.TryGetComponent<Rigidbody>(out var rb) && !rb.isKinematic);
         if (!isPickableBody) return null;
         if (n.IndexOf("Lock", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             n.IndexOf("Hand", System.StringComparison.OrdinalIgnoreCase) >= 0)
@@ -449,21 +461,13 @@ public class PickRay : MonoBehaviour
         {
             if (!WJ.canJump)
             {
-                prompt = "Pry window";
-                if (execute)
-                {
-                    if (Inventory != null && Inventory.IsHolding("Crowbar"))
-                        WJ.DestroyWindow();
-                    else
-                        TimedTextInitiate("I need a crowbar");
-                }
+                // Subway Crowbar Room glass can only be broken by shooting it with the Slingshot, never pried.
+                return false;
             }
-            else
-            {
-                prompt = "Jump through window";
-                if (execute)
-                    WJ.JumpInside();
-            }
+
+            prompt = "Jump through window";
+            if (execute)
+                WJ.JumpInside();
             return true;
         }
 
@@ -720,9 +724,23 @@ public class PickRay : MonoBehaviour
             GameObject proj = Instantiate(stoneShoot, sp, rot);
             if (proj.TryGetComponent<StoneEnhanced>(out var se))
                 se.isProjectile = true;
+
+            var playerCol = Player != null ? Player.GetComponent<Collider>() : null;
+            if (playerCol != null && proj.TryGetComponent<Collider>(out var projCol))
+                Physics.IgnoreCollision(projCol, playerCol);
+
+            Vector3 targetPoint = transform.position + transform.forward * 40f;
+            if (Physics.Raycast(transform.position, transform.forward, out RaycastHit aimHit, 60f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (!aimHit.collider.CompareTag("Player"))
+                    targetPoint = aimHit.point;
+            }
+
+            Vector3 aimDir = (targetPoint - sp);
+            Vector3 dir = aimDir.sqrMagnitude > 0.001f ? aimDir.normalized : transform.forward;
             var rb = proj.GetComponent<Rigidbody>();
             if (rb != null)
-                rb.AddForce(transform.forward * ShootSpeed, ForceMode.Impulse);
+                rb.AddForce(dir * ShootSpeed, ForceMode.Impulse);
         }
 
         StartCoroutine(TimerResetSling());

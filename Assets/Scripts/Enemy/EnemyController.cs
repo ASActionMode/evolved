@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.AI;
 using Granny3OSP.UI;
@@ -50,6 +51,9 @@ public class EnemyController : MonoBehaviour
     private Days _days;
     private bool _grannySpawnChecked;
     private float _dayBeganTime = -1f;
+    private Coroutine _grannyGoneRoutine;
+    private Coroutine _grandpaGoneRoutine;
+    private const float GoneTextDisplaySeconds = 4f;
 
     private void Start()
     {
@@ -220,8 +224,35 @@ public class EnemyController : MonoBehaviour
             : seconds >= 25f ? "30 seconds "
             : "15 seconds ";
         string msg = $"{who} is now gone for {timeLabel}";
+        if (isGranny)
+        {
+            if (_grannyGoneRoutine != null) StopCoroutine(_grannyGoneRoutine);
+            _grannyGoneRoutine = StartCoroutine(ShowGoneTextRoutine(true, msg));
+        }
+        else
+        {
+            if (_grandpaGoneRoutine != null) StopCoroutine(_grandpaGoneRoutine);
+            _grandpaGoneRoutine = StartCoroutine(ShowGoneTextRoutine(false, msg));
+        }
+    }
+
+    private IEnumerator ShowGoneTextRoutine(bool isGranny, string msg)
+    {
         if (isGranny) GameHUDController.Instance?.SetGrannyGoneText(msg);
         else GameHUDController.Instance?.SetGrandpaGoneText(msg);
+
+        yield return new WaitForSeconds(GoneTextDisplaySeconds);
+
+        if (isGranny)
+        {
+            GameHUDController.Instance?.SetGrannyGoneText("");
+            _grannyGoneRoutine = null;
+        }
+        else
+        {
+            GameHUDController.Instance?.SetGrandpaGoneText("");
+            _grandpaGoneRoutine = null;
+        }
     }
 
     public void MurderNoise1()
@@ -254,6 +285,8 @@ public class EnemyController : MonoBehaviour
         TH?.StopAll();
         if (GrandpaBed != null) GrandpaBed.SetActive(false);
         if (ShotgunGrandpaBed != null) ShotgunGrandpaBed.SetActive(false);
+        if (_grannyGoneRoutine != null) { StopCoroutine(_grannyGoneRoutine); _grannyGoneRoutine = null; }
+        if (_grandpaGoneRoutine != null) { StopCoroutine(_grandpaGoneRoutine); _grandpaGoneRoutine = null; }
         GameHUDController.Instance?.SetGrannyGoneText("");
         GameHUDController.Instance?.SetGrandpaGoneText("");
     }

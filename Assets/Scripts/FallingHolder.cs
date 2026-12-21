@@ -13,6 +13,7 @@ public class FallingHolder : MonoBehaviour
 
     [Header("Animations")]
     public Animation playerAnimation;
+    public AnimationClip Land;
     public AnimationClip LandBad;
 
     [Header("Fall Settings")]
@@ -69,7 +70,8 @@ public class FallingHolder : MonoBehaviour
             return;
         }
 
-        bool grounded = ch.isGrounded || (FPS != null && FPS.InElev) || IsCloseToGround();
+        bool onFloor = ch.isGrounded || (FPS != null && FPS.InElev);
+        bool grounded = isFalling ? onFloor : (onFloor || IsCloseToGround());
         if (!grounded)
         {
             if (_wasGrounded)
@@ -78,10 +80,12 @@ public class FallingHolder : MonoBehaviour
                 _fallPeakY = transform.position.y;
 
             fallDuration += Time.deltaTime;
-            if (fallDuration >= FallChecker)
+            float currentDrop = _fallPeakY - transform.position.y;
+            float checkerThreshold = Mathf.Min(FallChecker > 0f ? FallChecker : 0.2f, 0.14f);
+            if (fallDuration >= checkerThreshold || currentDrop >= 1.0f)
                 isFalling = true;
 
-            if (fallDuration >= FallDurationHold && CanFallSound && Falling != null && !Falling.isPlaying && (_fallPeakY - transform.position.y) >= 2.2f)
+            if (fallDuration >= FallDurationHold && CanFallSound && Falling != null && !Falling.isPlaying && currentDrop >= 2.2f)
                 Falling.Play();
         }
         else if (!_wasGrounded && isFalling)
@@ -141,6 +145,12 @@ public class FallingHolder : MonoBehaviour
         else
         {
             if (LandTiny != null) LandTiny.Play();
+            if (playerAnimation != null)
+            {
+                string clipName = Land != null ? Land.name : "playerLand";
+                if (playerAnimation.GetClip(clipName) != null)
+                    playerAnimation.Play(clipName);
+            }
         }
     }
 

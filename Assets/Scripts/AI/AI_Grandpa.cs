@@ -746,10 +746,28 @@ public class AI_Grandpa : MonoBehaviour
         ApplyDifficultySettings();
     }
 
+    private static float GetStoneStunDuration()
+    {
+        return DifficultyLevel.Rules switch
+        {
+            DifficultyLevel.Easy => 10f,
+            DifficultyLevel.Normal => 7f,
+            DifficultyLevel.Hard => 5f,
+            DifficultyLevel.Extreme => 3f,
+            _ => 2f
+        };
+    }
+
     public void HitWithStone(bool effectOn)
     {
+        timerDizzyMax = GetStoneStunDuration();
+        blastOn = false;
         if (effectOn && dizzyEffect != null) dizzyEffect.SetActive(true);
-        if (dizzy) return;
+        if (dizzy)
+        {
+            timerDizzy = 0f;
+            return;
+        }
         Halt();
         if (Agent != null) Agent.enabled = false;
         timerDizzy = 0f;
@@ -773,6 +791,8 @@ public class AI_Grandpa : MonoBehaviour
         IsChasing = false;
         IsSearching = false;
         IsFollowingSound = false;
+        IsWalking = false;
+        IsIdle = false;
         IsShooting = false;
         IsOpeningDoor = false;
         UnSeenPlayer = false;
@@ -783,6 +803,9 @@ public class AI_Grandpa : MonoBehaviour
     public void DeadDisable()
     {
         Halt();
+        dizzy = false;
+        blastOn = false;
+        if (dizzyEffect != null) dizzyEffect.SetActive(false);
         if (EnemyVision != null)
         {
             EnemyVision.IsChasing = false;

@@ -55,14 +55,14 @@ public class StoneEnhanced : MonoBehaviour
 
     private void OnCollisionEnter(Collision other)
     {
-        if (!IsCombatProjectile() || !onCollision || _hasImpacted || Time.time - _spawnTime < 0.05f) return;
+        if (!IsCombatProjectile() || !onCollision || _hasImpacted) return;
         if (other.collider != null && ShouldIgnoreCollider(other.collider)) return;
         SpawnImpact(other.contacts.Length > 0 ? other.contacts[0].point : transform.position, other.collider);
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        if (!IsCombatProjectile() || onCollision || _hasImpacted || Time.time - _spawnTime < 0.05f) return;
+        if (!IsCombatProjectile() || onCollision || _hasImpacted) return;
         if (other == null || ShouldIgnoreCollider(other)) return;
         if (other.isTrigger &&
             other.GetComponentInParent<AI_Granny>() == null &&
@@ -75,6 +75,25 @@ public class StoneEnhanced : MonoBehaviour
     {
         if (grannyShot && hitCol.GetComponentInParent<AI_Granny>() != null) return true;
         if (!grannyShot && hitCol.CompareTag("Player")) return true;
+        if (hitCol.isTrigger && (hitCol.GetComponentInParent<AI_Granny>() != null || hitCol.GetComponentInParent<AI_Grandpa>() != null))
+            return true;
+        return false;
+    }
+
+    private static bool IsHeadCollider(Collider hitCol)
+    {
+        if (hitCol == null) return false;
+        return hitCol.gameObject.name.IndexOf("Head", System.StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    private static bool IsSubwayWindowCollider(Collider hitCol, WindowJumping wj)
+    {
+        if (hitCol == null) return false;
+        string n = hitCol.gameObject.name;
+        if (n == "SubwayCrowbarRoomWindow" || n == "SubwayCrowbarRoomCollisionWindowGlass")
+            return true;
+        if (wj != null && wj.windowOld != null)
+            return hitCol.gameObject == wj.windowOld || hitCol.transform.IsChildOf(wj.windowOld.transform);
         return false;
     }
 
@@ -94,14 +113,35 @@ public class StoneEnhanced : MonoBehaviour
         if (!grannyShot && hitCol != null)
         {
             var ec = Object.FindFirstObjectByType<EnemyController>();
-            if (hitCol.GetComponentInParent<AI_Granny>() != null)
-                ec?.GrannyDeathS(deathType, true);
-            else if (hitCol.GetComponentInParent<AI_Grandpa>() != null)
-                ec?.GrandpaDeathS(deathType, true);
-            else if (hitCol.GetComponentInParent<CrowChimney>() is CrowChimney crow)
-                crow.HurtBird();
-            else if (hitCol.GetComponentInParent<AI_Alligator>() is AI_Alligator alli)
-                alli.HurtAlligatorWeapon();
+            var granny = hitCol.GetComponentInParent<AI_Granny>();
+            if (granny != null)
+            {
+                if (IsHeadCollider(hitCol))
+                    ec?.GrannyDeathS(deathType, true);
+                else
+                    granny.HitWithStone(true);
+            }
+            else if (hitCol.GetComponentInParent<AI_Grandpa>() is AI_Grandpa grandpa)
+            {
+                if (IsHeadCollider(hitCol))
+                    ec?.GrandpaDeathS(deathType, true);
+                else
+                    grandpa.HitWithStone(true);
+            }
+            else
+            {
+                var wj = hitCol.GetComponentInParent<WindowJumping>() ?? Object.FindFirstObjectByType<WindowJumping>();
+                if (wj != null && !wj.initiatedEvent && IsSubwayWindowCollider(hitCol, wj))
+                    wj.DestroyWindow();
+                else if (hitCol.GetComponentInParent<CrowChimney>() is CrowChimney crow)
+                    crow.HurtBird();
+                else if (hitCol.GetComponentInParent<AI_Alligator>() is AI_Alligator alli)
+                    alli.HurtAlligatorWeapon();
+            }
         }
+
+        if (TryGetComponent<Collider>(out var ownCol))
+            ownCol.enabled = false;
+        Destroy(gameObject, 0.05f);
     }
 }

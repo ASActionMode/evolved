@@ -28,8 +28,12 @@ public class StoneLogic : MonoBehaviour
             var granny = hit.GetComponentInParent<AI_Granny>();
             if (granny != null)
             {
+                if (hit.isTrigger) return;
                 canHurtGeneral = false;
-                _ec?.GrannyDeathS(0, true);
+                if (hit.gameObject.name.IndexOf("Head", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    _ec?.GrannyDeathS(0, true);
+                else
+                    granny.HitWithStone(true);
                 if (smoke != null) Instantiate(smoke, transform.position, Quaternion.identity);
                 Destroy(gameObject);
                 return;
@@ -38,9 +42,25 @@ public class StoneLogic : MonoBehaviour
             var grandpa = hit.GetComponentInParent<AI_Grandpa>();
             if (grandpa != null)
             {
+                if (hit.isTrigger) return;
                 canHurtGeneral = false;
-                _ec?.GrandpaDeathS(0, true);
+                if (hit.gameObject.name.IndexOf("Head", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    _ec?.GrandpaDeathS(0, true);
+                else
+                    grandpa.HitWithStone(true);
                 if (smoke != null) Instantiate(smoke, transform.position, Quaternion.identity);
+                Destroy(gameObject);
+                return;
+            }
+
+            var wj = hit.GetComponentInParent<WindowJumping>() ?? Object.FindFirstObjectByType<WindowJumping>();
+            if (wj != null && !wj.initiatedEvent &&
+                (hit.gameObject.name == "SubwayCrowbarRoomWindow" ||
+                 hit.gameObject.name == "SubwayCrowbarRoomCollisionWindowGlass" ||
+                 (wj.windowOld != null && (hit.gameObject == wj.windowOld || hit.transform.IsChildOf(wj.windowOld.transform)))))
+            {
+                canHurtGeneral = false;
+                wj.DestroyWindow();
                 Destroy(gameObject);
                 return;
             }
