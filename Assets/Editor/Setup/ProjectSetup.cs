@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
-using Granny3OSP.Input;
-using Granny3OSP.UI;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -13,14 +11,15 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using UnityEngine.TextCore;
 using UnityEngine.TextCore.LowLevel;
 using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
 
-namespace Granny3OSP.EditorSetup
+namespace UnityEditor.ProjectSetup
 {
     [InitializeOnLoad]
-    public static class OSPProjectSetup
+    public static class UnityProjectSetup
     {
         private const string SetupDoneSessionKey = "Granny3Evolved_AutoSetupRan_v3";
         private const string PipelineFolder = "Assets/MonoBehaviour/RenderPipeline";
@@ -34,7 +33,7 @@ namespace Granny3OSP.EditorSetup
         private const string MenuScenePath = "Assets/Scenes/Menu.unity";
         private const string GameScenePath = "Assets/Scenes/Scene.unity";
 
-        static OSPProjectSetup()
+        static UnityProjectSetup()
         {
             if (Application.isBatchMode) return;
             if (SessionState.GetBool(SetupDoneSessionKey, false)) return;
@@ -52,20 +51,20 @@ namespace Granny3OSP.EditorSetup
             }
         }
 
-        [MenuItem("Granny 3 OSP/Run Full URP & UI Toolkit Setup")]
+        [MenuItem("Tools/Project Setup/Run Full URP & UI Toolkit Setup", false, 1)]
         public static void RunFullSetup()
         {
             try
             {
-                EditorUtility.DisplayProgressBar("Granny 3 OSP Setup", "Configuring Player Settings & Folders...", 0.1f);
+                EditorUtility.DisplayProgressBar("Project Setup", "Configuring Player Settings & Folders...", 0.1f);
                 ConfigurePlayerSettings();
                 EnsureDirectories();
 
-                EditorUtility.DisplayProgressBar("Granny 3 OSP Setup", "Generating UI Toolkit Font & Panel Settings...", 0.25f);
+                EditorUtility.DisplayProgressBar("Project Setup", "Generating UI Toolkit Font & Panel Settings...", 0.25f);
                 CreateOrLoadFontAsset();
                 var panelSettings = CreateOrLoadPanelSettings();
 
-                EditorUtility.DisplayProgressBar("Granny 3 OSP Setup", "Creating URP Pipeline, Renderer & Volume Profiles...", 0.45f);
+                EditorUtility.DisplayProgressBar("Project Setup", "Creating URP Pipeline, Renderer & Volume Profiles...", 0.45f);
                 var pipeline = CreateOrLoadURPPipeline();
                 var mainProfile = CreateOrLoadMainVolumeProfile();
                 var waterProfile = CreateOrLoadWaterVolumeProfile();
@@ -73,29 +72,68 @@ namespace Granny3OSP.EditorSetup
 
                 string originalScene = SceneManager.GetActiveScene().path;
 
-                EditorUtility.DisplayProgressBar("Granny 3 OSP Setup", "Upgrading Menu.unity to URP & UI Toolkit...", 0.65f);
+                EditorUtility.DisplayProgressBar("Project Setup", "Upgrading Menu.unity to URP & UI Toolkit...", 0.65f);
                 SetupMenuScene(panelSettings, mainProfile);
 
-                EditorUtility.DisplayProgressBar("Granny 3 OSP Setup", "Upgrading Scene.unity to URP & UI Toolkit...", 0.85f);
+                EditorUtility.DisplayProgressBar("Project Setup", "Upgrading Scene.unity to URP & UI Toolkit...", 0.85f);
                 SetupGameScene(panelSettings, mainProfile, waterProfile);
 
                 if (!string.IsNullOrEmpty(originalScene) && File.Exists(originalScene))
                     EditorSceneManager.OpenScene(originalScene, OpenSceneMode.Single);
 
-                AssetDatabase.ImportAsset("Assets/Resources/UI/Styles/Common.uss", ImportAssetOptions.ForceUpdate);
-                AssetDatabase.ImportAsset("Assets/Resources/UI/Layouts/WorldLocation.uxml", ImportAssetOptions.ForceUpdate);
-                AssetDatabase.ImportAsset("Assets/Resources/UI/Layouts/WorldPaper.uxml", ImportAssetOptions.ForceUpdate);
+                ReimportUIAssets();
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
-                Debug.Log("[Granny 3 OSP] Full URP & UI Toolkit setup completed successfully.");
+                Debug.Log("[UnityProjectSetup] Full URP & UI Toolkit setup completed successfully.");
             }
             catch (Exception ex)
             {
-                Debug.LogError("[Granny 3 OSP] Setup error: " + ex);
+                Debug.LogError("[UnityProjectSetup] Setup error: " + ex);
             }
             finally
             {
                 EditorUtility.ClearProgressBar();
+            }
+        }
+
+        [MenuItem("Tools/Project Setup/Regenerate UI Font & Repair Scenes", false, 2)]
+        public static void RepairFontAndScenes()
+        {
+            if (File.Exists(FontAssetPath))
+                AssetDatabase.DeleteAsset(FontAssetPath);
+
+            EnsureDirectories();
+            CreateOrLoadFontAsset();
+            var ps = CreateOrLoadPanelSettings();
+            var mainProfile = CreateOrLoadMainVolumeProfile();
+            var waterProfile = CreateOrLoadWaterVolumeProfile();
+
+            string originalScene = SceneManager.GetActiveScene().path;
+            SetupMenuScene(ps, mainProfile);
+            SetupGameScene(ps, mainProfile, waterProfile);
+
+            if (!string.IsNullOrEmpty(originalScene) && File.Exists(originalScene))
+                EditorSceneManager.OpenScene(originalScene, OpenSceneMode.Single);
+
+            ReimportUIAssets();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[UnityProjectSetup] Repaired UI font, PanelSettings, and scenes.");
+        }
+
+        private static void ReimportUIAssets()
+        {
+            string[] uiFiles =
+            {
+                "Assets/Resources/UI/Styles/Common.uss",
+                "Assets/Resources/UI/Layouts/WorldLocation.uxml",
+                "Assets/Resources/UI/Layouts/WorldPaper.uxml"
+            };
+
+            foreach (string path in uiFiles)
+            {
+                if (File.Exists(path))
+                    AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
             }
         }
 
@@ -114,6 +152,7 @@ namespace Granny3OSP.EditorSetup
                 "Assets/Resources/UI",
                 "Assets/Editor/Setup"
             };
+
             foreach (string d in dirs)
             {
                 if (!Directory.Exists(d))
@@ -121,34 +160,14 @@ namespace Granny3OSP.EditorSetup
             }
         }
 
-        [MenuItem("Granny 3 Evolved/Regenerate UI Font & Repair Scenes")]
-        public static void RepairFontAndScenes()
-        {
-            if (File.Exists(FontAssetPath))
-                AssetDatabase.DeleteAsset(FontAssetPath);
-            CreateOrLoadFontAsset();
-            var ps = CreateOrLoadPanelSettings();
-            var mainProfile = CreateOrLoadMainVolumeProfile();
-            var waterProfile = CreateOrLoadWaterVolumeProfile();
-            string originalScene = SceneManager.GetActiveScene().path;
-            SetupMenuScene(ps, mainProfile);
-            SetupGameScene(ps, mainProfile, waterProfile);
-            if (!string.IsNullOrEmpty(originalScene) && File.Exists(originalScene))
-                EditorSceneManager.OpenScene(originalScene, OpenSceneMode.Single);
-            AssetDatabase.ImportAsset("Assets/Resources/UI/Styles/Common.uss", ImportAssetOptions.ForceUpdate);
-            AssetDatabase.ImportAsset("Assets/Resources/UI/Layouts/WorldLocation.uxml", ImportAssetOptions.ForceUpdate);
-            AssetDatabase.ImportAsset("Assets/Resources/UI/Layouts/WorldPaper.uxml", ImportAssetOptions.ForceUpdate);
-            AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-            Debug.Log("[Granny 3 Evolved] Repaired UI font, PanelSettings, and scenes.");
-        }
-
         private static FontAsset CreateOrLoadFontAsset()
         {
             var existing = AssetDatabase.LoadAssetAtPath<FontAsset>(FontAssetPath);
             if (existing != null && existing.atlasTexture != null &&
                 existing.atlasTexture.width > 16 && existing.atlasTexture.format == TextureFormat.Alpha8)
+            {
                 return existing;
+            }
 
             if (existing != null)
                 AssetDatabase.DeleteAsset(FontAssetPath);
@@ -165,6 +184,7 @@ namespace Granny3OSP.EditorSetup
             var tmpAsset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/MonoBehaviour/Riccione-Serial-Medium RegularItalic SDF.asset");
             const string riccioneAtlasPath = "Assets/Texture2D/Riccione-Serial-Medium RegularItalic SDF Atlas.png";
             Texture2D alphaAtlas = BuildAlpha8AtlasFromPng(riccioneAtlasPath, "RiccioneFontAsset Atlas");
+
             if (tmpAsset != null && alphaAtlas != null &&
                 tmpAsset.glyphTable != null && tmpAsset.glyphTable.Count > 0 &&
                 tmpAsset.characterTable != null && tmpAsset.characterTable.Count > 0 &&
@@ -193,8 +213,10 @@ namespace Granny3OSP.EditorSetup
                 sdfMat.SetFloat("_GradientScale", (tmpAsset.atlasPadding > 0 ? tmpAsset.atlasPadding : 5) + 1f);
                 primaryRiccione.material = sdfMat;
 
-                var gList = new List<UnityEngine.TextCore.Glyph>(tmpAsset.glyphTable.Count);
-                foreach (var g in tmpAsset.glyphTable) gList.Add(g);
+                var gList = new List<Glyph>(tmpAsset.glyphTable.Count);
+                foreach (var g in tmpAsset.glyphTable)
+                    gList.Add(g);
+
                 var cList = new List<Character>(tmpAsset.characterTable.Count);
                 foreach (var ch in tmpAsset.characterTable)
                     cList.Add(new Character(ch.unicode, primaryRiccione, ch.glyph));
@@ -209,16 +231,19 @@ namespace Granny3OSP.EditorSetup
                 AssetDatabase.AddObjectToAsset(alphaAtlas, primaryRiccione);
                 AssetDatabase.AddObjectToAsset(sdfMat, primaryRiccione);
                 AssetDatabase.AddObjectToAsset(dynamicFallback, primaryRiccione);
+
                 if (dynamicFallback.atlasTexture != null)
                 {
                     dynamicFallback.atlasTexture.name = "OswaldFallback Atlas";
                     AssetDatabase.AddObjectToAsset(dynamicFallback.atlasTexture, primaryRiccione);
                 }
+
                 if (dynamicFallback.material != null)
                 {
                     dynamicFallback.material.name = "OswaldFallback Material";
                     AssetDatabase.AddObjectToAsset(dynamicFallback.material, primaryRiccione);
                 }
+
                 primaryRiccione.fallbackFontAssetTable = new List<FontAsset> { dynamicFallback };
                 EditorUtility.SetDirty(primaryRiccione);
                 AssetDatabase.SaveAssets();
@@ -230,16 +255,19 @@ namespace Granny3OSP.EditorSetup
 
             dynamicFallback.name = "RiccioneFontAsset";
             AssetDatabase.CreateAsset(dynamicFallback, FontAssetPath);
+
             if (dynamicFallback.atlasTexture != null)
             {
                 dynamicFallback.atlasTexture.name = "RiccioneFontAsset Atlas";
                 AssetDatabase.AddObjectToAsset(dynamicFallback.atlasTexture, dynamicFallback);
             }
+
             if (dynamicFallback.material != null)
             {
                 dynamicFallback.material.name = "RiccioneFontAsset Material";
                 AssetDatabase.AddObjectToAsset(dynamicFallback.material, dynamicFallback);
             }
+
             EditorUtility.SetDirty(dynamicFallback);
             AssetDatabase.SaveAssets();
             return dynamicFallback;
@@ -335,7 +363,7 @@ namespace Granny3OSP.EditorSetup
                         ssao.name = "ScreenSpaceAmbientOcclusion";
                         AssetDatabase.AddObjectToAsset(ssao, rendererData);
                         rendererData.rendererFeatures.Add(ssao);
-                        rendererData.SetDirty();
+                        EditorUtility.SetDirty(rendererData);
                     }
                 }
             }
@@ -425,19 +453,21 @@ namespace Granny3OSP.EditorSetup
             GraphicsSettings.defaultRenderPipeline = pipeline;
             int currentLevel = QualitySettings.GetQualityLevel();
             int count = QualitySettings.names.Length;
+
             for (int i = 0; i < count; i++)
             {
                 QualitySettings.SetQualityLevel(i, false);
                 QualitySettings.renderPipeline = pipeline;
             }
+
             QualitySettings.SetQualityLevel(currentLevel, false);
         }
 
         private static void SetupMenuScene(PanelSettings panelSettings, VolumeProfile mainProfile)
         {
             if (!File.Exists(MenuScenePath)) return;
-            Scene scene = EditorSceneManager.OpenScene(MenuScenePath, OpenSceneMode.Single);
 
+            Scene scene = EditorSceneManager.OpenScene(MenuScenePath, OpenSceneMode.Single);
             UpgradeSceneCamerasLightsAndPostProcessing(mainProfile, null);
             DisableLegacyCanvases();
 
@@ -449,25 +479,29 @@ namespace Granny3OSP.EditorSetup
             doc.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/Resources/UI/Layouts/MainMenu.uxml");
             doc.sortingOrder = 10;
 
-            var ctrl = EnsureComponent<MenuUIController>(menuUIGo);
-            ctrl.uiDocument = doc;
-            ctrl.outlineExampleSprites = LoadSpritesMatching("Assets/Sprite/OutlineExample");
-            ctrl.achievementSprites = LoadAchievementSprites();
-
-            var mainMenu = UnityEngine.Object.FindFirstObjectByType<MainMenu>(FindObjectsInactive.Include);
-            if (mainMenu != null)
+            // Wire custom controller via reflection so it doesn't depend on custom namespaces
+            Component ctrl = EnsureComponentByTypeName(menuUIGo, "MenuUIController");
+            if (ctrl != null)
             {
-                mainMenu.Profile = mainProfile;
-                ctrl.MainMenuRef = mainMenu;
+                SetMemberValue(ctrl, "uiDocument", doc);
+                SetMemberValue(ctrl, "outlineExampleSprites", LoadSpritesMatching("Assets/Sprite/OutlineExample"));
+                SetMemberValue(ctrl, "achievementSprites", LoadAchievementSprites());
+
+                var mainMenu = FindSceneComponentByTypeName("MainMenu");
+                if (mainMenu != null)
+                {
+                    SetMemberValue(mainMenu, "Profile", mainProfile);
+                    SetMemberValue(ctrl, "MainMenuRef", mainMenu);
+                }
+
+                SetMemberValue(ctrl, "CounterShopRef", FindSceneComponentByTypeName("CounterShop"));
+                SetMemberValue(ctrl, "CounterProRef", FindSceneComponentByTypeName("CounterPro"));
+                SetMemberValue(ctrl, "CapsuleRef", FindSceneComponentByTypeName("Capsule"));
+                SetMemberValue(ctrl, "SeedRef", FindSceneComponentByTypeName("Menu_Seed"));
+                SetMemberValue(ctrl, "GameJoltRef", FindSceneComponentByTypeName("GameJolt"));
             }
-            ctrl.CounterShopRef = UnityEngine.Object.FindFirstObjectByType<CounterShop>(FindObjectsInactive.Include);
-            ctrl.CounterProRef = UnityEngine.Object.FindFirstObjectByType<CounterPro>(FindObjectsInactive.Include);
-            ctrl.CapsuleRef = UnityEngine.Object.FindFirstObjectByType<ColorToyCapsule>(FindObjectsInactive.Include);
-            ctrl.SeedRef = UnityEngine.Object.FindFirstObjectByType<Menu_Seed>(FindObjectsInactive.Include);
-            ctrl.GameJoltRef = UnityEngine.Object.FindFirstObjectByType<GameJoltMenu>(FindObjectsInactive.Include);
 
             UpgradeEventSystemsToInputSystem();
-
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
         }
@@ -475,12 +509,11 @@ namespace Granny3OSP.EditorSetup
         private static void SetupGameScene(PanelSettings panelSettings, VolumeProfile mainProfile, VolumeProfile waterProfile)
         {
             if (!File.Exists(GameScenePath)) return;
-            Scene scene = EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Single);
 
+            Scene scene = EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Single);
             UpgradeSceneCamerasLightsAndPostProcessing(mainProfile, waterProfile);
             DisableLegacyCanvases();
 
-            // Game HUD UI Toolkit Document
             var hudGo = GameObject.Find("Granny3OSP_GameHUD");
             if (hudGo == null) hudGo = new GameObject("Granny3OSP_GameHUD");
 
@@ -489,65 +522,58 @@ namespace Granny3OSP.EditorSetup
             doc.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/Resources/UI/Layouts/GameHUD.uxml");
             doc.sortingOrder = 10;
 
-            var hudCtrl = EnsureComponent<GameHUDController>(hudGo);
-            hudCtrl.uiDocument = doc;
-            hudCtrl.daySprites = new[]
+            Component hudCtrl = EnsureComponentByTypeName(hudGo, "GameHUDController");
+            if (hudCtrl != null)
             {
-                AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/Day1_2.asset"),
-                AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/Day2_2.asset"),
-                AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/Day3_2.asset"),
-                AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/Day4_2.asset"),
-                AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/Day5TheLastDay_2.asset")
-            };
-            hudCtrl.bedHideSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/BedButtonBedHide2.asset");
-            hudCtrl.sofaHideSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/BedButtonSoffaHide2.asset");
-            hudCtrl.normalLockpickSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/LockpickButtonNY.asset");
-            hudCtrl.nightmareLockpickSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/LockpickButtonNYNM.asset");
-            hudCtrl.normalPaperSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/TCom_PaperBurnt0027_10_masked_S.asset");
-            hudCtrl.nightmarePaperSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/TCom_PaperBurnt0027_10_masked_SNM.asset");
-            hudCtrl.normalTicketSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/TicketPic.asset");
-            hudCtrl.nightmareTicketSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/TicketPicNM.asset");
-            hudCtrl.stoneNormalSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/StoneBild.asset");
-            hudCtrl.stoneLavaSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/StoneBildLava.asset");
-            hudCtrl.stoneIceSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/StoneBildIcy.asset");
-            hudCtrl.stonePowerSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/StoneBildPower.asset");
-
-            hudCtrl.PausedRef = UnityEngine.Object.FindFirstObjectByType<Paused>(FindObjectsInactive.Include);
-            hudCtrl.KeyBindRef = UnityEngine.Object.FindFirstObjectByType<KeyBindManage>(FindObjectsInactive.Include);
-
-            // Attach modular player components cleanly
-            var fps = UnityEngine.Object.FindFirstObjectByType<MobileFPS>(FindObjectsInactive.Include);
-            if (fps != null)
-            {
-                EnsureComponent<PlayerLook>(fps.gameObject);
-                EnsureComponent<PlayerMovement>(fps.gameObject);
-                EnsureComponent<PlayerCrouch>(fps.gameObject);
-                EnsureComponent<PlayerInteraction>(fps.gameObject);
+                SetMemberValue(hudCtrl, "uiDocument", doc);
+                SetMemberValue(hudCtrl, "daySprites", new[]
+                {
+                    AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/Day1_2.asset"),
+                    AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/Day2_2.asset"),
+                    AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/Day3_2.asset"),
+                    AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/Day4_2.asset"),
+                    AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/Day5TheLastDay_2.asset")
+                });
+                SetMemberValue(hudCtrl, "bedHideSprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/BedButtonBedHide2.asset"));
+                SetMemberValue(hudCtrl, "sofaHideSprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/BedButtonSoffaHide2.asset"));
+                SetMemberValue(hudCtrl, "normalLockpickSprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/LockpickButtonNY.asset"));
+                SetMemberValue(hudCtrl, "nightmareLockpickSprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/LockpickButtonNYNM.asset"));
+                SetMemberValue(hudCtrl, "normalPaperSprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/TCom_PaperBurnt0027_10_masked_S.asset"));
+                SetMemberValue(hudCtrl, "nightmarePaperSprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/TCom_PaperBurnt0027_10_masked_SNM.asset"));
+                SetMemberValue(hudCtrl, "normalTicketSprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/TicketPic.asset"));
+                SetMemberValue(hudCtrl, "nightmareTicketSprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/TicketPicNM.asset"));
+                SetMemberValue(hudCtrl, "stoneNormalSprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/StoneBild.asset"));
+                SetMemberValue(hudCtrl, "stoneLavaSprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/StoneBildLava.asset"));
+                SetMemberValue(hudCtrl, "stoneIceSprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/StoneBildIcy.asset"));
+                SetMemberValue(hudCtrl, "stonePowerSprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/StoneBildPower.asset"));
+                SetMemberValue(hudCtrl, "PausedRef", FindSceneComponentByTypeName("Paused"));
+                SetMemberValue(hudCtrl, "KeyBindRef", FindSceneComponentByTypeName("KeyBind"));
             }
 
             // World-space UI Toolkit displays
             var locGo = GameObject.Find("3DUILocation");
             if (locGo != null)
             {
-                var disp = EnsureComponent<WorldUIToolkitDisplay>(locGo);
-                disp.layoutResourcePath = "UI/Layouts/WorldLocation";
-                disp.labelElementName = "TextLocation";
-                var ed = UnityEngine.Object.FindFirstObjectByType<ElectricDynamites>(FindObjectsInactive.Include);
-                if (ed != null) ed.locationDisplay = disp;
+                var disp = EnsureComponentByTypeName(locGo, "WorldUIDisplay");
+                if (disp != null)
+                {
+                    SetMemberValue(disp, "layoutResourcePath", "UI/Layouts/WorldLocation");
+                    SetMemberValue(disp, "labelElementName", "TextLocation");
+                }
             }
 
             var paperGo = GameObject.Find("3DUIPaper");
             if (paperGo != null)
             {
-                var disp = EnsureComponent<WorldUIToolkitDisplay>(paperGo);
-                disp.layoutResourcePath = "UI/Layouts/WorldPaper";
-                disp.labelElementName = "NumberText";
-                var crp = UnityEngine.Object.FindFirstObjectByType<CashRegisterPuzzle>(FindObjectsInactive.Include);
-                if (crp != null) crp.codeDisplay1 = disp;
+                var disp = EnsureComponentByTypeName(paperGo, "WorldUIDisplay");
+                if (disp != null)
+                {
+                    SetMemberValue(disp, "layoutResourcePath", "UI/Layouts/WorldPaper");
+                    SetMemberValue(disp, "labelElementName", "NumberText");
+                }
             }
 
             UpgradeEventSystemsToInputSystem();
-
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
         }
@@ -566,7 +592,6 @@ namespace Granny3OSP.EditorSetup
                 EnsureComponent<UniversalAdditionalLightData>(lgt.gameObject);
             }
 
-            // Strip legacy PostProcessLayer and convert PostProcessVolume to URP Volume
             foreach (var mb in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 if (mb == null) continue;
@@ -580,6 +605,7 @@ namespace Granny3OSP.EditorSetup
                     GameObject go = mb.gameObject;
                     bool isWater = go.name.IndexOf("Water", StringComparison.OrdinalIgnoreCase) >= 0 && waterProfile != null;
                     UnityEngine.Object.DestroyImmediate(mb, true);
+
                     var vol = EnsureComponent<Volume>(go);
                     vol.isGlobal = !isWater;
                     vol.sharedProfile = isWater ? waterProfile : mainProfile;
@@ -587,16 +613,21 @@ namespace Granny3OSP.EditorSetup
                 }
             }
 
-            // Ensure at least one global Volume exists if none converted
             bool hasGlobal = false;
             foreach (var v in UnityEngine.Object.FindObjectsByType<Volume>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                if (v.isGlobal) { hasGlobal = true; break; }
+                if (v.isGlobal)
+                {
+                    hasGlobal = true;
+                    break;
+                }
             }
+
             if (!hasGlobal && mainProfile != null)
             {
                 var volGo = GameObject.Find("URP_GlobalVolume");
                 if (volGo == null) volGo = new GameObject("URP_GlobalVolume");
+
                 var vol = EnsureComponent<Volume>(volGo);
                 vol.isGlobal = true;
                 vol.sharedProfile = mainProfile;
@@ -618,9 +649,11 @@ namespace Granny3OSP.EditorSetup
             foreach (var es in UnityEngine.Object.FindObjectsByType<EventSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 if (es == null) continue;
+
                 var legacy = es.GetComponent<StandaloneInputModule>();
                 if (legacy != null)
                     UnityEngine.Object.DestroyImmediate(legacy, true);
+
                 EnsureComponent<InputSystemUIInputModule>(es.gameObject);
             }
         }
@@ -631,6 +664,7 @@ namespace Granny3OSP.EditorSetup
             string[] order = { "_0", "_3", "_4", "_5", "_6", "_7", "_8", "_9", "_10", "_11" };
             var main = AssetDatabase.LoadAssetAtPath<Sprite>(prefix + ".asset");
             if (main != null) list.Add(main);
+
             foreach (var suffix in order)
             {
                 var sp = AssetDatabase.LoadAssetAtPath<Sprite>(prefix + suffix + ".asset");
@@ -655,6 +689,58 @@ namespace Granny3OSP.EditorSetup
             var c = go.GetComponent<T>();
             if (c == null) c = go.AddComponent<T>();
             return c;
+        }
+
+        private static Component EnsureComponentByTypeName(GameObject go, string typeName)
+        {
+            Type targetType = FindTypeInLoadedAssemblies(typeName);
+            if (targetType == null) return null;
+
+            var c = go.GetComponent(targetType);
+            if (c == null) c = go.AddComponent(targetType);
+            return c;
+        }
+
+        private static Component FindSceneComponentByTypeName(string typeName)
+        {
+            Type targetType = FindTypeInLoadedAssemblies(typeName);
+            if (targetType == null) return null;
+
+            return UnityEngine.Object.FindFirstObjectByType(targetType, FindObjectsInactive.Include) as Component;
+        }
+
+        private static Type FindTypeInLoadedAssemblies(string typeName)
+        {
+            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                var t = asm.GetType(typeName);
+                if (t != null) return t;
+
+                foreach (var candidate in asm.GetTypes())
+                {
+                    if (candidate.Name == typeName)
+                        return candidate;
+                }
+            }
+            return null;
+        }
+
+        private static void SetMemberValue(object target, string memberName, object value)
+        {
+            if (target == null) return;
+            Type t = target.GetType();
+            const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+
+            FieldInfo field = t.GetField(memberName, flags);
+            if (field != null)
+            {
+                field.SetValue(target, value);
+                return;
+            }
+
+            PropertyInfo prop = t.GetProperty(memberName, flags);
+            if (prop != null && prop.CanWrite)
+                prop.SetValue(target, value);
         }
     }
 }
