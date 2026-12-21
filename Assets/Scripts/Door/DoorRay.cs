@@ -113,8 +113,6 @@ public class DoorRay : MonoBehaviour
                 }
                 else if (hasSolidHit)
                 {
-                    var bh = hit.collider.GetComponent<BedHide>() ?? hit.collider.GetComponentInParent<BedHide>();
-                    bh?.ToggleBed();
                     var wj = hit.collider.GetComponent<WindowJumping>() ?? hit.collider.GetComponentInParent<WindowJumping>();
                     wj?.JumpInside();
                 }

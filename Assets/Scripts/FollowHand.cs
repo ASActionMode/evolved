@@ -2,20 +2,22 @@ using UnityEngine;
 
 public class FollowHand : MonoBehaviour
 {
-    private Vector3 OffSet;
     public GameObject Head;
     public float RotateSpeed = 12f;
 
     private void Start()
     {
         if (Head != null)
-            OffSet = transform.position - Head.transform.position;
+        {
+            transform.position = Head.transform.position;
+            transform.rotation = Head.transform.rotation;
+        }
     }
 
     private void LateUpdate()
     {
         if (Head == null) return;
-        transform.position = Head.transform.position + OffSet;
+        transform.position = Head.transform.position;
         transform.rotation = Quaternion.Slerp(transform.rotation, Head.transform.rotation, Time.deltaTime * RotateSpeed);
     }
 }

@@ -303,6 +303,16 @@ public class PickRay : MonoBehaviour
                     AmmoAmount = 2f;
                     _currentHit.collider.gameObject.SetActive(false);
                     if (_audio != null && PickUp != null) _audio.PlayOneShot(PickUp);
+                    if (ShotgunPickHand != null && ShotgunPickHand.activeInHierarchy &&
+                        ShotgunPickHand.TryGetComponent<Animation>(out var sgAnim))
+                    {
+                        string loadClip = sgAnim.GetClip("Load_0") != null ? "Load_0" : (sgAnim.GetClip("Reload") != null ? "Reload" : null);
+                        if (!string.IsNullOrEmpty(loadClip))
+                        {
+                            sgAnim.Rewind(loadClip);
+                            sgAnim.Play(loadClip);
+                        }
+                    }
                 }
             }
             else if (goName.Equals("LockpickOnTheGround", System.StringComparison.OrdinalIgnoreCase))
@@ -364,6 +374,16 @@ public class PickRay : MonoBehaviour
         GameHUDController.Instance?.SetReticleState(doorHover, canPick, climbHover);
     }
 
+    public bool IsWorldPickableItem(GameObject go)
+    {
+        if (go == null) return false;
+        if (Inventory == null) Inventory = Object.FindFirstObjectByType<Inventory>();
+        if (go.CompareTag("shotgun") || go.CompareTag("ammo")) return true;
+        if (go.name.Equals("LockpickOnTheGround", System.StringComparison.OrdinalIgnoreCase)) return true;
+        if (IsStonePickable(go)) return true;
+        return MatchItemDef(go) != null;
+    }
+
     private static bool IsStonePickable(GameObject go)
     {
         if (go.GetComponent<StoneLogic>() != null) return true;
@@ -389,11 +409,23 @@ public class PickRay : MonoBehaviour
         if (Inventory == null || Inventory.ItemDefs == null || go == null) return null;
         string n = go.name;
 
-        // Placement triggers, locks, and preset containers are never directly pickable.
+        // Placement triggers, locks, preset containers, and room/structure geometry are never directly pickable.
+        if (go.layer == 10 || go.CompareTag("floor"))
+            return null;
+
         if (n.IndexOf("Collider", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             n.IndexOf("Trigger", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             n.IndexOf("Preset", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-            n.IndexOf("SpotReposition", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            n.IndexOf("SpotReposition", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Room", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Door", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Window", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Cabinet", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Wall", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Glass", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Floor", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Holder", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Frame", System.StringComparison.OrdinalIgnoreCase) >= 0)
             return null;
 
         for (int i = 0; i < ItemNameAliases.Length; i++)
@@ -412,7 +444,7 @@ public class PickRay : MonoBehaviour
             if (seedDef != null) return seedDef;
         }
 
-        bool isPickableBody = go.layer == 7 || go.GetComponent<Rigidbody>() != null;
+        bool isPickableBody = go.layer == 7 || (go.TryGetComponent<Rigidbody>(out var rb) && !rb.isKinematic);
         if (!isPickableBody) return null;
         if (n.IndexOf("Lock", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             n.IndexOf("Hand", System.StringComparison.OrdinalIgnoreCase) >= 0)
@@ -449,21 +481,13 @@ public class PickRay : MonoBehaviour
         {
             if (!WJ.canJump)
             {
-                prompt = "Pry window";
-                if (execute)
-                {
-                    if (Inventory != null && Inventory.IsHolding("Crowbar"))
-                        WJ.DestroyWindow();
-                    else
-                        TimedTextInitiate("I need a crowbar");
-                }
+                // Subway Crowbar Room glass can only be broken by shooting it with the Slingshot, never pried.
+                return false;
             }
-            else
-            {
-                prompt = "Jump through window";
-                if (execute)
-                    WJ.JumpInside();
-            }
+
+            prompt = "Jump through window";
+            if (execute)
+                WJ.JumpInside();
             return true;
         }
 
@@ -620,7 +644,19 @@ public class PickRay : MonoBehaviour
         if (name == "PlaceBasketCollision" && BL != null)
         {
             prompt = "Place part";
-            if (execute) BL.TryPlaceFromInventory(Inventory, this);
+            if (execute)
+            {
+                if (Inventory != null && Inventory.IsHolding("BalloonPack1") &&
+                    go.TryGetComponent<RegPuzzle>(out var basketPuzzle) && basketPuzzle.enabled)
+                {
+                    basketPuzzle.Interacted();
+                    BL.TryPlaceFromInventory(Inventory, this);
+                }
+                else
+                {
+                    BL.TryPlaceFromInventory(Inventory, this);
+                }
+            }
             return true;
         }
 
@@ -644,8 +680,26 @@ public class PickRay : MonoBehaviour
     {
         Inventory?.DropLogic();
         if (worldShotgun != null) worldShotgun.SetActive(false);
-        if (ShotgunPickHand != null) ShotgunPickHand.SetActive(true);
         if (AmmoAmount <= 0f) AmmoAmount = 2f;
+        if (ShotgunPickHand != null)
+        {
+            ShotgunPickHand.SetActive(true);
+            if (ShotgunHandMain != null)
+            {
+                ShotgunHandMain.localPosition = ShotgunHandMain_ZeroPos;
+                ShotgunHandMain.localRotation = Quaternion.Euler(ShotgunHandMain_ZeroRot);
+            }
+            if (ShotgunPickHand.TryGetComponent<Animation>(out var anim))
+            {
+                string clip = AmmoAmount > 0f ? "PickUpShooty" : "PickUpShootyEmpty";
+                if (anim.GetClip(clip) == null) clip = anim.GetClip("PickUpShooty") != null ? "PickUpShooty" : null;
+                if (!string.IsNullOrEmpty(clip))
+                {
+                    anim.Rewind(clip);
+                    anim.Play(clip);
+                }
+            }
+        }
         if (_audio != null && PickUp != null) _audio.PlayOneShot(PickUp);
     }
 
@@ -654,12 +708,55 @@ public class PickRay : MonoBehaviour
         if (AmmoAmount <= 0f)
         {
             if (_audio != null && EmptyGun != null) _audio.PlayOneShot(EmptyGun);
+            if (ShotgunPickHand != null && ShotgunPickHand.TryGetComponent<Animation>(out var emptyAnim) && emptyAnim.GetClip("ShootShootyEmpty") != null)
+            {
+                emptyAnim.Rewind("ShootShootyEmpty");
+                emptyAnim.Play("ShootShootyEmpty");
+            }
             return;
         }
 
         AmmoAmount -= 1f;
-        if (MuzzleFront != null) MuzzleFront.SetActive(true);
-        if (ShootHead != null) ShootHead.Play();
+        if (ShotgunPickHand != null && ShotgunPickHand.TryGetComponent<Animation>(out var sgAnim))
+        {
+            string shootClip = sgAnim.GetClip("ShootShooty") != null ? "ShootShooty" : (AmmoAmount <= 0f && sgAnim.GetClip("ShootShootyEmpty") != null ? "ShootShootyEmpty" : null);
+            if (!string.IsNullOrEmpty(shootClip))
+            {
+                sgAnim.Rewind(shootClip);
+                sgAnim.Play(shootClip);
+            }
+        }
+        if (MuzzleFront != null)
+        {
+            if (MuzzleFront.scene.IsValid())
+            {
+                MuzzleFront.SetActive(false);
+                MuzzleFront.SetActive(true);
+            }
+            else
+            {
+                Transform barrel = ShotgunHandMain != null ? ShotgunHandMain : transform;
+                Vector3 fwd = RayShoot2 != null ? RayShoot2.forward : transform.forward;
+                Vector3 muzzlePos = (RayShoot2 != null ? RayShoot2.position : barrel.position) + fwd * 0.75f - transform.up * 0.08f + transform.right * 0.08f;
+                var fx = Instantiate(MuzzleFront, muzzlePos, Quaternion.LookRotation(fwd));
+                Destroy(fx, 1.5f);
+            }
+        }
+        if (ShootHead != null)
+        {
+            string headClip = ShootHead.GetClip("playerShootNew") != null ? "playerShootNew"
+                : (ShootHead.GetClip("playerShoot") != null ? "playerShoot" : null);
+            if (!string.IsNullOrEmpty(headClip))
+            {
+                ShootHead.Rewind(headClip);
+                ShootHead.Play(headClip);
+            }
+            else
+            {
+                ShootHead.Rewind();
+                ShootHead.Play();
+            }
+        }
         SoundTrigger.SpawnNoise(Noisy1, transform.position, Quaternion.identity);
 
         Vector3 origin = RayShoot2 != null ? RayShoot2.position : transform.position;
@@ -720,9 +817,23 @@ public class PickRay : MonoBehaviour
             GameObject proj = Instantiate(stoneShoot, sp, rot);
             if (proj.TryGetComponent<StoneEnhanced>(out var se))
                 se.isProjectile = true;
+
+            var playerCol = Player != null ? Player.GetComponent<Collider>() : null;
+            if (playerCol != null && proj.TryGetComponent<Collider>(out var projCol))
+                Physics.IgnoreCollision(projCol, playerCol);
+
+            Vector3 targetPoint = transform.position + transform.forward * 40f;
+            if (Physics.Raycast(transform.position, transform.forward, out RaycastHit aimHit, 60f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (!aimHit.collider.CompareTag("Player"))
+                    targetPoint = aimHit.point;
+            }
+
+            Vector3 aimDir = (targetPoint - sp);
+            Vector3 dir = aimDir.sqrMagnitude > 0.001f ? aimDir.normalized : transform.forward;
             var rb = proj.GetComponent<Rigidbody>();
             if (rb != null)
-                rb.AddForce(transform.forward * ShootSpeed, ForceMode.Impulse);
+                rb.AddForce(dir * ShootSpeed, ForceMode.Impulse);
         }
 
         StartCoroutine(TimerResetSling());

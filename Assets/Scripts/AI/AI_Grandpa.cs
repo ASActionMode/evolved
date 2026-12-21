@@ -746,10 +746,28 @@ public class AI_Grandpa : MonoBehaviour
         ApplyDifficultySettings();
     }
 
+    private static float GetStoneStunDuration()
+    {
+        return DifficultyLevel.Rules switch
+        {
+            DifficultyLevel.Easy => 10f,
+            DifficultyLevel.Normal => 7f,
+            DifficultyLevel.Hard => 5f,
+            DifficultyLevel.Extreme => 3f,
+            _ => 2f
+        };
+    }
+
     public void HitWithStone(bool effectOn)
     {
+        timerDizzyMax = GetStoneStunDuration();
+        blastOn = false;
         if (effectOn && dizzyEffect != null) dizzyEffect.SetActive(true);
-        if (dizzy) return;
+        if (dizzy)
+        {
+            timerDizzy = 0f;
+            return;
+        }
         Halt();
         if (Agent != null) Agent.enabled = false;
         timerDizzy = 0f;
@@ -773,6 +791,8 @@ public class AI_Grandpa : MonoBehaviour
         IsChasing = false;
         IsSearching = false;
         IsFollowingSound = false;
+        IsWalking = false;
+        IsIdle = false;
         IsShooting = false;
         IsOpeningDoor = false;
         UnSeenPlayer = false;
@@ -783,6 +803,9 @@ public class AI_Grandpa : MonoBehaviour
     public void DeadDisable()
     {
         Halt();
+        dizzy = false;
+        blastOn = false;
+        if (dizzyEffect != null) dizzyEffect.SetActive(false);
         if (EnemyVision != null)
         {
             EnemyVision.IsChasing = false;
@@ -856,12 +879,35 @@ public class AI_Grandpa : MonoBehaviour
         ChooseWaypoint();
     }
 
+    private float GetAimToFireDelay()
+    {
+        return DifficultyLevel.Rules switch
+        {
+            0 => 1.45f,
+            1 => 1.05f,
+            2 => 0.75f,
+            3 => 0.50f,
+            _ => 0.35f
+        };
+    }
+
     private IEnumerator ShotgunFinishShot()
     {
         PlayClip(Shoot, 1f);
-        yield return new WaitForSeconds(0.45f);
-        var sl = GetComponentInChildren<ShootLogic>();
-        if (sl != null) sl.Shoot();
+        float aimDelay = GetAimToFireDelay();
+        float elapsed = 0f;
+        while (elapsed < aimDelay && !IsDying && !dizzy && !CaughtPlayer)
+        {
+            if (Player != null) LookAtThings(Player.gameObject, 12f);
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        if (!IsDying && !dizzy && !CaughtPlayer)
+        {
+            var sl = GetComponentInChildren<ShootLogic>();
+            if (sl != null) sl.Shoot();
+        }
         yield return new WaitForSeconds(0.65f);
         IsShooting = false;
     }

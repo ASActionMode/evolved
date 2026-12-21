@@ -99,12 +99,12 @@ public class Escapes : MonoBehaviour
         EscapeCoinsEarn();
     }
 
-    private void PositionEnemies(Transform gPos, Transform gpPos, Transform sPos)
+    private void PositionEnemies(Transform gPos, Transform gpPos, Transform sPos, string grannyClip = "Granny_Idle", string grandpaClip = "Grandpa_Idle")
     {
         GameObject gObj = Granny != null ? Granny : GrannyS;
         GameObject gpObj = Grandpa != null ? Grandpa : GrandpaS;
-        CutsceneUtility.PlaceCutsceneCharacter(gObj, gPos, "Granny_Idle");
-        CutsceneUtility.PlaceCutsceneCharacter(gpObj, gpPos, "Grandpa_Idle");
+        CutsceneUtility.PlaceCutsceneCharacter(gObj, gPos, grannyClip);
+        CutsceneUtility.PlaceCutsceneCharacter(gpObj, gpPos, grandpaClip);
         CutsceneUtility.PlaceCutsceneCharacter(slendrina, sPos);
     }
 
@@ -113,7 +113,7 @@ public class Escapes : MonoBehaviour
         BeginEscapeSequence("Gate");
         CutsceneUtility.ActivateCutsceneRoot(cutsceneGateCam);
         if (escapeGateMusic != null) escapeGateMusic.SetActive(true);
-        PositionEnemies(PosGrannyEndGate, PosGrandpaEndGate, posSlendrinaGateEnd);
+        PositionEnemies(PosGrannyEndGate, PosGrandpaEndGate, posSlendrinaGateEnd, "Granny_Suspicious", "Grandpa_Suspicious");
         StartCoroutine(WaitGate());
     }
 
@@ -124,8 +124,8 @@ public class Escapes : MonoBehaviour
         CutsceneUtility.ActivateCutsceneRoot(cutsceneCamTrain);
         if (escapeTrainMusic != null) escapeTrainMusic.SetActive(true);
         CutsceneUtility.PlayAnimationClip(trainAnim);
-        CutsceneUtility.PlayAnimationClip(acceleratorAnim);
-        PositionEnemies(PosGrannyEndTrain, PosGrandpaEndTrain, posSlendrinaTrainEnd);
+        CutsceneUtility.PlayAnimationClip(acceleratorAnim, "AcceleratorForward");
+        PositionEnemies(PosGrannyEndTrain, PosGrandpaEndTrain, posSlendrinaTrainEnd, "Granny_Suspicious", "Grandpa_Suspicious");
         StartCoroutine(WaitTrain());
     }
 

@@ -22,6 +22,9 @@ public class WindowJumping : MonoBehaviour
 
     private void Start()
     {
+        // Legacy scene data placed a Crowbar RegPuzzle on the unbroken glass; breaking it requires the Slingshot.
+        if (windowOld != null && windowOld.TryGetComponent<RegPuzzle>(out var legacyPuzzle))
+            legacyPuzzle.enabled = false;
     }
 
     private void Update()

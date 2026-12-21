@@ -23,6 +23,7 @@ public class BalloonLogic : MonoBehaviour
     public float timerInflateOff;
     public GameObject ballonPart1;
     public GameObject ballonPart2;
+    public GameObject basketPlacedObject;
     public bool floating;
     public Escapes E;
     public AI_Granny AI1;
@@ -32,6 +33,13 @@ public class BalloonLogic : MonoBehaviour
 
     private void Start()
     {
+        if (basketPlacedObject == null)
+        {
+            foreach (var t in GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "HotAirBalloonPlaced") { basketPlacedObject = t.gameObject; break; }
+            }
+        }
         foreach (var col in GetComponentsInChildren<BoxCollider>(true))
         {
             if (col.gameObject.name == "HotAirBalloonTrigger")
@@ -123,12 +131,22 @@ public class BalloonLogic : MonoBehaviour
     public void TryPlaceFromInventory(Inventory inv, PickRay pickRay)
     {
         if (inv == null || E == null || E.ERC == null) return;
-        if (inv.IsHolding("BalloonPack1") || inv.IsHolding("BalloonPack2") || inv.IsHolding("BalloonPack3"))
+        if (inv.IsHolding("BalloonPack1"))
+        {
+            inv.ConsumeHeldItem();
+            if (basketPlacedObject != null) basketPlacedObject.SetActive(true);
+            E.ERC.SetMaxBalloon();
+        }
+        else if (inv.IsHolding("BalloonPack2"))
         {
             inv.ConsumeHeldItem();
             E.ERC.SetMaxBalloon();
-            if (deterioratedBalloon != null) deterioratedBalloon.SetActive(false);
             if (ballonPart1 != null) ballonPart1.SetActive(true);
+        }
+        else if (inv.IsHolding("BalloonPack3"))
+        {
+            inv.ConsumeHeldItem();
+            E.ERC.SetMaxBalloon();
             if (ballonPart2 != null) ballonPart2.SetActive(true);
         }
         else if (inv.IsHolding("Valve"))
@@ -145,7 +163,7 @@ public class BalloonLogic : MonoBehaviour
         }
         else
         {
-            pickRay?.TimedTextInitiate("I need more parts assembled before I turn on the gas");
+            pickRay?.TimedTextInitiate("I need the balloon basket");
         }
     }
 }

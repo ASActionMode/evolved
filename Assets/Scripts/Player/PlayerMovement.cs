@@ -43,7 +43,10 @@ public class PlayerMovement : MonoBehaviour
             controller = fps.characterController;
             walkSpeed = fps.SpeedMove > 0f ? fps.SpeedMove : 6.0f;
             crouchSpeed = fps.SpeedMoveCrouch > 0f && fps.SpeedMoveCrouch < walkSpeed ? fps.SpeedMoveCrouch : walkSpeed * 0.6f;
-            gravity = fps.FallSpeed > 0f ? fps.FallSpeed : 26.0f;
+            float baseFall = fps.FallSpeed > 0f ? fps.FallSpeed : 26.0f;
+            float scaleY = Mathf.Abs(transform.lossyScale.y);
+            gravity = Mathf.Max(34f, baseFall * (scaleY > 1.05f ? scaleY : 1.35f));
+            maxFallSpeed = Mathf.Max(maxFallSpeed, 55.0f);
             fallingHolder = fps.FallingHolder;
             if (footStep == null)
                 footStep = fps.GetComponentInChildren<FootStep>();
@@ -140,21 +143,30 @@ public class PlayerMovement : MonoBehaviour
         if (controller.isGrounded)
             return true;
 
-        float radius = Mathf.Clamp(controller.radius * 0.9f, 0.08f, 0.45f);
-        Vector3 feet = transform.position + controller.center - Vector3.up * Mathf.Max(0f, controller.height * 0.5f - radius);
+        if (_verticalVelocity > 0.1f)
+            return false;
+
+        Vector3 lossy = transform.lossyScale;
+        float scaleXZ = Mathf.Max(0.1f, Mathf.Max(Mathf.Abs(lossy.x), Mathf.Abs(lossy.z)));
+        float scaleY = Mathf.Max(0.1f, Mathf.Abs(lossy.y));
+        float scaledRadius = Mathf.Clamp(controller.radius * scaleXZ * 0.85f, 0.08f, 0.45f);
+        float scaledHalfHeight = Mathf.Max(scaledRadius, controller.height * 0.5f * scaleY);
+        Vector3 worldCenter = transform.TransformPoint(controller.center);
+        Vector3 feet = worldCenter - Vector3.up * Mathf.Max(0f, scaledHalfHeight - scaledRadius);
         Vector3 origin = feet + Vector3.up * 0.03f;
-        float castDistance = 0.15f;
+        float castDistance = 0.08f;
+        const int solidDefaultMask = ~((1 << 2) | (1 << 7) | (1 << 8) | (1 << 13));
         LayerMask mask = legacyFps != null && legacyFps.groundLayerMask.value != 0
             ? legacyFps.groundLayerMask
-            : (LayerMask)~0;
+            : (LayerMask)solidDefaultMask;
 
-        int hitCount = Physics.SphereCastNonAlloc(origin, radius, Vector3.down, _groundHits, castDistance, mask, QueryTriggerInteraction.Ignore);
+        int hitCount = Physics.SphereCastNonAlloc(origin, scaledRadius, Vector3.down, _groundHits, castDistance, mask, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < hitCount; i++)
         {
             Collider hit = _groundHits[i].collider;
             if (hit == null) continue;
             if (hit.transform == transform || hit.transform.IsChildOf(transform)) continue;
-            if (_groundHits[i].normal.y > 0.25f) return true;
+            if (_groundHits[i].normal.y > 0.55f) return true;
         }
         return false;
     }

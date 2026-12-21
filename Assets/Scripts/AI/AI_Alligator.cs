@@ -40,6 +40,25 @@ public class AI_Alligator : MonoBehaviour
         PickPatrolPoint();
     }
 
+    private bool EnsureAtAwakePointOnNavMesh()
+    {
+        if (agent == null || _dead) return false;
+        Vector3 desired = awakePoint != null ? awakePoint.position : transform.position;
+        if (!agent.enabled || !agent.isOnNavMesh || Vector3.Distance(transform.position, desired) > 40f)
+        {
+            if (NavMesh.SamplePosition(desired, out NavMeshHit hit, 12f, NavMesh.AllAreas))
+            {
+                transform.position = hit.position;
+                if (!agent.enabled) agent.enabled = true;
+                if (agent.isOnNavMesh) agent.Warp(hit.position);
+                return agent.isOnNavMesh;
+            }
+            transform.position = desired;
+            if (!agent.enabled) agent.enabled = true;
+        }
+        return agent.isOnNavMesh;
+    }
+
     private void Update()
     {
         if (Paused.IsPaused || _dead) return;
@@ -92,9 +111,24 @@ public class AI_Alligator : MonoBehaviour
         if (awakens || _dead) return;
         awakens = true;
         onHunt = true;
+        foreach (var r in GetComponentsInChildren<Renderer>(true))
+            r.enabled = true;
+        EnsureAtAwakePointOnNavMesh();
         if (ascendAudio != null) ascendAudio.Play();
         if (aggroAudio != null) aggroAudio.Play();
-        if (positionAnim != null) positionAnim.Play();
+        if (positionAnim != null)
+        {
+            if (positionAnim.GetClip("startAnim") != null)
+            {
+                positionAnim.Rewind("startAnim");
+                positionAnim.Play("startAnim");
+            }
+            else
+            {
+                positionAnim.Rewind();
+                positionAnim.Play();
+            }
+        }
         StartCoroutine(PrepareToAttack());
     }
 

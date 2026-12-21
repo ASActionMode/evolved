@@ -30,6 +30,7 @@ namespace Granny3OSP.UI
         public Sprite stoneLavaSprite;
         public Sprite stoneIceSprite;
         public Sprite stonePowerSprite;
+        public Sprite lockpickMeterSprite;
 
         private VisualElement _root;
         private VisualElement _mainUI;
@@ -39,7 +40,12 @@ namespace Granny3OSP.UI
 
         private Label _timerLabel, _dropHint, _grannyGoneText, _grandpaGoneText, _itemHighlightText, _needHintText;
         private VisualElement _crosshair, _doorHighlight, _othersHighlight, _climbHighlight;
-        private VisualElement _lockPickPresence, _holdEPickLockHint, _lockPickRelated, _lockpickMeterFill;
+        private VisualElement _lockPickPresence, _holdEPickLockHint, _lockPickRelated, _lockpickWiggleIcon, _lockpickCircularProgress, _lockpickMeterSource;
+        private float _lockpickProgress01;
+        private float _lockpickWigglePhase;
+        private bool _isActivelyLockpicking;
+        private bool _lockpickUIVisible;
+        private bool _reticleDoorReq, _reticleOtherReq, _reticleClimbReq;
         private VisualElement _removeBearTrap, _bearTrapFill;
         private VisualElement _ammoUI, _ammo1, _ammo2;
         private VisualElement _stone1, _stone2, _stone3;
@@ -73,7 +79,6 @@ namespace Granny3OSP.UI
         private Label _touchWeaponLabel;
         private Button _touchDropButton;
         private Label _touchDropLabel;
-        private VisualElement _lockPickHoldEIcon;
         private FontAsset _corsivaFontAsset;
 
         private PlayerCrouch _playerCrouchRef;
@@ -160,7 +165,11 @@ namespace Granny3OSP.UI
             _lockPickPresence = _root.Q<VisualElement>("LockPickPresenceUI");
             _holdEPickLockHint = _root.Q<VisualElement>("HoldEPickLockPickHint");
             _lockPickRelated = _root.Q<VisualElement>("LockPickRelated");
-            _lockpickMeterFill = _root.Q<VisualElement>("LockpickMeterFill");
+            _lockpickWiggleIcon = _root.Q<VisualElement>("LockpickWiggleIcon");
+            _lockpickCircularProgress = _root.Q<VisualElement>("LockpickCircularProgress");
+            _lockpickMeterSource = _root.Q<VisualElement>("LockpickMeterSpriteSource");
+            if (_lockpickCircularProgress != null)
+                _lockpickCircularProgress.generateVisualContent += DrawLockpickCircularProgress;
 
             _removeBearTrap = _root.Q<VisualElement>("RemoveBeartrapAction");
             _bearTrapFill = _root.Q<VisualElement>("BearTrapHealthFill");
@@ -185,7 +194,16 @@ namespace Granny3OSP.UI
 
             _bedActionBtn = _root.Q<Button>("BedActionButton");
             if (_bedActionBtn != null)
+            {
+                _bedActionBtn.focusable = false;
+#if UNITY_ANDROID || UNITY_IOS
+                _bedActionBtn.pickingMode = PickingMode.Position;
                 _bedActionBtn.clicked += () => ActiveBedExitCallback?.Invoke();
+#else
+                // On desktop, bed hiding uses the R key only so UI button focus/clicks never steal or conflict with E/Space/LMB.
+                _bedActionBtn.pickingMode = PickingMode.Ignore;
+#endif
+            }
 
             // Pause menu & modals
             _pauseMenu = _root.Q<VisualElement>("SettingsOpened");
@@ -281,6 +299,150 @@ namespace Granny3OSP.UI
 #endif
         }
 
+        private void Update()
+        {
+            if (!_bound) return;
+            UpdateLockpickWiggleAnimation();
+#if UNITY_ANDROID || UNITY_IOS
+            UpdateTouchControlVisuals();
+#endif
+        }
+
+        private void UpdateLockpickWiggleAnimation()
+        {
+            if (_lockpickWiggleIcon == null) return;
+            if (_isActivelyLockpicking)
+            {
+                _lockpickWigglePhase += Time.deltaTime * 14.0f;
+                float angle = Mathf.Sin(_lockpickWigglePhase) * 8.5f + Mathf.Sin(_lockpickWigglePhase * 1.7f) * 2.5f;
+                _lockpickWiggleIcon.style.rotate = new StyleRotate(new Rotate(Angle.Degrees(angle)));
+            }
+            else
+            {
+                _lockpickWigglePhase = 0f;
+                _lockpickWiggleIcon.style.rotate = new StyleRotate(new Rotate(Angle.Degrees(0f)));
+            }
+        }
+
+        private void DrawLockpickCircularProgress(MeshGenerationContext ctx)
+        {
+            if (_lockpickCircularProgress == null) return;
+            float progress = Mathf.Clamp01(_lockpickProgress01);
+            if (progress <= 0.005f) return;
+
+            Rect rect = _lockpickCircularProgress.contentRect;
+            if (rect.width <= 4f || rect.height <= 4f) return;
+
+            Sprite meter = lockpickMeterSprite != null
+                ? lockpickMeterSprite
+                : _lockpickMeterSource?.resolvedStyle.backgroundImage.sprite;
+
+            if (meter != null && meter.texture != null)
+            {
+                DrawRadialSpriteFill(ctx, rect, meter, progress);
+                return;
+            }
+
+            Vector2 center = new Vector2(rect.x + rect.width * 0.5f, rect.y + rect.height * 0.58f);
+            float radius = Mathf.Min(rect.width, rect.height) * 0.42f;
+            if (radius <= 2f) return;
+
+            Painter2D painter = ctx.painter2D;
+            painter.lineWidth = 11f;
+            painter.lineCap = LineCap.Butt;
+            painter.strokeColor = new Color(0.45f, 0.66f, 0.36f, 0.92f);
+            float startDeg = 135f;
+            float endDeg = startDeg + progress * 250f;
+            painter.BeginPath();
+            painter.Arc(center, radius, startDeg, endDeg);
+            painter.Stroke();
+        }
+
+        private static void DrawRadialSpriteFill(MeshGenerationContext ctx, Rect rect, Sprite sprite, float progress)
+        {
+            Texture2D tex = sprite.texture;
+            Rect tr = sprite.textureRect;
+            float uMin = tr.x / tex.width;
+            float uMax = tr.xMax / tex.width;
+            float vMin = tr.y / tex.height;
+            float vMax = tr.yMax / tex.height;
+
+            // Sweep clockwise starting at bottom (6 o'clock -> 9 -> 12 -> 3 -> 6) to match Unity Radial360 Bottom.
+            const float cx = 0.5f;
+            const float cy = 0.58f;
+            float maxRad = progress * Mathf.PI * 2f;
+            var angles = new System.Collections.Generic.List<float>(76);
+            int steps = Mathf.Max(4, Mathf.CeilToInt(progress * 64f));
+            for (int i = 0; i <= steps; i++)
+                angles.Add((i / (float)steps) * maxRad);
+
+            // Insert exact box-diagonal ray angles so radial fan edges wrap tightly around corners without rounding cutoffs.
+            Vector2[] corners =
+            {
+                new Vector2(0f - cx, 1f - cy),
+                new Vector2(0f - cx, 0f - cy),
+                new Vector2(1f - cx, 0f - cy),
+                new Vector2(1f - cx, 1f - cy),
+            };
+            for (int c = 0; c < corners.Length; c++)
+            {
+                float ca = Mathf.Atan2(-corners[c].x, corners[c].y);
+                if (ca < 0f) ca += Mathf.PI * 2f;
+                if (ca > 0.001f && ca < maxRad - 0.001f)
+                    angles.Add(ca);
+            }
+            angles.Sort();
+
+            int edgeCount = angles.Count;
+            if (edgeCount < 2) return;
+
+            int vertexCount = 1 + edgeCount;
+            int indexCount = (edgeCount - 1) * 3;
+            MeshWriteData mwd = ctx.Allocate(vertexCount, indexCount, tex);
+            if (mwd.vertexCount == 0) return;
+
+            Rect uvRegion = mwd.uvRegion;
+            var verts = new Vertex[vertexCount];
+            var indices = new ushort[indexCount];
+
+            verts[0] = MakeRadialVertex(rect, cx, cy, uMin, uMax, vMin, vMax, uvRegion);
+            for (int i = 0; i < edgeCount; i++)
+            {
+                float a = angles[i];
+                float dx = -Mathf.Sin(a);
+                float dy = Mathf.Cos(a);
+                float tx = Mathf.Abs(dx) > 1e-5f ? (dx > 0f ? (1f - cx) / dx : -cx / dx) : 1e6f;
+                float ty = Mathf.Abs(dy) > 1e-5f ? (dy > 0f ? (1f - cy) / dy : -cy / dy) : 1e6f;
+                float hit = Mathf.Min(tx, ty);
+                float nx = Mathf.Clamp01(cx + dx * hit);
+                float ny = Mathf.Clamp01(cy + dy * hit);
+                verts[i + 1] = MakeRadialVertex(rect, nx, ny, uMin, uMax, vMin, vMax, uvRegion);
+            }
+
+            for (int i = 0; i < edgeCount - 1; i++)
+            {
+                int b = i * 3;
+                indices[b] = 0;
+                indices[b + 1] = (ushort)(i + 1);
+                indices[b + 2] = (ushort)(i + 2);
+            }
+
+            mwd.SetAllVertices(verts);
+            mwd.SetAllIndices(indices);
+        }
+
+        private static Vertex MakeRadialVertex(Rect rect, float nx, float ny, float uMin, float uMax, float vMin, float vMax, Rect uvRegion)
+        {
+            float u = Mathf.Lerp(uMin, uMax, nx);
+            float v = Mathf.Lerp(vMax, vMin, ny);
+            return new Vertex
+            {
+                position = new Vector3(rect.x + nx * rect.width, rect.y + ny * rect.height, Vertex.nearZ),
+                tint = Color.white,
+                uv = new Vector2(uvRegion.x + u * uvRegion.width, uvRegion.y + v * uvRegion.height)
+            };
+        }
+
 #if UNITY_ANDROID || UNITY_IOS
         private void OnDestroy()
         {
@@ -289,12 +451,6 @@ namespace Granny3OSP.UI
                 Destroy(_corsivaFontAsset);
                 _corsivaFontAsset = null;
             }
-        }
-
-        private void Update()
-        {
-            if (!_bound) return;
-            UpdateTouchControlVisuals();
         }
 
         private void BindTouchControls()
@@ -311,14 +467,12 @@ namespace Granny3OSP.UI
             _touchWeaponLabel = _root.Q<Label>("TouchWeaponLabel");
             _touchDropButton = _root.Q<Button>("TouchDropButton");
             _touchDropLabel = _root.Q<Label>("TouchDropLabel");
-            _lockPickHoldEIcon = _root.Q<VisualElement>("LockPickHoldEIcon");
 
             if (_timerLabel != null)
                 _timerLabel.AddToClassList("timer-label--mobile");
 
             SetVisible(_dropHint, false);
             SetVisible(_holdEPickLockHint, false);
-            SetVisible(_lockPickHoldEIcon, false);
             SetVisible(_shootGun, false);
             SetVisible(_shootSling, false);
             SetVisible(_batonUse, false);
@@ -786,9 +940,18 @@ namespace Granny3OSP.UI
 
         public void SetReticleState(bool doorRing, bool otherRing, bool climbRing)
         {
-            SetVisible(_doorHighlight, doorRing);
-            SetVisible(_othersHighlight, otherRing);
-            SetVisible(_climbHighlight, climbRing);
+            _reticleDoorReq = doorRing;
+            _reticleOtherReq = otherRing;
+            _reticleClimbReq = climbRing;
+            ApplyReticleVisibility();
+        }
+
+        private void ApplyReticleVisibility()
+        {
+            bool hideForLockpick = _lockpickUIVisible;
+            SetVisible(_doorHighlight, !hideForLockpick && _reticleDoorReq);
+            SetVisible(_othersHighlight, !hideForLockpick && _reticleOtherReq);
+            SetVisible(_climbHighlight, !hideForLockpick && _reticleClimbReq);
         }
 
         public void SetDropPrompt(bool visible, string keyLabel = null)
@@ -865,17 +1028,28 @@ namespace Granny3OSP.UI
         }
 
         public void SetLockpickPresence(bool visible) => SetVisible(_lockPickPresence, visible);
-        public void SetLockpickActiveUI(bool visible, float progress01)
+        public void SetLockpickActiveUI(bool visible, float progress01, bool isPicking = false)
         {
 #if UNITY_ANDROID || UNITY_IOS
             SetVisible(_holdEPickLockHint, false);
-            SetVisible(_lockPickHoldEIcon, false);
 #else
             SetVisible(_holdEPickLockHint, visible);
 #endif
+            _lockpickUIVisible = visible;
             SetVisible(_lockPickRelated, visible);
-            if (_lockpickMeterFill != null)
-                _lockpickMeterFill.style.width = Length.Percent(Mathf.Clamp01(progress01) * 100f);
+            ApplyReticleVisibility();
+            _isActivelyLockpicking = visible && isPicking;
+            float clamped = visible ? Mathf.Clamp01(progress01) : 0f;
+            if (!Mathf.Approximately(_lockpickProgress01, clamped))
+            {
+                _lockpickProgress01 = clamped;
+                _lockpickCircularProgress?.MarkDirtyRepaint();
+            }
+            if (!visible && _lockpickWiggleIcon != null)
+            {
+                _lockpickWigglePhase = 0f;
+                _lockpickWiggleIcon.style.rotate = new StyleRotate(new Rotate(Angle.Degrees(0f)));
+            }
         }
 
         public void SetBearTrapUI(bool visible, float progress01)

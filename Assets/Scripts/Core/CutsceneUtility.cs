@@ -57,7 +57,9 @@ namespace Granny3OSP.Core
             var anims = root.GetComponentsInChildren<Animation>(false);
             foreach (var anim in anims)
             {
-                if (anim != null && anim.playAutomatically && !anim.isPlaying)
+                if (anim == null) continue;
+                anim.cullingType = AnimationCullingType.AlwaysAnimate;
+                if (anim.playAutomatically)
                     PlayAnimationClip(anim);
             }
         }
@@ -84,22 +86,35 @@ namespace Granny3OSP.Core
             character.transform.position = target.position;
             character.transform.rotation = target.rotation;
 
-            if (!string.IsNullOrEmpty(clipName))
+            foreach (var anim in character.GetComponentsInChildren<Animation>(true))
             {
-                foreach (var anim in character.GetComponentsInChildren<Animation>(true))
+                if (anim == null) continue;
+                anim.cullingType = AnimationCullingType.AlwaysAnimate;
+            }
+
+            if (!string.IsNullOrEmpty(clipName))
+                PlayCharacterClip(character, clipName);
+        }
+
+        public static bool PlayCharacterClip(GameObject character, string clipName)
+        {
+            if (character == null || string.IsNullOrEmpty(clipName)) return false;
+            foreach (var anim in character.GetComponentsInChildren<Animation>(true))
+            {
+                if (anim != null && anim.GetClip(clipName) != null)
                 {
-                    if (anim != null && anim.GetClip(clipName) != null)
-                    {
-                        anim.Play(clipName);
-                        break;
-                    }
+                    anim.cullingType = AnimationCullingType.AlwaysAnimate;
+                    PlayAnimationClip(anim, clipName);
+                    return true;
                 }
             }
+            return false;
         }
 
         public static void PlayAnimationClip(Animation anim, string clipName = null)
         {
             if (anim == null) return;
+            anim.cullingType = AnimationCullingType.AlwaysAnimate;
 
             if (!string.IsNullOrEmpty(clipName) && anim.GetClip(clipName) != null)
             {
