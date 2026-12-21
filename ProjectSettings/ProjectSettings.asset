@@ -18,7 +18,7 @@ PlayerSettings:
   cursorHotspot: {x: 0, y: 0}
   m_SplashScreenBackgroundColor: {r: 0, g: 0, b: 0, a: 1}
   m_ShowUnitySplashScreen: 1
-  m_ShowUnitySplashLogo: 1
+  m_ShowUnitySplashLogo: 0
   m_SplashScreenOverlayOpacity: 1
   m_SplashScreenAnimation: 1
   m_SplashScreenLogoStyle: 1
@@ -43,6 +43,10 @@ PlayerSettings:
   - logo: {fileID: 21300000, guid: df076e5cddcfaf8408704ec1f3a40181, type: 2}
     duration: 2
   - logo: {fileID: 21300000, guid: 43bf88f1c87cade43a27db0d5c9d7fbf, type: 2}
+    duration: 2
+  - logo: {fileID: -4796123258384699749, guid: c785d5a375e7f454aa12198c705ed40b, type: 3}
+    duration: 2
+  - logo: {fileID: 7799518762623338678, guid: c0e59f56fd169d94d82032afd2641b2a, type: 3}
     duration: 2
   m_VirtualRealitySplashScreen: {fileID: 0}
   m_HolographicTrackingLossScreen: {fileID: 0}
