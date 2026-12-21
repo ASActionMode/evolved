@@ -83,13 +83,30 @@ public class LockPickRay : MonoBehaviour
             if (currentDoor.lockPickHighSpedUp) speed *= 1.6f;
 
             lockPickProgress = Mathf.MoveTowards(lockPickProgress, 1f, Time.deltaTime * speed);
-            GameHUDController.Instance?.SetLockpickActiveUI(true, lockPickProgress);
+            if (doorLockPicking != null && !doorLockPicking.isPlaying)
+            {
+                doorLockPicking.wrapMode = WrapMode.Loop;
+                var state = doorLockPicking["PicklockMove"];
+                if (state != null)
+                {
+                    state.speed = 0.65f;
+                    doorLockPicking.Play("PicklockMove");
+                }
+                else if (doorLockPicking.clip != null)
+                {
+                    if (doorLockPicking[doorLockPicking.clip.name] != null)
+                        doorLockPicking[doorLockPicking.clip.name].speed = 0.65f;
+                    doorLockPicking.Play();
+                }
+            }
+            GameHUDController.Instance?.SetLockpickActiveUI(true, lockPickProgress, true);
 
             if (!lockPickActivated)
             {
                 lockPickActivated = true;
 #if !(UNITY_ANDROID || UNITY_IOS)
-                StartCoroutine(HowtoUseLockPick());
+                if (GameHUDController.Instance == null)
+                    StartCoroutine(HowtoUseLockPick());
 #endif
             }
 
@@ -97,10 +114,11 @@ public class LockPickRay : MonoBehaviour
             {
                 lockPickProgress = 0f;
                 lockPicking = false;
+                if (doorLockPicking != null && doorLockPicking.isPlaying) doorLockPicking.Stop();
                 if (lockPickingSound != null) lockPickingSound.SetActive(false);
                 if (lockPickedSound != null) AudioSource.PlayClipAtPoint(lockPickedSound, transform.position);
                 currentDoor.UnlockDoor(true);
-                GameHUDController.Instance?.SetLockpickActiveUI(false, 0f);
+                GameHUDController.Instance?.SetLockpickActiveUI(false, 0f, false);
             }
         }
         else
@@ -108,10 +126,11 @@ public class LockPickRay : MonoBehaviour
             if (lockPicking)
             {
                 lockPicking = false;
+                if (doorLockPicking != null && doorLockPicking.isPlaying) doorLockPicking.Stop();
                 if (lockPickingSound != null) lockPickingSound.SetActive(false);
             }
             lockPickProgress = Mathf.MoveTowards(lockPickProgress, 0f, Time.deltaTime * 0.8f);
-            GameHUDController.Instance?.SetLockpickActiveUI(availableToLockPick && hasLockpick, lockPickProgress);
+            GameHUDController.Instance?.SetLockpickActiveUI(availableToLockPick && hasLockpick, lockPickProgress, false);
         }
     }
 

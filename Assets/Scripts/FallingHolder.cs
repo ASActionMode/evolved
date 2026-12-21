@@ -82,13 +82,13 @@ public class FallingHolder : MonoBehaviour
             fallDuration += Time.deltaTime;
             float currentDrop = _fallPeakY - transform.position.y;
             float checkerThreshold = Mathf.Min(FallChecker > 0f ? FallChecker : 0.2f, 0.14f);
-            if (fallDuration >= checkerThreshold || currentDrop >= 1.0f)
+            if (fallDuration >= checkerThreshold || currentDrop >= 0.75f)
                 isFalling = true;
 
             if (fallDuration >= FallDurationHold && CanFallSound && Falling != null && !Falling.isPlaying && currentDrop >= 2.2f)
                 Falling.Play();
         }
-        else if (!_wasGrounded && isFalling)
+        else if (!_wasGrounded && (isFalling || (_fallPeakY - transform.position.y) >= 0.7f))
         {
             if (Falling != null && Falling.isPlaying) Falling.Stop();
             float dropHeight = _fallPeakY - transform.position.y;
@@ -120,11 +120,17 @@ public class FallingHolder : MonoBehaviour
     private bool IsCloseToGround()
     {
         if (ch == null) return false;
-        float radius = Mathf.Clamp(ch.radius * 0.85f, 0.12f, 0.35f);
-        Vector3 sphereOrigin = transform.position + ch.center - Vector3.up * Mathf.Max(0f, ch.height * 0.5f - radius);
-        float castDist = Mathf.Max(0.45f, groundCheckDis);
-        const int solidGroundMask = ~((1 << 2) | (1 << 7) | (1 << 13));
-        return Physics.SphereCast(sphereOrigin, radius, Vector3.down, out _, castDist, solidGroundMask, QueryTriggerInteraction.Ignore);
+        Vector3 lossy = transform.lossyScale;
+        float scaleXZ = Mathf.Max(0.1f, Mathf.Max(Mathf.Abs(lossy.x), Mathf.Abs(lossy.z)));
+        float scaleY = Mathf.Max(0.1f, Mathf.Abs(lossy.y));
+        float radius = Mathf.Clamp(ch.radius * scaleXZ * 0.85f, 0.1f, 0.38f);
+        float halfHeight = Mathf.Max(radius, ch.height * 0.5f * scaleY);
+        Vector3 worldCenter = transform.TransformPoint(ch.center);
+        Vector3 sphereOrigin = worldCenter - Vector3.up * Mathf.Max(0f, halfHeight - radius);
+        float castDist = Mathf.Clamp(groundCheckDis > 0f ? groundCheckDis : 0.25f, 0.18f, 0.38f);
+        const int solidGroundMask = ~((1 << 2) | (1 << 7) | (1 << 8) | (1 << 13));
+        return Physics.SphereCast(sphereOrigin, radius, Vector3.down, out RaycastHit hit, castDist, solidGroundMask, QueryTriggerInteraction.Ignore)
+               && hit.normal.y > 0.55f;
     }
 
     public void HandleLanding(bool hit)
@@ -138,7 +144,10 @@ public class FallingHolder : MonoBehaviour
                 Instantiate(LandSound, transform.position, Quaternion.identity);
 
             if (playerAnimation != null && LandBad != null)
+            {
+                playerAnimation.Rewind(LandBad.name);
                 playerAnimation.Play(LandBad.name);
+            }
 
             PlayerStatus.NormalDeath(false);
         }
@@ -149,7 +158,10 @@ public class FallingHolder : MonoBehaviour
             {
                 string clipName = Land != null ? Land.name : "playerLand";
                 if (playerAnimation.GetClip(clipName) != null)
+                {
+                    playerAnimation.Rewind(clipName);
                     playerAnimation.Play(clipName);
+                }
             }
         }
     }

@@ -132,6 +132,16 @@ public class BedHide : MonoBehaviour
         GameHUDController.Instance?.SetBedButton(true, IsSofa, ToggleBed);
     }
 
+    private void OnTriggerStay(Collider other)
+    {
+        if (!other.CompareTag("Player")) return;
+        if (!NearBed)
+        {
+            NearBed = true;
+            GameHUDController.Instance?.SetBedButton(true, IsSofa, ToggleBed);
+        }
+    }
+
     private void OnTriggerExit(Collider other)
     {
         if (!other.CompareTag("Player")) return;

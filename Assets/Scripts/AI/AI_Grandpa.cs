@@ -879,12 +879,35 @@ public class AI_Grandpa : MonoBehaviour
         ChooseWaypoint();
     }
 
+    private float GetAimToFireDelay()
+    {
+        return DifficultyLevel.Rules switch
+        {
+            0 => 1.45f,
+            1 => 1.05f,
+            2 => 0.75f,
+            3 => 0.50f,
+            _ => 0.35f
+        };
+    }
+
     private IEnumerator ShotgunFinishShot()
     {
         PlayClip(Shoot, 1f);
-        yield return new WaitForSeconds(0.45f);
-        var sl = GetComponentInChildren<ShootLogic>();
-        if (sl != null) sl.Shoot();
+        float aimDelay = GetAimToFireDelay();
+        float elapsed = 0f;
+        while (elapsed < aimDelay && !IsDying && !dizzy && !CaughtPlayer)
+        {
+            if (Player != null) LookAtThings(Player.gameObject, 12f);
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        if (!IsDying && !dizzy && !CaughtPlayer)
+        {
+            var sl = GetComponentInChildren<ShootLogic>();
+            if (sl != null) sl.Shoot();
+        }
         yield return new WaitForSeconds(0.65f);
         IsShooting = false;
     }

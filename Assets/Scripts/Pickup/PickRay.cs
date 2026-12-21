@@ -303,6 +303,16 @@ public class PickRay : MonoBehaviour
                     AmmoAmount = 2f;
                     _currentHit.collider.gameObject.SetActive(false);
                     if (_audio != null && PickUp != null) _audio.PlayOneShot(PickUp);
+                    if (ShotgunPickHand != null && ShotgunPickHand.activeInHierarchy &&
+                        ShotgunPickHand.TryGetComponent<Animation>(out var sgAnim))
+                    {
+                        string loadClip = sgAnim.GetClip("Load_0") != null ? "Load_0" : (sgAnim.GetClip("Reload") != null ? "Reload" : null);
+                        if (!string.IsNullOrEmpty(loadClip))
+                        {
+                            sgAnim.Rewind(loadClip);
+                            sgAnim.Play(loadClip);
+                        }
+                    }
                 }
             }
             else if (goName.Equals("LockpickOnTheGround", System.StringComparison.OrdinalIgnoreCase))
@@ -362,6 +372,16 @@ public class PickRay : MonoBehaviour
         bool doorHover = PlayerInteraction.Instance != null && PlayerInteraction.Instance.IsHoveringDoorOrInteractable;
         bool climbHover = PlayerInteraction.Instance != null && PlayerInteraction.Instance.IsHoveringClimb;
         GameHUDController.Instance?.SetReticleState(doorHover, canPick, climbHover);
+    }
+
+    public bool IsWorldPickableItem(GameObject go)
+    {
+        if (go == null) return false;
+        if (Inventory == null) Inventory = Object.FindFirstObjectByType<Inventory>();
+        if (go.CompareTag("shotgun") || go.CompareTag("ammo")) return true;
+        if (go.name.Equals("LockpickOnTheGround", System.StringComparison.OrdinalIgnoreCase)) return true;
+        if (IsStonePickable(go)) return true;
+        return MatchItemDef(go) != null;
     }
 
     private static bool IsStonePickable(GameObject go)
@@ -624,7 +644,19 @@ public class PickRay : MonoBehaviour
         if (name == "PlaceBasketCollision" && BL != null)
         {
             prompt = "Place part";
-            if (execute) BL.TryPlaceFromInventory(Inventory, this);
+            if (execute)
+            {
+                if (Inventory != null && Inventory.IsHolding("BalloonPack1") &&
+                    go.TryGetComponent<RegPuzzle>(out var basketPuzzle) && basketPuzzle.enabled)
+                {
+                    basketPuzzle.Interacted();
+                    BL.TryPlaceFromInventory(Inventory, this);
+                }
+                else
+                {
+                    BL.TryPlaceFromInventory(Inventory, this);
+                }
+            }
             return true;
         }
 
@@ -648,8 +680,26 @@ public class PickRay : MonoBehaviour
     {
         Inventory?.DropLogic();
         if (worldShotgun != null) worldShotgun.SetActive(false);
-        if (ShotgunPickHand != null) ShotgunPickHand.SetActive(true);
         if (AmmoAmount <= 0f) AmmoAmount = 2f;
+        if (ShotgunPickHand != null)
+        {
+            ShotgunPickHand.SetActive(true);
+            if (ShotgunHandMain != null)
+            {
+                ShotgunHandMain.localPosition = ShotgunHandMain_ZeroPos;
+                ShotgunHandMain.localRotation = Quaternion.Euler(ShotgunHandMain_ZeroRot);
+            }
+            if (ShotgunPickHand.TryGetComponent<Animation>(out var anim))
+            {
+                string clip = AmmoAmount > 0f ? "PickUpShooty" : "PickUpShootyEmpty";
+                if (anim.GetClip(clip) == null) clip = anim.GetClip("PickUpShooty") != null ? "PickUpShooty" : null;
+                if (!string.IsNullOrEmpty(clip))
+                {
+                    anim.Rewind(clip);
+                    anim.Play(clip);
+                }
+            }
+        }
         if (_audio != null && PickUp != null) _audio.PlayOneShot(PickUp);
     }
 
@@ -658,12 +708,55 @@ public class PickRay : MonoBehaviour
         if (AmmoAmount <= 0f)
         {
             if (_audio != null && EmptyGun != null) _audio.PlayOneShot(EmptyGun);
+            if (ShotgunPickHand != null && ShotgunPickHand.TryGetComponent<Animation>(out var emptyAnim) && emptyAnim.GetClip("ShootShootyEmpty") != null)
+            {
+                emptyAnim.Rewind("ShootShootyEmpty");
+                emptyAnim.Play("ShootShootyEmpty");
+            }
             return;
         }
 
         AmmoAmount -= 1f;
-        if (MuzzleFront != null) MuzzleFront.SetActive(true);
-        if (ShootHead != null) ShootHead.Play();
+        if (ShotgunPickHand != null && ShotgunPickHand.TryGetComponent<Animation>(out var sgAnim))
+        {
+            string shootClip = sgAnim.GetClip("ShootShooty") != null ? "ShootShooty" : (AmmoAmount <= 0f && sgAnim.GetClip("ShootShootyEmpty") != null ? "ShootShootyEmpty" : null);
+            if (!string.IsNullOrEmpty(shootClip))
+            {
+                sgAnim.Rewind(shootClip);
+                sgAnim.Play(shootClip);
+            }
+        }
+        if (MuzzleFront != null)
+        {
+            if (MuzzleFront.scene.IsValid())
+            {
+                MuzzleFront.SetActive(false);
+                MuzzleFront.SetActive(true);
+            }
+            else
+            {
+                Transform barrel = ShotgunHandMain != null ? ShotgunHandMain : transform;
+                Vector3 fwd = RayShoot2 != null ? RayShoot2.forward : transform.forward;
+                Vector3 muzzlePos = (RayShoot2 != null ? RayShoot2.position : barrel.position) + fwd * 0.75f - transform.up * 0.08f + transform.right * 0.08f;
+                var fx = Instantiate(MuzzleFront, muzzlePos, Quaternion.LookRotation(fwd));
+                Destroy(fx, 1.5f);
+            }
+        }
+        if (ShootHead != null)
+        {
+            string headClip = ShootHead.GetClip("playerShootNew") != null ? "playerShootNew"
+                : (ShootHead.GetClip("playerShoot") != null ? "playerShoot" : null);
+            if (!string.IsNullOrEmpty(headClip))
+            {
+                ShootHead.Rewind(headClip);
+                ShootHead.Play(headClip);
+            }
+            else
+            {
+                ShootHead.Rewind();
+                ShootHead.Play();
+            }
+        }
         SoundTrigger.SpawnNoise(Noisy1, transform.position, Quaternion.identity);
 
         Vector3 origin = RayShoot2 != null ? RayShoot2.position : transform.position;

@@ -18,6 +18,8 @@ public class EndCam1 : MonoBehaviour
     public void DynamiteAppear()
     {
         if (dynamiteGranny != null) dynamiteGranny.SetActive(true);
+        if (GO != null && GO.GrannyThere != null)
+            CutsceneUtility.PlayCharacterClip(GO.GrannyThere, "dropDynamite");
     }
 
     public void DynamiteFused() { }
@@ -27,9 +29,8 @@ public class EndCam1 : MonoBehaviour
         if (grandpa != null)
         {
             grandpa.SetActive(true);
-            var anim = grandpa.GetComponentInChildren<Animation>();
-            if (anim != null && anim.GetClip("LookInCar") != null)
-                anim.Play("LookInCar");
+            if (!CutsceneUtility.PlayCharacterClip(grandpa, "LookInCar"))
+                CutsceneUtility.PlayCharacterClip(grandpa, "Grandpa_Idle");
         }
     }
 

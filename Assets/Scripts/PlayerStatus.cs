@@ -21,7 +21,7 @@ public class PlayerStatus : MonoBehaviour
     public ScreenEffects ScreenEffects;
 
     [Header("Death Sequence")]
-    public float DeathHoldDuration = 2.5f;
+    public float DeathHoldDuration = 4.5f;
     public float DeathFadeDuration = 1.6f;
     public bool IsJumpscared;
     public bool Killed;
@@ -317,7 +317,8 @@ public class PlayerStatus : MonoBehaviour
 
     private IEnumerator DeathSequence(bool inBed)
     {
-        yield return new WaitForSeconds(Mathf.Max(0f, DeathHoldDuration));
+        // Enforce at least +2s longer hold than the legacy 2.5s default before fading in.
+        yield return new WaitForSeconds(Mathf.Max(4.5f, DeathHoldDuration));
 
         float elapsed = 0f;
         float duration = Mathf.Max(0.05f, DeathFadeDuration);

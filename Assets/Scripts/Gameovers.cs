@@ -72,11 +72,14 @@ public class Gameovers : MonoBehaviour
 
         Transform gt = pick == 0 ? PosGrannyEnd_Car : (pick == 1 ? PosGrannyEnd_Roof : PosGrannyEnd_Train);
         Transform gpt = pick == 0 ? PosGrandpaEnd_Car : (pick == 1 ? PosGrandpaEnd_Roof : PosGrandpaEnd_Train);
-        CutsceneUtility.PlaceCutsceneCharacter(GrannyThere, gt, "Granny_Idle");
-        CutsceneUtility.PlaceCutsceneCharacter(Granpa, gpt, "Grandpa_Idle");
+        string grannyClip = pick == 0 ? "Granny_Idle" : (pick == 1 ? "Granny_Suspicious" : "Granny_Attack");
+        string grandpaClip = pick == 0 ? "Grandpa_Idle" : "Grandpa_Idle";
+        CutsceneUtility.PlaceCutsceneCharacter(GrannyThere, gt, grannyClip);
+        CutsceneUtility.PlaceCutsceneCharacter(Granpa, gpt, grandpaClip);
 
         if (pick == 0)
         {
+            if (Granpa != null) Granpa.SetActive(false);
             if (carGameOverMusic != null) carGameOverMusic.SetActive(true);
             var cam1 = Scene1 != null ? Scene1.GetComponentInChildren<EndCam1>(true) : null;
             if (cam1 != null)
@@ -93,6 +96,12 @@ public class Gameovers : MonoBehaviour
         }
         else
         {
+            if (Scene3 != null)
+            {
+                var end3 = Scene3.GetComponentInChildren<EndCam3>(true);
+                if (end3 != null && end3.trainAnim != null)
+                    end3.trainAnim.Stop();
+            }
             if (trainGameOverMusic != null) trainGameOverMusic.SetActive(true);
             CutsceneUtility.ActivateCutsceneRoot(Scene3);
         }

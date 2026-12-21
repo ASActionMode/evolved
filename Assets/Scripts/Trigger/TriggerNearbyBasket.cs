@@ -29,12 +29,34 @@ public class TriggerNearbyBasket : MonoBehaviour
                 if (rp.name == "PlaceBasketCollision") { placeBasketCollision = rp.gameObject; break; }
             }
         }
+        if (collisionBasketCollider != null && collisionBasketCollider.size.y < 1f)
+            collisionBasketCollider.size = new Vector3(collisionBasketCollider.size.x, 6f, collisionBasketCollider.size.z);
+    }
+
+    private void Update()
+    {
+        if (player == null)
+            player = GameObject.FindGameObjectWithTag("Player");
+        if (player == null || placeBasketCollision == null) return;
+
+        // If already placed/completed via RegPuzzle, keep inactive.
+        if (placeBasketCollision.TryGetComponent<RegPuzzle>(out var rp) && rp.performedAction)
+            return;
+
+        float dist = Vector3.Distance(player.transform.position, transform.position);
+        if (dist <= 6.0f)
+        {
+            if (!placeBasketCollision.activeSelf) placeBasketCollision.SetActive(true);
+            if (rendererBasketCollider != null && !rendererBasketCollider.enabled)
+                rendererBasketCollider.enabled = true;
+        }
     }
 
     private void OnTriggerEnter(Collider other)
     {
         if (!other.CompareTag("Player")) return;
-        if (placeBasketCollision != null) placeBasketCollision.SetActive(true);
+        if (placeBasketCollision != null && (!placeBasketCollision.TryGetComponent<RegPuzzle>(out var rp) || !rp.performedAction))
+            placeBasketCollision.SetActive(true);
         if (rendererBasketCollider != null) rendererBasketCollider.enabled = true;
     }
 

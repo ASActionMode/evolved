@@ -61,9 +61,34 @@ public class TicketControlBot : MonoBehaviour
     private void Start()
     {
         if (agent == null) agent = GetComponent<NavMeshAgent>();
+        EnsureOnNavMesh();
         if (headUnitAnim != null && headUnitAnim.GetClip("RobotHeadSpin") != null)
             headUnitAnim.Play("RobotHeadSpin");
         SetDoorActivatorPickable(false);
+    }
+
+    private bool EnsureOnNavMesh()
+    {
+        if (agent == null || dead) return false;
+        if (agent.enabled && agent.isOnNavMesh) return true;
+
+        int areaMask = agent.areaMask != 0 ? agent.areaMask : NavMesh.AllAreas;
+        if ((idlePoint != null && NavMesh.SamplePosition(idlePoint.position, out NavMeshHit hit, 16f, areaMask)) ||
+            (idlePoint != null && NavMesh.SamplePosition(idlePoint.position, out hit, 16f, NavMesh.AllAreas)) ||
+            NavMesh.SamplePosition(transform.position, out hit, 6f, areaMask) ||
+            NavMesh.SamplePosition(transform.position, out hit, 12f, NavMesh.AllAreas))
+        {
+            transform.position = hit.position;
+            if (idlePoint != null) transform.rotation = idlePoint.rotation;
+            if (!agent.enabled) agent.enabled = true;
+            if (agent.isOnNavMesh)
+            {
+                agent.Warp(hit.position);
+                agent.isStopped = false;
+            }
+            return agent.isOnNavMesh;
+        }
+        return false;
     }
 
     private void SetDoorActivatorPickable(bool pickable)
@@ -84,6 +109,7 @@ public class TicketControlBot : MonoBehaviour
     private void Update()
     {
         if (Paused.IsPaused || dead) return;
+        EnsureOnNavMesh();
 
         if (PS != null && PS.HasTrainTicket && !gaveTicket && !ticketStartedAction && player != null &&
             Vector3.Distance(transform.position, player.position) <= 2.4f)

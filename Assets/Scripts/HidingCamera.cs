@@ -12,9 +12,25 @@ public class HidingCamera : MonoBehaviour
     public PlayerStatus Status;
     public GameObject Granny;
     public GameObject Grandpa;
+    private Quaternion _baseLocalRotation = Quaternion.identity;
+    private bool _capturedBaseRotation;
+
+    private void Awake()
+    {
+        if (playerCamera != null)
+        {
+            _baseLocalRotation = playerCamera.localRotation;
+            _capturedBaseRotation = true;
+        }
+    }
 
     private void OnEnable()
     {
+        if (!_capturedBaseRotation && playerCamera != null)
+        {
+            _baseLocalRotation = playerCamera.localRotation;
+            _capturedBaseRotation = true;
+        }
         ResetRotation();
     }
 
@@ -24,13 +40,13 @@ public class HidingCamera : MonoBehaviour
         float sens = PlayerPrefs.GetFloat(GameSettingsKeys.Sensitivity, cameraRotationSpeed);
         rotationY = Mathf.Clamp(rotationY + InputAssetManager.Instance.LookInput.x * sens, -35f, 35f);
         if (playerCamera != null)
-            playerCamera.localRotation = Quaternion.Euler(XReser, YReser + rotationY, ZReser);
+            playerCamera.localRotation = _baseLocalRotation * Quaternion.Euler(0f, rotationY, 0f);
     }
 
     private void ResetRotation()
     {
         rotationY = 0f;
         if (playerCamera != null)
-            playerCamera.localRotation = Quaternion.Euler(XReser, YReser, ZReser);
+            playerCamera.localRotation = _baseLocalRotation;
     }
 }

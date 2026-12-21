@@ -73389,7 +73389,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.70689064, z: -0, w: 0.70732284}
   m_LocalPosition: {x: 10.490999, y: -5.530239, z: 17.631002}
-  m_LocalScale: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5894}
@@ -73695,7 +73695,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.7205915, z: -0, w: -0.6933599}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4304}
@@ -73725,7 +73725,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 1.235, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4255}
@@ -76139,7 +76139,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1.0000023, y: 1.0000025, z: 0}
+  m_LocalScale: {x: 1.0000023, y: 1.0000025, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7075}
@@ -76312,7 +76312,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.699601, z: -0, w: 0.71453375}
   m_LocalPosition: {x: 10.491, y: -5.520238, z: 17.631}
-  m_LocalScale: {x: 1.5478473, y: 1.5478462, z: 0}
+  m_LocalScale: {x: 1.5478473, y: 1.5478462, z: 1.5478473}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4307}
@@ -85147,7 +85147,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.7071078, z: -0, w: 0.7071058}
   m_LocalPosition: {x: 0.07441439, y: 1.146554, z: 0.19814989}
-  m_LocalScale: {x: 0, y: 1, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5021}
@@ -87886,7 +87886,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -0.065844536, y: 1.2691841, z: 1.9269772}
-  m_LocalScale: {x: 1, y: 1, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5193}
@@ -87901,7 +87901,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.000000014901161, z: -0, w: 1}
   m_LocalPosition: {x: -0.007844925, y: 3.4995708, z: 0.1409068}
-  m_LocalScale: {x: 1.0002643, y: 1, z: 0}
+  m_LocalScale: {x: 1.0002643, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5195}
@@ -89362,7 +89362,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.7071078, z: -0, w: 0.7071058}
   m_LocalPosition: {x: 0.5267996, y: 1.1906211, z: 0.61251295}
-  m_LocalScale: {x: 0, y: 1, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5288}
@@ -89426,7 +89426,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.7071078, z: -0, w: 0.7071058}
   m_LocalPosition: {x: 0.5987141, y: 1.0844737, z: 0.56994104}
-  m_LocalScale: {x: 0, y: 1, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5292}
@@ -94987,7 +94987,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.699601, z: -0, w: 0.71453375}
   m_LocalPosition: {x: 8.331, y: -5.853, z: 17.585}
-  m_LocalScale: {x: 1.5478473, y: 1.5478462, z: 0}
+  m_LocalScale: {x: 1.5478473, y: 1.5478462, z: 1.5478473}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5894}
@@ -209936,7 +209936,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 9.999999, y: 2.2204459e-16, z: 9.999999}
+  m_Size: {x: 9.999999, y: 6, z: 9.999999}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!65 &11056
 BoxCollider:
@@ -582289,7 +582289,7 @@ MonoBehaviour:
   player: {fileID: 265}
   collisionBasketCollider: {fileID: 11055}
   rendererBasketCollider: {fileID: 8961}
-  placeBasketCollision: {fileID: 0}
+  placeBasketCollision: {fileID: 3259}
 --- !u!114 &12727
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -613849,7 +613849,7 @@ MonoBehaviour:
   BloodSpatterHit: {fileID: 1709254077376921, guid: 7e06ba1273abe324cb847ae3f0a7ce7b, type: 3}
   CanBloodSpatter: 1
   ScreenEffects: {fileID: 13606}
-  DeathHoldDuration: 2.5
+  DeathHoldDuration: 4.5
   DeathFadeDuration: 1.6
   IsJumpscared: 0
   Killed: 0
