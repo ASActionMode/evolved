@@ -305,7 +305,8 @@ public class AI_Granny : MonoBehaviour
             if (!IsChasing && !CaughtPlayer && !dizzy && !IsOpeningDoor && Agent.enabled && Agent.isOnNavMesh)
             {
                 TimerAfterSearchTrap += Time.deltaTime;
-                if (TimerAfterSearchTrap >= TimerAfterSearchTrapMax)
+                float waitDelay = Mathf.Min(TimerAfterSearchTrapMax > 0f ? TimerAfterSearchTrapMax : 0.5f, 1.0f);
+                if (TimerAfterSearchTrap >= waitDelay)
                 {
                     PlacingTrap = true;
                     NeedsToBirthTrap = false;
@@ -322,16 +323,21 @@ public class AI_Granny : MonoBehaviour
             {
                 PlacingTrap = false;
                 TimerDropTrap = 0f;
+                SetAgentStopped(false);
             }
             else
             {
                 SetAgentStopped(true);
                 TimerDropTrap += Time.deltaTime;
-                if (TimerDropTrap >= TimerMaxTrap)
+                float dropDelay = Mathf.Min(TimerMaxTrap > 0f ? TimerMaxTrap : 1.8f, 2.0f);
+                if (TimerDropTrap >= dropDelay)
                 {
                     SpawnBearTrap();
                     PlacingTrap = false;
                     TimerDropTrap = 0f;
+                    SetAgentStopped(false);
+                    if (!IsChasing && !IsFollowingSound && !IsSearching && !IsIdle && !IsWalking)
+                        ChooseWaypoint();
                 }
             }
         }
@@ -607,8 +613,6 @@ public class AI_Granny : MonoBehaviour
             PlayClip(Idle, 1f);
             if (TimerChoosing < TimerMaxNewNav) return;
             TimerChoosing = 0f;
-            if (TrapPregnant && !NeedsToBirthTrap && !PlacingTrap && CountTraps() < Mathf.RoundToInt(MaxTraps))
-                NeedsToBirthTrap = true;
             ChooseWaypoint();
             AtDishes = false;
             AtPiano = false;
@@ -730,7 +734,7 @@ public class AI_Granny : MonoBehaviour
     {
         if (PlacingTrap && !IsChasing && !CaughtPlayer)
         {
-            PlayClip(Search != null ? Search : Idle, 1f);
+            PlayClip(Idle, 1f);
             return;
         }
 
@@ -1017,6 +1021,7 @@ public class AI_Granny : MonoBehaviour
 
     public void StopChase()
     {
+        bool wasChasing = IsChasing;
         MurderNoiseObjs();
         if (EnemyVision != null) EnemyVision.IsChasing = false;
         TimerNearNoise = 0f;
@@ -1029,6 +1034,8 @@ public class AI_Granny : MonoBehaviour
         IsWalking = false;
         if (ScreenEffects != null) ScreenEffects.NormalSee = false;
         CurrentTarget = transform.position;
+        if (wasChasing && TrapPregnant && !PlacingTrap && CountTraps() < Mathf.RoundToInt(MaxTraps))
+            NeedsToBirthTrap = true;
     }
 
     public void LookAtThings(GameObject ThatThing, float RotateSpeed)

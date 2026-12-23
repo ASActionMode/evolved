@@ -909,11 +909,26 @@ public class PickRay : MonoBehaviour
     private IEnumerator TimerResetSling()
     {
         yield return new WaitForSeconds(0.55f);
-        if (slingShotAnim != null && slingShotAnim.GetClip("slingshotReload") != null)
-            slingShotAnim.Play("slingshotReload");
-        if (_audio != null && reloadSlingSFX != null)
-            _audio.PlayOneShot(reloadSlingSFX);
-        yield return new WaitForSeconds(0.45f);
+        if (StoneAmount > 0f)
+        {
+            if (slingShotAnim != null && slingShotAnim.GetClip("slingshotReload") != null)
+            {
+                slingShotAnim.Rewind("slingshotReload");
+                slingShotAnim.Play("slingshotReload");
+            }
+            if (_audio != null && reloadSlingSFX != null)
+                _audio.PlayOneShot(reloadSlingSFX);
+        }
+        else if (slingShotAnim != null)
+        {
+            string normalClip = slingShotAnim.GetClip("slingshotNormal") != null ? "slingshotNormal"
+                : (slingShotAnim.GetClip("slingshotIdle") != null ? "slingshotIdle" : null);
+            if (!string.IsNullOrEmpty(normalClip))
+            {
+                slingShotAnim.Rewind(normalClip);
+                slingShotAnim.Play(normalClip);
+            }
+        }
         _slingCooldown = false;
     }
 

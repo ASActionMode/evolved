@@ -50,6 +50,7 @@ public class FallingHolder : MonoBehaviour
 
     private bool _wasGrounded = true;
     private float _fallPeakY;
+    private float _peakFallSpeed;
 
     private void Start()
     {
@@ -75,20 +76,26 @@ public class FallingHolder : MonoBehaviour
         if (!grounded)
         {
             if (_wasGrounded)
+            {
                 _fallPeakY = transform.position.y;
+                _peakFallSpeed = 0f;
+            }
             else if (transform.position.y > _fallPeakY)
+            {
                 _fallPeakY = transform.position.y;
+            }
 
+            _peakFallSpeed = Mathf.Min(_peakFallSpeed, ch.velocity.y);
             fallDuration += Time.deltaTime;
             float currentDrop = _fallPeakY - transform.position.y;
-            float checkerThreshold = Mathf.Max(FallChecker > 0f ? FallChecker : 0.25f, 0.25f);
-            if (fallDuration >= checkerThreshold && currentDrop >= 1.1f)
+            float checkerThreshold = Mathf.Max(FallChecker > 0f ? FallChecker : 0.3f, 0.3f);
+            if (fallDuration >= checkerThreshold && currentDrop >= 1.35f && _peakFallSpeed <= -4.5f)
                 isFalling = true;
 
-            if (fallDuration >= FallDurationHold && CanFallSound && Falling != null && !Falling.isPlaying && currentDrop >= 2.2f)
+            if (fallDuration >= FallDurationHold && CanFallSound && Falling != null && !Falling.isPlaying && currentDrop >= 2.2f && _peakFallSpeed <= -4.5f)
                 Falling.Play();
         }
-        else if (!_wasGrounded && (_fallPeakY - transform.position.y) >= 1.1f)
+        else if (!_wasGrounded && isFalling && (_fallPeakY - transform.position.y) >= 1.35f && _peakFallSpeed <= -4.5f)
         {
             if (Falling != null && Falling.isPlaying) Falling.Stop();
             float dropHeight = _fallPeakY - transform.position.y;
@@ -96,12 +103,14 @@ public class FallingHolder : MonoBehaviour
             HandleLanding(lethal, dropHeight);
             fallDuration = 0f;
             isFalling = false;
+            _peakFallSpeed = 0f;
             _fallPeakY = transform.position.y;
         }
         else if (grounded)
         {
             fallDuration = 0f;
             isFalling = false;
+            _peakFallSpeed = 0f;
             _fallPeakY = transform.position.y;
         }
 
@@ -127,10 +136,10 @@ public class FallingHolder : MonoBehaviour
         float halfHeight = Mathf.Max(radius, ch.height * 0.5f * scaleY);
         Vector3 worldCenter = transform.TransformPoint(ch.center);
         Vector3 sphereOrigin = worldCenter - Vector3.up * Mathf.Max(0f, halfHeight - radius);
-        float castDist = Mathf.Clamp(groundCheckDis > 0f ? groundCheckDis : 0.25f, 0.18f, 0.38f);
+        float castDist = Mathf.Max(groundCheckDis > 0f ? groundCheckDis : 0.45f, 0.55f);
         const int solidGroundMask = ~((1 << 2) | (1 << 7) | (1 << 8) | (1 << 13));
         return Physics.SphereCast(sphereOrigin, radius, Vector3.down, out RaycastHit hit, castDist, solidGroundMask, QueryTriggerInteraction.Ignore)
-               && hit.normal.y > 0.55f;
+               && hit.normal.y > 0.3f;
     }
 
     public void HandleLanding(bool hit, float dropHeight = 0f)

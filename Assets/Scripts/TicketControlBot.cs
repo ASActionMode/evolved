@@ -56,15 +56,21 @@ public class TicketControlBot : MonoBehaviour
     public GameObject noisyGrandpa;
     public GameObject noisyGranny;
 
+    private const int RobotNavMeshAreaMask = 1 << 3;
+
     private float _alarmTimer;
     private AudioSource _patrolAudio;
     private AudioSource _alarmAudio;
     private NavMeshPath _chasePath;
     private bool _verifiedAreaMask;
+    private Transform _robotAreaTransform;
 
     private void Start()
     {
         if (agent == null) agent = GetComponent<NavMeshAgent>();
+        if (agent != null) agent.areaMask = RobotNavMeshAreaMask;
+        var areaObj = GameObject.Find("NavMeshAreaRobot");
+        if (areaObj != null) _robotAreaTransform = areaObj.transform;
         if (huntTimerMax < 4f) huntTimerMax = 8f;
         EnsureOnNavMesh();
         if (headUnitAnim != null && headUnitAnim.GetClip("RobotHeadSpin") != null)
@@ -89,30 +95,18 @@ public class TicketControlBot : MonoBehaviour
         if (_chasePath == null) _chasePath = new NavMeshPath();
 
         if (agent.enabled && agent.isOnNavMesh)
-        {
-            if (!_verifiedAreaMask)
-            {
-                _verifiedAreaMask = true;
-                if (NavMesh.SamplePosition(transform.position, out NavMeshHit curHit, 2f, NavMesh.AllAreas) &&
-                    curHit.mask != 0 && (agent.areaMask & curHit.mask) == 0)
-                {
-                    agent.areaMask |= curHit.mask;
-                }
-            }
             return true;
-        }
 
-        int preferredMask = agent.areaMask != 0 ? agent.areaMask : NavMesh.AllAreas;
         bool found =
-            (idlePoint != null && NavMesh.SamplePosition(idlePoint.position, out NavMeshHit hit, 20f, preferredMask)) ||
+            (idlePoint != null && NavMesh.SamplePosition(idlePoint.position, out NavMeshHit hit, 20f, RobotNavMeshAreaMask)) ||
             (idlePoint != null && NavMesh.SamplePosition(idlePoint.position, out hit, 20f, NavMesh.AllAreas)) ||
-            NavMesh.SamplePosition(transform.position, out hit, 8f, preferredMask) ||
+            NavMesh.SamplePosition(transform.position, out hit, 16f, RobotNavMeshAreaMask) ||
             NavMesh.SamplePosition(transform.position, out hit, 16f, NavMesh.AllAreas);
 
         if (!found) return false;
 
-        if (hit.mask != 0 && (agent.areaMask & hit.mask) == 0)
-            agent.areaMask |= hit.mask;
+        if (hit.mask != 0)
+            agent.areaMask = hit.mask;
 
         transform.position = hit.position;
         if (idlePoint != null) transform.rotation = idlePoint.rotation;
@@ -185,7 +179,16 @@ public class TicketControlBot : MonoBehaviour
             alert = false;
         }
 
-        bool inTrainArea = idlePoint == null || (Mathf.Abs(player.position.y - idlePoint.position.y) <= 1.8f && Vector3.Distance(idlePoint.position, player.position) <= 16f);
+        bool insideRobotBounds = true;
+        if (_robotAreaTransform != null && player != null)
+        {
+            Vector3 localPlayer = _robotAreaTransform.InverseTransformPoint(player.position);
+            insideRobotBounds = Mathf.Abs(localPlayer.x) <= 4.7f &&
+                                Mathf.Abs(localPlayer.z) <= 22.5f &&
+                                Mathf.Abs(localPlayer.y) <= 2.5f;
+        }
+        bool playerOnSubwayNavMesh = player != null && agent != null && NavMesh.SamplePosition(player.position, out _, 1.5f, agent.areaMask);
+        bool inTrainArea = insideRobotBounds && playerOnSubwayNavMesh && (idlePoint == null || (Mathf.Abs(player.position.y - idlePoint.position.y) <= 1.8f && Vector3.Distance(idlePoint.position, player.position) <= 16f));
         bool seesPlayer = CheckVision();
         bool nearPlayer = player != null && Vector3.Distance(transform.position, player.position) <= 7f;
         if (inTrainArea && (seesPlayer || nearPlayer) && PS != null && !PS.HidingFromHouseEnemy && !PS.Killed && !PS.IsJumpscared)
@@ -193,12 +196,6 @@ public class TicketControlBot : MonoBehaviour
             hunting = true;
             travelBack = false;
             huntingTimer = huntTimerMax;
-            if (!alarmSoundedOnce)
-            {
-                alarmSoundedOnce = true;
-                StartCoroutine(AlertActivate());
-                StartCoroutine(AlarmSound());
-            }
         }
 
         if (hunting && player != null && agent != null && agent.isOnNavMesh)
@@ -214,6 +211,12 @@ public class TicketControlBot : MonoBehaviour
                 if (distToPlayer <= 2.4f)
                 {
                     agent.isStopped = true;
+                    if (!alarmSoundedOnce)
+                    {
+                        alarmSoundedOnce = true;
+                        StartCoroutine(AlertActivate());
+                        StartCoroutine(AlarmSound());
+                    }
                 }
                 else
                 {

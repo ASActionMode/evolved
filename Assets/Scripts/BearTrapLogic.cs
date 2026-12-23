@@ -24,13 +24,20 @@ public class BearTrapLogic : MonoBehaviour
 
     private GameObject _spawnedNoise;
     private PlayerStatus _trappedStatus;
+    private float _spawnTime;
 
     private void Start()
     {
+        _spawnTime = Time.time;
         _audio = GetComponent<AudioSource>();
         if (_audio != null && PlacedTrap != null)
             _audio.PlayOneShot(PlacedTrap);
         if (RayB != null) RayB.SetActive(false);
+        if (Anim != null)
+        {
+            Anim.playAutomatically = false;
+            Anim.Stop();
+        }
     }
 
     private void Update()
@@ -100,7 +107,14 @@ public class BearTrapLogic : MonoBehaviour
             GameHUDController.Instance?.SetBearTrapUI(true, 0f);
             StartCoroutine(TimerDes());
         }
-        else if (other.attachedRigidbody != null && !other.CompareTag("Enemy"))
+        else if (!other.isTrigger &&
+                 Time.time - _spawnTime > 0.5f &&
+                 other.attachedRigidbody != null &&
+                 !other.attachedRigidbody.isKinematic &&
+                 !other.CompareTag("Enemy") &&
+                 !other.CompareTag("Player") &&
+                 other.GetComponentInParent<AI_Granny>() == null &&
+                 other.GetComponentInParent<AI_Grandpa>() == null)
         {
             ItemCaughtIt = true;
             if (Anim != null && Clip != null) Anim.Play(Clip.name);
