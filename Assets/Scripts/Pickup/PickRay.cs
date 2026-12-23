@@ -333,9 +333,12 @@ public class PickRay : MonoBehaviour
                 highlight = string.IsNullOrEmpty(stoneTextHighlight) ? "Stone" : stoneTextHighlight;
                 if (interactPressed && StoneAmount < 3f)
                 {
+                    bool wasEmpty = StoneAmount <= 0f;
                     StoneAmount += 1f;
                     go.SetActive(false);
                     if (_audio != null && PickUp != null) _audio.PlayOneShot(PickUp);
+                    if (wasEmpty && slingShotHand != null && slingShotHand.activeInHierarchy && !_slingCooldown)
+                        PlaySlingshotReloadVisual();
                 }
             }
             else
@@ -469,7 +472,12 @@ public class PickRay : MonoBehaviour
         if (itemName.Equals("Coconut", System.StringComparison.OrdinalIgnoreCase)) pickedCoco = true;
         if (itemName.Equals("SlendrinasMother", System.StringComparison.OrdinalIgnoreCase)) pickedMom = true;
         if (itemName.Equals("Book", System.StringComparison.OrdinalIgnoreCase)) pickedBook = true;
-        if (itemName.Equals("Slingshot", System.StringComparison.OrdinalIgnoreCase)) pickedSling = true;
+        if (itemName.Equals("Slingshot", System.StringComparison.OrdinalIgnoreCase))
+        {
+            pickedSling = true;
+            if (StoneAmount > 0f)
+                PlaySlingshotReloadVisual();
+        }
     }
 
     private bool TryCheckWorldInteraction(GameObject go, out string prompt, bool execute)
@@ -822,35 +830,109 @@ public class PickRay : MonoBehaviour
 
         if (stoneShoot != null)
         {
-            Vector3 sp = PosShootStone != null ? PosShootStone.position : transform.position + transform.forward * 0.5f;
+            Vector3 camOrigin = transform.position;
+            Vector3 camForward = transform.forward;
+            Vector3 targetPoint = RaycastIgnoringOwnRig(camOrigin, camForward, 60f, out RaycastHit aimHit)
+                ? aimHit.point
+                : camOrigin + camForward * 40f;
+
+            Vector3 sp = PosShootStone != null ? PosShootStone.position : camOrigin + camForward * 0.5f;
+            Vector3 toSpawn = sp - camOrigin;
+            float spawnDist = toSpawn.magnitude;
+            if (Vector3.Dot(toSpawn, camForward) < 0.1f || spawnDist <= 0.01f)
+            {
+                sp = camOrigin + camForward * 0.45f;
+            }
+            else if (RaycastIgnoringOwnRig(camOrigin, toSpawn / spawnDist, spawnDist, out RaycastHit spawnObstacle))
+            {
+                sp = camOrigin + (toSpawn / spawnDist) * Mathf.Max(0.2f, spawnObstacle.distance - 0.1f);
+            }
+
             Quaternion rot = PosShootStone != null ? PosShootStone.rotation : transform.rotation;
             GameObject proj = Instantiate(stoneShoot, sp, rot);
             if (proj.TryGetComponent<StoneEnhanced>(out var se))
                 se.isProjectile = true;
 
-            var playerCol = Player != null ? Player.GetComponent<Collider>() : null;
-            if (playerCol != null && proj.TryGetComponent<Collider>(out var projCol))
-                Physics.IgnoreCollision(projCol, playerCol);
+            IgnorePlayerRigCollisions(proj);
 
-            Vector3 targetPoint = transform.position + transform.forward * 40f;
-            if (Physics.Raycast(transform.position, transform.forward, out RaycastHit aimHit, 60f, ~0, QueryTriggerInteraction.Ignore))
-            {
-                if (!aimHit.collider.CompareTag("Player"))
-                    targetPoint = aimHit.point;
-            }
-
-            Vector3 aimDir = (targetPoint - sp);
-            Vector3 dir = aimDir.sqrMagnitude > 0.001f ? aimDir.normalized : transform.forward;
-            float force = ShootSpeed > 1f ? ShootSpeed : 30f;
+            Vector3 aimDir = targetPoint - sp;
+            Vector3 dir = aimDir.sqrMagnitude > 0.001f ? aimDir.normalized : camForward;
+            float force = ShootSpeed > 1f ? ShootSpeed : 32f;
             var rb = proj.GetComponent<Rigidbody>();
             if (rb != null)
             {
                 rb.isKinematic = false;
+                rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
                 rb.AddForce(dir * force, ForceMode.Impulse);
             }
         }
 
         StartCoroutine(TimerResetSling());
+    }
+
+    private bool IsOwnRigCollider(Collider col)
+    {
+        if (col == null) return true;
+        if (col.CompareTag("Player")) return true;
+        if (Player != null && col.transform.IsChildOf(Player.transform)) return true;
+        if (col.transform.IsChildOf(transform.root)) return true;
+        if (slingShotHand != null && col.transform.IsChildOf(slingShotHand.transform.root)) return true;
+        return false;
+    }
+
+    private bool RaycastIgnoringOwnRig(Vector3 origin, Vector3 direction, float maxDistance, out RaycastHit firstValidHit)
+    {
+        int ignoreMask = ~((1 << 2) | (1 << 8) | (1 << 17) | (1 << 20));
+        RaycastHit[] hits = Physics.RaycastAll(origin, direction, maxDistance, ignoreMask, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+        for (int i = 0; i < hits.Length; i++)
+        {
+            if (hits[i].collider == null || IsOwnRigCollider(hits[i].collider))
+                continue;
+            firstValidHit = hits[i];
+            return true;
+        }
+
+        firstValidHit = default;
+        return false;
+    }
+
+    private void IgnorePlayerRigCollisions(GameObject projectile)
+    {
+        if (projectile == null) return;
+        Collider[] projCols = projectile.GetComponentsInChildren<Collider>(true);
+        if (projCols.Length == 0) return;
+
+        IgnoreCollidersInHierarchy(projCols, Player != null ? Player.transform : null);
+        IgnoreCollidersInHierarchy(projCols, transform.root);
+        if (slingShotHand != null)
+            IgnoreCollidersInHierarchy(projCols, slingShotHand.transform.root);
+    }
+
+    private static void IgnoreCollidersInHierarchy(Collider[] projCols, Transform root)
+    {
+        if (root == null) return;
+        Collider[] cols = root.GetComponentsInChildren<Collider>(true);
+        for (int i = 0; i < projCols.Length; i++)
+        {
+            for (int j = 0; j < cols.Length; j++)
+            {
+                if (projCols[i] != null && cols[j] != null && projCols[i] != cols[j])
+                    Physics.IgnoreCollision(projCols[i], cols[j], true);
+            }
+        }
+    }
+
+    private void PlaySlingshotReloadVisual()
+    {
+        if (slingShotAnim != null && slingShotAnim.GetClip("slingshotReload") != null)
+        {
+            slingShotAnim.Rewind("slingshotReload");
+            slingShotAnim.Play("slingshotReload");
+        }
     }
 
     public void AttackBaton()
