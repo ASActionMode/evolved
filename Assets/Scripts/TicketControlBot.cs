@@ -57,38 +57,89 @@ public class TicketControlBot : MonoBehaviour
     public GameObject noisyGranny;
 
     private float _alarmTimer;
+    private AudioSource _patrolAudio;
+    private AudioSource _alarmAudio;
+    private NavMeshPath _chasePath;
+    private bool _verifiedAreaMask;
 
     private void Start()
     {
         if (agent == null) agent = GetComponent<NavMeshAgent>();
+        if (huntTimerMax < 4f) huntTimerMax = 8f;
         EnsureOnNavMesh();
         if (headUnitAnim != null && headUnitAnim.GetClip("RobotHeadSpin") != null)
             headUnitAnim.Play("RobotHeadSpin");
+        if (patrolSFX != null)
+        {
+            _patrolAudio = patrolSFX.GetComponent<AudioSource>();
+            if (_patrolAudio != null)
+            {
+                _patrolAudio.loop = true;
+                _patrolAudio.volume = 0f;
+            }
+        }
+        if (alarmSFX != null)
+            _alarmAudio = alarmSFX.GetComponent<AudioSource>();
         SetDoorActivatorPickable(false);
     }
 
     private bool EnsureOnNavMesh()
     {
         if (agent == null || dead) return false;
-        if (agent.enabled && agent.isOnNavMesh) return true;
+        if (_chasePath == null) _chasePath = new NavMeshPath();
 
-        int areaMask = agent.areaMask != 0 ? agent.areaMask : NavMesh.AllAreas;
-        if ((idlePoint != null && NavMesh.SamplePosition(idlePoint.position, out NavMeshHit hit, 16f, areaMask)) ||
-            (idlePoint != null && NavMesh.SamplePosition(idlePoint.position, out hit, 16f, NavMesh.AllAreas)) ||
-            NavMesh.SamplePosition(transform.position, out hit, 6f, areaMask) ||
-            NavMesh.SamplePosition(transform.position, out hit, 12f, NavMesh.AllAreas))
+        if (agent.enabled && agent.isOnNavMesh)
         {
-            transform.position = hit.position;
-            if (idlePoint != null) transform.rotation = idlePoint.rotation;
-            if (!agent.enabled) agent.enabled = true;
-            if (agent.isOnNavMesh)
+            if (!_verifiedAreaMask)
             {
-                agent.Warp(hit.position);
-                agent.isStopped = false;
+                _verifiedAreaMask = true;
+                if (NavMesh.SamplePosition(transform.position, out NavMeshHit curHit, 2f, NavMesh.AllAreas) &&
+                    curHit.mask != 0 && (agent.areaMask & curHit.mask) == 0)
+                {
+                    agent.areaMask |= curHit.mask;
+                }
             }
-            return agent.isOnNavMesh;
+            return true;
         }
-        return false;
+
+        int preferredMask = agent.areaMask != 0 ? agent.areaMask : NavMesh.AllAreas;
+        bool found =
+            (idlePoint != null && NavMesh.SamplePosition(idlePoint.position, out NavMeshHit hit, 20f, preferredMask)) ||
+            (idlePoint != null && NavMesh.SamplePosition(idlePoint.position, out hit, 20f, NavMesh.AllAreas)) ||
+            NavMesh.SamplePosition(transform.position, out hit, 8f, preferredMask) ||
+            NavMesh.SamplePosition(transform.position, out hit, 16f, NavMesh.AllAreas);
+
+        if (!found) return false;
+
+        if (hit.mask != 0 && (agent.areaMask & hit.mask) == 0)
+            agent.areaMask |= hit.mask;
+
+        transform.position = hit.position;
+        if (idlePoint != null) transform.rotation = idlePoint.rotation;
+        if (!agent.enabled) agent.enabled = true;
+        agent.updatePosition = true;
+        agent.updateRotation = true;
+        if (agent.speed <= 0.1f) agent.speed = 3.5f;
+        if (agent.isOnNavMesh)
+        {
+            agent.Warp(hit.position);
+            agent.isStopped = false;
+        }
+        return agent.isOnNavMesh;
+    }
+
+    private Vector3 ResolveChaseDestination(Vector3 targetPos)
+    {
+        if (_chasePath == null) _chasePath = new NavMeshPath();
+
+        if (NavMesh.SamplePosition(targetPos, out NavMeshHit navHit, 25f, agent.areaMask) &&
+            NavMesh.CalculatePath(transform.position, navHit.position, agent.areaMask, _chasePath) &&
+            _chasePath.status == NavMeshPathStatus.PathComplete)
+        {
+            return navHit.position;
+        }
+
+        return transform.position;
     }
 
     private void SetDoorActivatorPickable(bool pickable)
@@ -134,8 +185,10 @@ public class TicketControlBot : MonoBehaviour
             alert = false;
         }
 
+        bool inTrainArea = idlePoint == null || (Mathf.Abs(player.position.y - idlePoint.position.y) <= 1.8f && Vector3.Distance(idlePoint.position, player.position) <= 16f);
         bool seesPlayer = CheckVision();
-        if (seesPlayer && PS != null && !PS.HidingFromHouseEnemy)
+        bool nearPlayer = player != null && Vector3.Distance(transform.position, player.position) <= 7f;
+        if (inTrainArea && (seesPlayer || nearPlayer) && PS != null && !PS.HidingFromHouseEnemy && !PS.Killed && !PS.IsJumpscared)
         {
             hunting = true;
             travelBack = false;
@@ -150,22 +203,42 @@ public class TicketControlBot : MonoBehaviour
 
         if (hunting && player != null && agent != null && agent.isOnNavMesh)
         {
-            agent.isStopped = false;
-            agent.SetDestination(player.position);
-            if (!seesPlayer)
+            if (!inTrainArea)
             {
-                huntingTimer -= Time.deltaTime;
-                if (huntingTimer <= 0f)
+                hunting = false;
+                travelBack = true;
+            }
+            else
+            {
+                float distToPlayer = Vector3.Distance(transform.position, player.position);
+                if (distToPlayer <= 2.4f)
                 {
-                    hunting = false;
-                    travelBack = true;
+                    agent.isStopped = true;
+                }
+                else
+                {
+                    Vector3 chaseDest = ResolveChaseDestination(player.position);
+                    agent.isStopped = false;
+                    if (!agent.hasPath || (agent.destination - chaseDest).sqrMagnitude > 0.1f)
+                        agent.SetDestination(chaseDest);
+                }
+                if (!seesPlayer && !nearPlayer)
+                {
+                    huntingTimer -= Time.deltaTime;
+                    if (huntingTimer <= 0f)
+                    {
+                        hunting = false;
+                        travelBack = true;
+                    }
                 }
             }
         }
         else if (travelBack && idlePoint != null && agent != null && agent.isOnNavMesh)
         {
+            Vector3 backDest = ResolveChaseDestination(idlePoint.position);
             agent.isStopped = false;
-            agent.SetDestination(idlePoint.position);
+            if (!agent.hasPath || (agent.destination - backDest).sqrMagnitude > 0.1f)
+                agent.SetDestination(backDest);
             if (!agent.pathPending && agent.remainingDistance <= 0.6f)
             {
                 travelBack = false;
@@ -173,8 +246,32 @@ public class TicketControlBot : MonoBehaviour
             }
         }
 
+        UpdatePatrolAudio(hunting || travelBack || ticketTravel);
+
         if (_alarmTimer > 0f)
             _alarmTimer -= Time.deltaTime;
+    }
+
+    private void UpdatePatrolAudio(bool moving)
+    {
+        if (_patrolAudio == null && patrolSFX != null)
+            _patrolAudio = patrolSFX.GetComponent<AudioSource>();
+        if (_patrolAudio == null) return;
+
+        if (moving)
+        {
+            if (patrolSFX != null && !patrolSFX.activeSelf) patrolSFX.SetActive(true);
+            if (!_patrolAudio.isPlaying) _patrolAudio.Play();
+            _patrolAudio.volume = Mathf.MoveTowards(_patrolAudio.volume, 1f, Time.deltaTime * 2.5f);
+            fadingPatrolSFX = false;
+        }
+        else
+        {
+            _patrolAudio.volume = Mathf.MoveTowards(_patrolAudio.volume, 0f, Time.deltaTime * 1.5f);
+            fadingPatrolSFX = _patrolAudio.volume > 0.01f;
+            if (_patrolAudio.volume <= 0.01f && _patrolAudio.isPlaying)
+                _patrolAudio.Stop();
+        }
     }
 
     private bool CheckVision()
@@ -187,10 +284,23 @@ public class TicketControlBot : MonoBehaviour
     {
         if (origin == null || playerHead == null) return false;
         Vector3 dir = playerHead.position - origin.position;
-        if (dir.magnitude > 16f) return false;
-        if (Vector3.Angle(origin.forward, dir) > 65f) return false;
-        if (Physics.Raycast(origin.position, dir.normalized, out RaycastHit hit, dir.magnitude, layersRay))
-            return hit.transform == playerHead || (player != null && hit.transform.IsChildOf(player));
+        float dist = dir.magnitude;
+        if (dist > 18f || dist < 0.01f) return false;
+        if (Vector3.Angle(origin.forward, dir) > 75f) return false;
+
+        int mask = layersRay.value != 0 ? layersRay.value : ~0;
+        var hits = Physics.RaycastAll(origin.position, dir / dist, dist, mask, QueryTriggerInteraction.Ignore);
+        if (hits == null || hits.Length == 0) return true;
+
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Transform ht = hits[i].transform;
+            if (ht == null || ht.IsChildOf(transform)) continue;
+            if (ht == playerHead || (player != null && (ht == player || ht.IsChildOf(player))) || hits[i].collider.CompareTag("Player"))
+                return true;
+            return false;
+        }
         return true;
     }
 
@@ -282,8 +392,20 @@ public class TicketControlBot : MonoBehaviour
 
     private IEnumerator AlarmSound()
     {
-        if (alarmSFX != null) alarmSFX.SetActive(true);
+        if (_alarmAudio == null && alarmSFX != null)
+            _alarmAudio = alarmSFX.GetComponent<AudioSource>();
+
+        if (alarmSFX != null && !alarmSFX.activeSelf)
+            alarmSFX.SetActive(true);
+
+        if (_alarmAudio != null)
+        {
+            _alarmAudio.enabled = true;
+            _alarmAudio.volume = 1f;
+            _alarmAudio.Play();
+        }
         yield return new WaitForSeconds(4f);
-        if (alarmSFX != null) alarmSFX.SetActive(false);
+        if (_alarmAudio != null && _alarmAudio.isPlaying)
+            _alarmAudio.Stop();
     }
 }

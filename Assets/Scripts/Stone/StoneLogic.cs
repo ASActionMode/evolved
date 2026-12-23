@@ -28,9 +28,10 @@ public class StoneLogic : MonoBehaviour
             var granny = hit.GetComponentInParent<AI_Granny>();
             if (granny != null)
             {
-                if (hit.isTrigger) return;
+                bool isHead = hit.gameObject.name.IndexOf("Head", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                if (hit.isTrigger && !isHead) return;
                 canHurtGeneral = false;
-                if (hit.gameObject.name.IndexOf("Head", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                if (isHead)
                     _ec?.GrannyDeathS(0, true);
                 else
                     granny.HitWithStone(true);
@@ -42,9 +43,10 @@ public class StoneLogic : MonoBehaviour
             var grandpa = hit.GetComponentInParent<AI_Grandpa>();
             if (grandpa != null)
             {
-                if (hit.isTrigger) return;
+                bool isHead = hit.gameObject.name.IndexOf("Head", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                if (hit.isTrigger && !isHead) return;
                 canHurtGeneral = false;
-                if (hit.gameObject.name.IndexOf("Head", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                if (isHead)
                     _ec?.GrandpaDeathS(0, true);
                 else
                     grandpa.HitWithStone(true);

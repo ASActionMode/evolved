@@ -1062,13 +1062,25 @@ public class AI_Grandpa : MonoBehaviour
 
     private void RefreshTraps()
     {
-        try
-        {
-            traps = GameObject.FindGameObjectsWithTag("BearTrapActivated");
-        }
-        catch
+        var activeTraps = Object.FindObjectsByType<BearTrapLogic>(FindObjectsSortMode.None);
+        if (activeTraps == null || activeTraps.Length == 0)
         {
             traps = new GameObject[0];
+            return;
+        }
+
+        int count = 0;
+        for (int i = 0; i < activeTraps.Length; i++)
+        {
+            if (activeTraps[i] != null && !activeTraps[i].ItemCaughtIt) count++;
+        }
+
+        traps = new GameObject[count];
+        int idx = 0;
+        for (int i = 0; i < activeTraps.Length; i++)
+        {
+            if (activeTraps[i] != null && !activeTraps[i].ItemCaughtIt)
+                traps[idx++] = activeTraps[i].gameObject;
         }
     }
 

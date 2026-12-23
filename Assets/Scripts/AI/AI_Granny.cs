@@ -206,6 +206,9 @@ public class AI_Granny : MonoBehaviour
             Agent.acceleration = Mathf.Max(Agent.acceleration, Run_Speed * 8f);
             Agent.angularSpeed = Mathf.Max(Agent.angularSpeed, 720f);
         }
+
+        // Granny always patrols with bear traps enabled in the house.
+        TrapPregnant = true;
     }
 
     private void ApplyWeaponMode()
@@ -299,24 +302,37 @@ public class AI_Granny : MonoBehaviour
 
         if (NeedsToBirthTrap)
         {
-            TimerAfterSearchTrap += Time.deltaTime;
-            if (TimerAfterSearchTrap >= TimerAfterSearchTrapMax)
+            if (!IsChasing && !CaughtPlayer && !dizzy && !IsOpeningDoor && Agent.enabled && Agent.isOnNavMesh)
             {
-                PlacingTrap = true;
-                NeedsToBirthTrap = false;
-                TimerAfterSearchTrap = 0f;
+                TimerAfterSearchTrap += Time.deltaTime;
+                if (TimerAfterSearchTrap >= TimerAfterSearchTrapMax)
+                {
+                    PlacingTrap = true;
+                    NeedsToBirthTrap = false;
+                    TimerAfterSearchTrap = 0f;
+                    TimerDropTrap = 0f;
+                }
             }
         }
         else TimerAfterSearchTrap = 0f;
 
         if (PlacingTrap)
         {
-            TimerDropTrap += Time.deltaTime;
-            if (TimerDropTrap >= TimerMaxTrap)
+            if (IsChasing || CaughtPlayer || dizzy)
             {
-                SpawnBearTrap();
                 PlacingTrap = false;
                 TimerDropTrap = 0f;
+            }
+            else
+            {
+                SetAgentStopped(true);
+                TimerDropTrap += Time.deltaTime;
+                if (TimerDropTrap >= TimerMaxTrap)
+                {
+                    SpawnBearTrap();
+                    PlacingTrap = false;
+                    TimerDropTrap = 0f;
+                }
             }
         }
         else TimerDropTrap = 0f;
@@ -591,6 +607,8 @@ public class AI_Granny : MonoBehaviour
             PlayClip(Idle, 1f);
             if (TimerChoosing < TimerMaxNewNav) return;
             TimerChoosing = 0f;
+            if (TrapPregnant && !NeedsToBirthTrap && !PlacingTrap && CountTraps() < Mathf.RoundToInt(MaxTraps))
+                NeedsToBirthTrap = true;
             ChooseWaypoint();
             AtDishes = false;
             AtPiano = false;
@@ -607,7 +625,7 @@ public class AI_Granny : MonoBehaviour
                 {
                     SearchTimer = 0f;
                     IsSearching = false;
-                    if (TrapPregnant && CountTraps() < Mathf.RoundToInt(MaxTraps)) NeedsToBirthTrap = true;
+                    if (TrapPregnant && !PlacingTrap && CountTraps() < Mathf.RoundToInt(MaxTraps)) NeedsToBirthTrap = true;
                     if (Furni != null) Furni.CleanUp();
                     SpeakEnemy();
                     ChooseWaypoint();
@@ -710,6 +728,12 @@ public class AI_Granny : MonoBehaviour
 
     private void UpdateAnimation()
     {
+        if (PlacingTrap && !IsChasing && !CaughtPlayer)
+        {
+            PlayClip(Search != null ? Search : Idle, 1f);
+            return;
+        }
+
         if (Stationary)
         {
             if (CaughtPlayer || AtDishes || AtPiano) return;
@@ -1130,13 +1154,25 @@ public class AI_Granny : MonoBehaviour
 
     private void RefreshTraps()
     {
-        try
-        {
-            traps = GameObject.FindGameObjectsWithTag("BearTrapActivated");
-        }
-        catch
+        var activeTraps = Object.FindObjectsByType<BearTrapLogic>(FindObjectsSortMode.None);
+        if (activeTraps == null || activeTraps.Length == 0)
         {
             traps = new GameObject[0];
+            return;
+        }
+
+        int count = 0;
+        for (int i = 0; i < activeTraps.Length; i++)
+        {
+            if (activeTraps[i] != null && !activeTraps[i].ItemCaughtIt) count++;
+        }
+
+        traps = new GameObject[count];
+        int idx = 0;
+        for (int i = 0; i < activeTraps.Length; i++)
+        {
+            if (activeTraps[i] != null && !activeTraps[i].ItemCaughtIt)
+                traps[idx++] = activeTraps[i].gameObject;
         }
     }
 
@@ -1149,8 +1185,40 @@ public class AI_Granny : MonoBehaviour
     {
         bool nightmare = GameSettingsKeys.GetBool(GameSettingsKeys.NightmareMode, false);
         GameObject prefab = nightmare && BearTrapNM != null ? BearTrapNM : BearTrap;
-        if (prefab == null || PointTrap == null) return;
-        Instantiate(prefab, PointTrap.position, PointTrap.rotation);
+        if (prefab == null) return;
+
+        Vector3 dropOrigin = PointTrap != null
+            ? PointTrap.position
+            : transform.position + transform.forward * 0.8f + Vector3.up * 1.2f;
+        Quaternion dropRot = PointTrap != null ? PointTrap.rotation : transform.rotation;
+
+        if (Physics.Raycast(dropOrigin + Vector3.up * 0.5f, Vector3.down, out RaycastHit floorHit, 6f, ~0, QueryTriggerInteraction.Ignore))
+            dropOrigin = floorHit.point + Vector3.up * 0.06f;
+
+        Instantiate(prefab, dropOrigin, dropRot);
+    }
+
+    public void AlertToTrap(Vector3 trapPosition)
+    {
+        if (IsDying || CaughtPlayer || dizzy || IsChasing || IsAngry) return;
+
+        PlacingTrap = false;
+        NeedsToBirthTrap = false;
+        TimerDropTrap = 0f;
+        TimerAfterSearchTrap = 0f;
+        AtDishes = false;
+        AtPiano = false;
+        IsIdle = false;
+        IsWalking = false;
+        IsSearching = false;
+        IsFollowingSound = true;
+        ResetCertainTimer();
+        CurrentTarget = trapPosition;
+
+        if (!TrySetNavDestination(trapPosition, 3.5f))
+            MoveTo(trapPosition);
+
+        SpeakEnemy();
     }
 
     private GameObject FindNoiseObject()

@@ -75,7 +75,7 @@ public class StoneEnhanced : MonoBehaviour
     {
         if (grannyShot && hitCol.GetComponentInParent<AI_Granny>() != null) return true;
         if (!grannyShot && hitCol.CompareTag("Player")) return true;
-        if (hitCol.isTrigger && (hitCol.GetComponentInParent<AI_Granny>() != null || hitCol.GetComponentInParent<AI_Grandpa>() != null))
+        if (hitCol.isTrigger && !IsHeadCollider(hitCol) && (hitCol.GetComponentInParent<AI_Granny>() != null || hitCol.GetComponentInParent<AI_Grandpa>() != null))
             return true;
         return false;
     }

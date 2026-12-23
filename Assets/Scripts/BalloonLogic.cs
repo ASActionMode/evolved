@@ -44,6 +44,7 @@ public class BalloonLogic : MonoBehaviour
         {
             if (col.gameObject.name == "HotAirBalloonTrigger")
             {
+                col.isTrigger = true;
                 var trigger = col.gameObject.GetComponent<HotAirBalloonEnterZone>() ??
                               col.gameObject.AddComponent<HotAirBalloonEnterZone>();
                 trigger.owner = this;

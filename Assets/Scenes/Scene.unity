@@ -582493,7 +582493,7 @@ MonoBehaviour:
   dead: 0
   lampObject: {fileID: 2816}
   huntingTimer: 0
-  huntTimerMax: 0.1
+  huntTimerMax: 10
   timerFadeTravel: 0
   timerFadeMaxTravel: 3.5
   distanceElectricCharge: 6.4
@@ -583707,7 +583707,7 @@ MonoBehaviour:
   NoiseObjectTag: noiseobject_grandpa
   MusicBG: {fileID: 13653}
   ScreenEffects: {fileID: 13606}
-  TrapPregnant: 0
+  TrapPregnant: 1
   TimerDropTrap: 0
   TimerMaxTrap: 2
   TimerAfterSearchTrap: 0
@@ -599953,7 +599953,7 @@ MonoBehaviour:
   smokeDeath3: {fileID: 886}
   lampObject: {fileID: 1063}
   huntingTimer: 0
-  huntTimerMax: 0.1
+  huntTimerMax: 12
   timerFadeTravel: 0
   timerFadeMaxTravel: 3.5
   timerAlert: 0

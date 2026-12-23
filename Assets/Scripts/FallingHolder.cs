@@ -81,19 +81,19 @@ public class FallingHolder : MonoBehaviour
 
             fallDuration += Time.deltaTime;
             float currentDrop = _fallPeakY - transform.position.y;
-            float checkerThreshold = Mathf.Min(FallChecker > 0f ? FallChecker : 0.2f, 0.14f);
-            if (fallDuration >= checkerThreshold || currentDrop >= 0.75f)
+            float checkerThreshold = Mathf.Max(FallChecker > 0f ? FallChecker : 0.25f, 0.25f);
+            if (fallDuration >= checkerThreshold && currentDrop >= 1.1f)
                 isFalling = true;
 
             if (fallDuration >= FallDurationHold && CanFallSound && Falling != null && !Falling.isPlaying && currentDrop >= 2.2f)
                 Falling.Play();
         }
-        else if (!_wasGrounded && (isFalling || (_fallPeakY - transform.position.y) >= 0.7f))
+        else if (!_wasGrounded && (_fallPeakY - transform.position.y) >= 1.1f)
         {
             if (Falling != null && Falling.isPlaying) Falling.Stop();
             float dropHeight = _fallPeakY - transform.position.y;
             bool lethal = fallDuration >= FallMega && dropHeight >= MinLethalFallHeight;
-            HandleLanding(lethal);
+            HandleLanding(lethal, dropHeight);
             fallDuration = 0f;
             isFalling = false;
             _fallPeakY = transform.position.y;
@@ -133,7 +133,7 @@ public class FallingHolder : MonoBehaviour
                && hit.normal.y > 0.55f;
     }
 
-    public void HandleLanding(bool hit)
+    public void HandleLanding(bool hit, float dropHeight = 0f)
     {
         if (hit && PlayerStatus != null)
         {
@@ -156,14 +156,25 @@ public class FallingHolder : MonoBehaviour
             if (LandTiny != null) LandTiny.Play();
             if (playerAnimation != null)
             {
-                string clipName = Land != null ? Land.name : "playerLand";
+                bool moderateFall = dropHeight >= 2.2f && LandBad != null;
+                string clipName = moderateFall ? LandBad.name : (Land != null ? Land.name : "playerLand");
                 if (playerAnimation.GetClip(clipName) != null)
                 {
                     playerAnimation.Rewind(clipName);
                     playerAnimation.Play(clipName);
                 }
+                if (moderateFall)
+                    StartCoroutine(LockMovementDuringLandBad(LandBad.length > 0f ? LandBad.length : 1.0f));
             }
         }
+    }
+
+    private IEnumerator LockMovementDuringLandBad(float duration)
+    {
+        if (FPS != null) FPS.AbleToMove = false;
+        yield return new WaitForSeconds(duration);
+        if (FPS != null && (PlayerStatus == null || !PlayerStatus.Killed))
+            FPS.AbleToMove = true;
     }
 
     private IEnumerator WaitForAnimationEnd(string animName)
