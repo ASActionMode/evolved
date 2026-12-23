@@ -106,7 +106,29 @@ public class AI_Slendrina : MonoBehaviour
             Agent.speed = WanderSpeed;
             Agent.areaMask = NavMeshAreaMask != 0 ? NavMeshAreaMask : NavMesh.AllAreas;
         }
+        EnsureRenderersVisible();
         Health = 100f;
+    }
+
+    private void EnsureRenderersVisible()
+    {
+        foreach (var r in GetComponentsInChildren<Renderer>(true))
+        {
+            if (r == null) continue;
+            r.enabled = true;
+            Material[] mats = r.materials;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                Material m = mats[i];
+                if (m == null) continue;
+                Color c = m.color;
+                if (c.a < 0.1f)
+                {
+                    c.a = m.name.IndexOf("Hair", System.StringComparison.OrdinalIgnoreCase) >= 0 ? 0.37f : 1f;
+                    m.color = c;
+                }
+            }
+        }
     }
 
     private void Update()

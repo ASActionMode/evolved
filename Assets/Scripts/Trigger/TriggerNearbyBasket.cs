@@ -44,7 +44,9 @@ public class TriggerNearbyBasket : MonoBehaviour
             return;
 
         float dist = Vector3.Distance(player.transform.position, transform.position);
-        if (dist <= 6.0f)
+        var inv = Object.FindFirstObjectByType<Inventory>();
+        bool holdingFirstBox = inv != null && inv.IsHolding("BalloonPack1");
+        if (dist <= 6.0f || holdingFirstBox)
         {
             if (!placeBasketCollision.activeSelf) placeBasketCollision.SetActive(true);
             if (rendererBasketCollider != null && !rendererBasketCollider.enabled)

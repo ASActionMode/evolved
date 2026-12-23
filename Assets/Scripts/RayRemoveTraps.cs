@@ -51,7 +51,10 @@ public class RayRemoveTraps : MonoBehaviour
             return;
         }
 
-        if (InputAssetManager.Instance.SecondaryInteractHeld)
+        bool releaseHeld = InputAssetManager.Instance.SecondaryInteractHeld ||
+                           (UnityEngine.InputSystem.Keyboard.current != null &&
+                            UnityEngine.InputSystem.Keyboard.current.fKey.isPressed);
+        if (releaseHeld)
         {
             ValueClock = Mathf.MoveTowards(ValueClock, 1f, Time.deltaTime * (SpeedRev > 0f ? SpeedRev : 0.65f));
             GameHUDController.Instance?.SetBearTrapUI(true, ValueClock);

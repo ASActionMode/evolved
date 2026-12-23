@@ -29,6 +29,8 @@ public class WindowJumping : MonoBehaviour
 
     private void Update()
     {
+        if (initiatedEvent && DLSubwayDoor != null && DLSubwayDoor.Locked && crowBar != null && !crowBar.activeInHierarchy)
+            DLSubwayDoor.Locked = false;
     }
 
     public void DestroyWindow()

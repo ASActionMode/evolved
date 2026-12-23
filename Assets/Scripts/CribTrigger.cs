@@ -27,10 +27,18 @@ public class CribTrigger : MonoBehaviour
     public PickRay rayPick;
 
     private bool _triggered;
+    private Material _runtimeBodyMat;
+    private Material _runtimeHairMat;
 
     private void Start()
     {
         if (Slendrina != null) Slendrina.SetActive(false);
+    }
+
+    private void OnDestroy()
+    {
+        if (_runtimeBodyMat != null) Destroy(_runtimeBodyMat);
+        if (_runtimeHairMat != null) Destroy(_runtimeHairMat);
     }
 
     private void Update()
@@ -38,17 +46,17 @@ public class CribTrigger : MonoBehaviour
         if (Paused.IsPaused) return;
         if (SlendrinaFades)
         {
-            if (SlendrinaBodyM != null)
+            if (_runtimeBodyMat != null)
             {
-                Color c = SlendrinaBodyM.color;
+                Color c = _runtimeBodyMat.color;
                 c.a = Mathf.MoveTowards(c.a, 0f, Time.deltaTime * SpeedFadeSlendrina);
-                SlendrinaBodyM.color = c;
+                _runtimeBodyMat.color = c;
             }
-            if (SlendrinaHairM != null)
+            if (_runtimeHairMat != null)
             {
-                Color c = SlendrinaHairM.color;
+                Color c = _runtimeHairMat.color;
                 c.a = Mathf.MoveTowards(c.a, 0f, Time.deltaTime * SpeedFadeSlendrinaH);
-                SlendrinaHairM.color = c;
+                _runtimeHairMat.color = c;
             }
         }
     }
@@ -85,16 +93,49 @@ public class CribTrigger : MonoBehaviour
 
     private IEnumerator SlendrinaBegoneEnemy()
     {
+        PrepareRuntimeFadeMaterials();
         SlendrinaFades = true;
         TeddyFade = true;
-        if (SlendrinaBodyM != null) SetMaterialToFadeMode(SlendrinaBodyM);
-        if (SlendrinaHairM != null) SetMaterialToFadeMode(SlendrinaHairM);
+        if (_runtimeBodyMat != null) SetMaterialToFadeMode(_runtimeBodyMat);
+        if (_runtimeHairMat != null) SetMaterialToFadeMode(_runtimeHairMat);
 
         yield return new WaitForSeconds(2.5f);
         if (Slendrina != null) Slendrina.SetActive(false);
         if (ItemDropPoint != null) ItemDropPoint.SetActive(true);
         var slenAI = Object.FindFirstObjectByType<AI_Slendrina>();
         if (slenAI != null) slenAI.gameObject.SetActive(false);
+    }
+
+    private void PrepareRuntimeFadeMaterials()
+    {
+        if (Slendrina == null) return;
+
+        // Instantiate runtime material copies on Crib Slendrina so shared project .mat assets are never mutated to alpha 0.
+        if (SlendrinaBodyM != null && _runtimeBodyMat == null)
+            _runtimeBodyMat = new Material(SlendrinaBodyM);
+        if (SlendrinaHairM != null && _runtimeHairMat == null)
+            _runtimeHairMat = new Material(SlendrinaHairM);
+
+        foreach (var r in Slendrina.GetComponentsInChildren<Renderer>(true))
+        {
+            if (r == null) continue;
+            Material[] mats = r.sharedMaterials;
+            bool changed = false;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (mats[i] == SlendrinaBodyM && _runtimeBodyMat != null)
+                {
+                    mats[i] = _runtimeBodyMat;
+                    changed = true;
+                }
+                else if (mats[i] == SlendrinaHairM && _runtimeHairMat != null)
+                {
+                    mats[i] = _runtimeHairMat;
+                    changed = true;
+                }
+            }
+            if (changed) r.sharedMaterials = mats;
+        }
     }
 
     public void SetMaterialToFadeMode(Material m)

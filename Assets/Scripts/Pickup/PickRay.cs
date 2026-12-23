@@ -224,7 +224,7 @@ public class PickRay : MonoBehaviour
         if (hud != null)
         {
             hud.SetAmmoUI(holdingShotgun, Mathf.RoundToInt(AmmoAmount));
-            hud.SetStoneUI(holdingSlingshot ? Mathf.RoundToInt(StoneAmount) : 0);
+            hud.SetStoneUI(Mathf.RoundToInt(StoneAmount));
 
             string keyLabel = InputAssetManager.Instance.GetSlotDisplayName((int)InputAssetManager.RebindSlot.Weapon);
             if (string.IsNullOrEmpty(keyLabel)) keyLabel = KeyBindManage.FormatKey(ShootKey);
@@ -783,6 +783,16 @@ public class PickRay : MonoBehaviour
             var fbot = hit.collider.GetComponentInParent<FacilityBot>();
             if (fbot != null) { fbot.DeathUponRobot(); return; }
 
+            var wj = hit.collider.GetComponentInParent<WindowJumping>() ?? Object.FindFirstObjectByType<WindowJumping>();
+            if (wj != null && !wj.initiatedEvent &&
+                (hit.collider.gameObject.name == "SubwayCrowbarRoomWindow" ||
+                 hit.collider.gameObject.name == "SubwayCrowbarRoomCollisionWindowGlass" ||
+                 (wj.windowOld != null && (hit.collider.gameObject == wj.windowOld || hit.collider.transform.IsChildOf(wj.windowOld.transform)))))
+            {
+                wj.DestroyWindow();
+                return;
+            }
+
             var gas = hit.collider.GetComponentInParent<GasExplosion>();
             if (gas != null) { gas.ExplodeGas(); return; }
 
@@ -831,9 +841,13 @@ public class PickRay : MonoBehaviour
 
             Vector3 aimDir = (targetPoint - sp);
             Vector3 dir = aimDir.sqrMagnitude > 0.001f ? aimDir.normalized : transform.forward;
+            float force = ShootSpeed > 1f ? ShootSpeed : 30f;
             var rb = proj.GetComponent<Rigidbody>();
             if (rb != null)
-                rb.AddForce(dir * ShootSpeed, ForceMode.Impulse);
+            {
+                rb.isKinematic = false;
+                rb.AddForce(dir * force, ForceMode.Impulse);
+            }
         }
 
         StartCoroutine(TimerResetSling());
@@ -895,11 +909,26 @@ public class PickRay : MonoBehaviour
     private IEnumerator TimerResetSling()
     {
         yield return new WaitForSeconds(0.55f);
-        if (slingShotAnim != null && slingShotAnim.GetClip("slingshotReload") != null)
-            slingShotAnim.Play("slingshotReload");
-        if (_audio != null && reloadSlingSFX != null)
-            _audio.PlayOneShot(reloadSlingSFX);
-        yield return new WaitForSeconds(0.45f);
+        if (StoneAmount > 0f)
+        {
+            if (slingShotAnim != null && slingShotAnim.GetClip("slingshotReload") != null)
+            {
+                slingShotAnim.Rewind("slingshotReload");
+                slingShotAnim.Play("slingshotReload");
+            }
+            if (_audio != null && reloadSlingSFX != null)
+                _audio.PlayOneShot(reloadSlingSFX);
+        }
+        else if (slingShotAnim != null)
+        {
+            string normalClip = slingShotAnim.GetClip("slingshotNormal") != null ? "slingshotNormal"
+                : (slingShotAnim.GetClip("slingshotIdle") != null ? "slingshotIdle" : null);
+            if (!string.IsNullOrEmpty(normalClip))
+            {
+                slingShotAnim.Rewind(normalClip);
+                slingShotAnim.Play(normalClip);
+            }
+        }
         _slingCooldown = false;
     }
 
