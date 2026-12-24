@@ -28,8 +28,8 @@ public class StoneEnhanced : MonoBehaviour
         _spawnTime = Time.time;
         string activeSkin = PlayerPrefs.GetString(GameSettingsKeys.ActiveSkin, "Default");
         _slingVariant = activeSkin == "Ice" ? 1 : (activeSkin == "Lava" ? 2 : (activeSkin == "Magenta" ? 3 : 0));
-        if (mf == null) mf = GetComponent<MeshFilter>();
-        var rend = GetComponent<Renderer>();
+        if (mf == null) mf = GetComponentInChildren<MeshFilter>();
+        var rend = GetComponentInChildren<Renderer>();
 
         if (_slingVariant == 1 && stoneIcy != null)
         {
@@ -62,19 +62,43 @@ public class StoneEnhanced : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (!IsCombatProjectile() || onCollision || _hasImpacted) return;
+        if (!IsCombatProjectile() || _hasImpacted) return;
         if (other == null || ShouldIgnoreCollider(other)) return;
+        if (onCollision && !IsDirectTriggerTarget(other)) return;
         if (other.isTrigger &&
             other.GetComponentInParent<AI_Granny>() == null &&
-            other.GetComponentInParent<AI_Grandpa>() == null)
+            other.GetComponentInParent<AI_Grandpa>() == null &&
+            !IsDirectTriggerTarget(other))
             return;
         SpawnImpact(transform.position, other);
+    }
+
+    private bool IsDirectTriggerTarget(Collider col)
+    {
+        if (col == null) return false;
+        if (IsHeadCollider(col) && (col.GetComponentInParent<AI_Granny>() != null || col.GetComponentInParent<AI_Grandpa>() != null))
+            return true;
+        if (col.GetComponentInParent<CrowChimney>() != null ||
+            col.GetComponentInParent<AI_Alligator>() != null ||
+            col.GetComponentInParent<TicketControlBot>() != null ||
+            col.GetComponentInParent<FacilityBot>() != null ||
+            col.GetComponentInParent<PropaneExplosion>() != null ||
+            col.GetComponentInParent<GasExplosion>() != null)
+            return true;
+
+        var wj = col.GetComponentInParent<WindowJumping>() ?? Object.FindFirstObjectByType<WindowJumping>();
+        return wj != null && !wj.initiatedEvent && IsSubwayWindowCollider(col, wj);
     }
 
     private bool ShouldIgnoreCollider(Collider hitCol)
     {
         if (grannyShot && hitCol.GetComponentInParent<AI_Granny>() != null) return true;
-        if (!grannyShot && hitCol.CompareTag("Player")) return true;
+        if (!grannyShot && (hitCol.CompareTag("Player") ||
+                            hitCol.GetComponentInParent<PlayerStatus>() != null ||
+                            hitCol.GetComponentInParent<MobileFPS>() != null ||
+                            hitCol.GetComponentInParent<PickRay>() != null ||
+                            hitCol.GetComponentInParent<FollowHand>() != null))
+            return true;
         if (hitCol.isTrigger && !IsHeadCollider(hitCol) && (hitCol.GetComponentInParent<AI_Granny>() != null || hitCol.GetComponentInParent<AI_Grandpa>() != null))
             return true;
         return false;
@@ -108,7 +132,8 @@ public class StoneEnhanced : MonoBehaviour
         else if (_slingVariant == 3) { fx = impactPower; deathType = 0; }
         else if (impactSmoke != null) { fx = impactSmoke; }
 
-        if (fx != null) Instantiate(fx, point, Quaternion.identity);
+        GameObject spawnedFx = fx != null ? Instantiate(fx, point, Quaternion.identity) : null;
+        bool handledDirectHit = false;
 
         if (!grannyShot && hitCol != null)
         {
@@ -116,6 +141,7 @@ public class StoneEnhanced : MonoBehaviour
             var granny = hitCol.GetComponentInParent<AI_Granny>();
             if (granny != null)
             {
+                handledDirectHit = true;
                 if (IsHeadCollider(hitCol))
                     ec?.GrannyDeathS(deathType, true);
                 else
@@ -123,6 +149,7 @@ public class StoneEnhanced : MonoBehaviour
             }
             else if (hitCol.GetComponentInParent<AI_Grandpa>() is AI_Grandpa grandpa)
             {
+                handledDirectHit = true;
                 if (IsHeadCollider(hitCol))
                     ec?.GrandpaDeathS(deathType, true);
                 else
@@ -132,13 +159,45 @@ public class StoneEnhanced : MonoBehaviour
             {
                 var wj = hitCol.GetComponentInParent<WindowJumping>() ?? Object.FindFirstObjectByType<WindowJumping>();
                 if (wj != null && !wj.initiatedEvent && IsSubwayWindowCollider(hitCol, wj))
+                {
+                    handledDirectHit = true;
                     wj.DestroyWindow();
+                }
                 else if (hitCol.GetComponentInParent<CrowChimney>() is CrowChimney crow)
+                {
+                    handledDirectHit = true;
                     crow.HurtBird();
+                }
                 else if (hitCol.GetComponentInParent<AI_Alligator>() is AI_Alligator alli)
+                {
+                    handledDirectHit = true;
                     alli.HurtAlligatorWeapon();
+                }
+                else if (hitCol.GetComponentInParent<TicketControlBot>() is TicketControlBot bot)
+                {
+                    handledDirectHit = true;
+                    bot.DeathUponRobot();
+                }
+                else if (hitCol.GetComponentInParent<FacilityBot>() is FacilityBot fbot)
+                {
+                    handledDirectHit = true;
+                    fbot.DeathUponRobot();
+                }
+                else if (hitCol.GetComponentInParent<PropaneExplosion>() is PropaneExplosion prop)
+                {
+                    handledDirectHit = true;
+                    prop.Boom();
+                }
+                else if (hitCol.GetComponentInParent<GasExplosion>() is GasExplosion gas)
+                {
+                    handledDirectHit = true;
+                    gas.ExplodeGas();
+                }
             }
         }
+
+        if (handledDirectHit && spawnedFx != null && spawnedFx.TryGetComponent<StoneLogic>(out var spawnedLogic))
+            spawnedLogic.canHurtGeneral = false;
 
         if (TryGetComponent<Collider>(out var ownCol))
             ownCol.enabled = false;

@@ -53,9 +53,25 @@ public class ShootLogicGranny : MonoBehaviour
             sl.canHurtGeneral = false;
             sl.canHurtPlayer = true;
         }
+
+        Transform ownerRoot = AI != null ? AI.transform : transform.root;
+        Collider[] projCols = proj.GetComponentsInChildren<Collider>(true);
+        Collider[] ownerCols = ownerRoot != null ? ownerRoot.GetComponentsInChildren<Collider>(true) : System.Array.Empty<Collider>();
+        for (int i = 0; i < projCols.Length; i++)
+        {
+            for (int j = 0; j < ownerCols.Length; j++)
+            {
+                if (projCols[i] != null && ownerCols[j] != null)
+                    Physics.IgnoreCollision(projCols[i], ownerCols[j], true);
+            }
+        }
+
         Rigidbody rb = proj.GetComponent<Rigidbody>();
         if (rb != null)
         {
+            rb.isKinematic = false;
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
             Vector3 dir = (directed != 0 && Player != null) ? (Player.position - sp.position).normalized : sp.forward;
             rb.AddForce(dir * ForceSend, ForceMode.Impulse);
         }
