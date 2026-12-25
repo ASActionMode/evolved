@@ -50,6 +50,7 @@ jobs:
           unityVersion: 6000.3.30f1
           targetPlatform: ${{ matrix.targetPlatform }}
           androidExportType: androidPackage
+          containerRegistryImageVersion: '4'
 
       - name: Compile Unsigned iOS .ipa
         if: matrix.targetPlatform == 'iOS'
