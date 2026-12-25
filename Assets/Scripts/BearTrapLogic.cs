@@ -98,7 +98,7 @@ public class BearTrapLogic : MonoBehaviour
             if (fps != null) fps.AbleToMove = false;
 
             var se = (ScEFF != null ? ScEFF.GetComponent<ScreenEffects>() : null) ?? Object.FindFirstObjectByType<ScreenEffects>();
-            se?.HurtPlayer();
+            se?.HurtPlayer(false);
 
             var granny = Object.FindFirstObjectByType<AI_Granny>();
             granny?.AlertToTrap(transform.position);
@@ -111,7 +111,8 @@ public class BearTrapLogic : MonoBehaviour
                  Time.time - _spawnTime > 0.5f &&
                  other.attachedRigidbody != null &&
                  !other.attachedRigidbody.isKinematic &&
-                 !other.CompareTag("Enemy") &&
+                 !other.CompareTag("granny") &&
+                 !other.CompareTag("granpa") &&
                  !other.CompareTag("Player") &&
                  other.GetComponentInParent<AI_Granny>() == null &&
                  other.GetComponentInParent<AI_Grandpa>() == null)

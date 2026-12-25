@@ -53,10 +53,11 @@ public class ScreenEffects : MonoBehaviour
             Profile.TryGet(out _colorAdj);
             Profile.TryGet(out _bloom);
 
-            bool cg = GameSettingsKeys.GetBool(GameSettingsKeys.EffectColorGrading, true);
-            bool mb = GameSettingsKeys.GetBool(GameSettingsKeys.EffectMotionBlur, false);
-            bool dof = GameSettingsKeys.GetBool(GameSettingsKeys.EffectDepthOfField, false);
-            bool bloom = GameSettingsKeys.GetBool(GameSettingsKeys.EffectBloom, false);
+            bool masterEffects = GameSettingsKeys.GetBool("ImageEffects", true);
+            bool cg = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectColorGrading, true);
+            bool mb = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectMotionBlur, false);
+            bool dof = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectDepthOfField, false);
+            bool bloom = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectBloom, false);
 
             if (_colorAdj != null) _colorAdj.active = cg;
             if (_mb != null) _mb.active = mb;
@@ -74,7 +75,8 @@ public class ScreenEffects : MonoBehaviour
 
         GameHUDController.Instance?.SetBloodScreenAlpha(Blood);
 
-        bool chaseEffectOn = GameSettingsKeys.GetBool(GameSettingsKeys.EffectChase, true);
+        bool masterEffects = GameSettingsKeys.GetBool("ImageEffects", true);
+        bool chaseEffectOn = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectChase, true);
         float targetChase = (NormalSee && chaseEffectOn) ? 1f : 0f;
         float rate = targetChase > _chaseIntensity ? SpeedAppear : SpeedGo;
         _chaseIntensity = Mathf.MoveTowards(_chaseIntensity, targetChase, Time.deltaTime * Mathf.Max(0.5f, rate));
@@ -105,13 +107,18 @@ public class ScreenEffects : MonoBehaviour
 
     public void HurtPlayer()
     {
-        StartCoroutine(HurtPlayerS());
+        HurtPlayer(true);
     }
 
-    private IEnumerator HurtPlayerS()
+    public void HurtPlayer(bool playCameraAnimation)
+    {
+        StartCoroutine(HurtPlayerS(playCameraAnimation));
+    }
+
+    private IEnumerator HurtPlayerS(bool playCameraAnimation)
     {
         Hurt = true;
-        if (Camera != null && Camera.clip != null) Camera.Play();
+        if (playCameraAnimation && Camera != null && Camera.clip != null) Camera.Play();
         yield return new WaitForSeconds(0.45f);
         Hurt = false;
     }

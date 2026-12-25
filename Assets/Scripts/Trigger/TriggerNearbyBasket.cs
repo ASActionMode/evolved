@@ -33,24 +33,45 @@ public class TriggerNearbyBasket : MonoBehaviour
             collisionBasketCollider.size = new Vector3(collisionBasketCollider.size.x, 6f, collisionBasketCollider.size.z);
     }
 
+    private Inventory _inventory;
+    private BalloonLogic _balloon;
+
     private void Update()
     {
         if (player == null)
             player = GameObject.FindGameObjectWithTag("Player");
         if (player == null || placeBasketCollision == null) return;
 
-        // If already placed/completed via RegPuzzle, keep inactive.
-        if (placeBasketCollision.TryGetComponent<RegPuzzle>(out var rp) && rp.performedAction)
+        if (_balloon == null)
+            _balloon = Object.FindFirstObjectByType<BalloonLogic>();
+
+        // If already placed/completed via RegPuzzle or BalloonLogic, keep inactive.
+        if ((placeBasketCollision.TryGetComponent<RegPuzzle>(out var rp) && rp.performedAction) ||
+            (_balloon != null && _balloon.IsBasketPlaced()))
+        {
+            if (rendererBasketCollider != null && rendererBasketCollider.enabled)
+                rendererBasketCollider.enabled = false;
+            if (placeBasketCollision.activeSelf)
+                placeBasketCollision.SetActive(false);
             return;
+        }
+
+        if (_inventory == null)
+            _inventory = Object.FindFirstObjectByType<Inventory>();
 
         float dist = Vector3.Distance(player.transform.position, transform.position);
-        var inv = Object.FindFirstObjectByType<Inventory>();
-        bool holdingFirstBox = inv != null && inv.IsHolding("BalloonPack1");
-        if (dist <= 6.0f || holdingFirstBox)
+        bool holdingFirstBox = _inventory != null && _inventory.IsHolding("BalloonPack1");
+        bool showZone = dist <= 6.0f || holdingFirstBox;
+
+        if (showZone)
         {
             if (!placeBasketCollision.activeSelf) placeBasketCollision.SetActive(true);
             if (rendererBasketCollider != null && !rendererBasketCollider.enabled)
                 rendererBasketCollider.enabled = true;
+        }
+        else if (rendererBasketCollider != null && rendererBasketCollider.enabled)
+        {
+            rendererBasketCollider.enabled = false;
         }
     }
 

@@ -234,7 +234,9 @@ namespace Granny3OSP.Core
                    n.IndexOf("Preset", StringComparison.OrdinalIgnoreCase) >= 0 ||
                    n.IndexOf("SpotReposition", StringComparison.OrdinalIgnoreCase) >= 0 ||
                    n.IndexOf("Highlight", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   n.IndexOf("Placement", StringComparison.OrdinalIgnoreCase) >= 0;
+                   n.IndexOf("Placement", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("InPlace", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("Placed", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private void ApplyOutlineMaterials(Renderer renderer)

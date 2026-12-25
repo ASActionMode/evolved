@@ -428,7 +428,9 @@ public class PickRay : MonoBehaviour
             n.IndexOf("Glass", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             n.IndexOf("Floor", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             n.IndexOf("Holder", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-            n.IndexOf("Frame", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            n.IndexOf("Frame", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("InPlace", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("Placed", System.StringComparison.OrdinalIgnoreCase) >= 0)
             return null;
 
         for (int i = 0; i < ItemNameAliases.Length; i++)
@@ -501,9 +503,80 @@ public class PickRay : MonoBehaviour
 
         if (go.name == "TurnOnFlameCollision" && BL != null)
         {
-            prompt = "Turn on burner";
+            if (BL.valveGasOn) return false;
+            prompt = "Light burner";
             if (execute)
-                BL.TurnOnBurner(this);
+                BL.TryLightBurner(Inventory, this);
+            return true;
+        }
+
+        if (go.name == "GasValve_InPlace" && BL != null)
+        {
+            if (BL.valveTurned) return false;
+            prompt = "Turn gas valve";
+            if (execute)
+                BL.TurnGasValve(this);
+            return true;
+        }
+
+        if (go.name == "PlaceBasketCollision" && BL != null)
+        {
+            prompt = "Place balloon basket";
+            if (execute)
+            {
+                if (Inventory != null && Inventory.IsHolding("BalloonPack1"))
+                {
+                    if (go.TryGetComponent<RegPuzzle>(out var basketPuzzle) && basketPuzzle.enabled)
+                        basketPuzzle.Interacted();
+                    else
+                        BL.TryPlaceFromInventory(Inventory, this);
+                }
+                else
+                {
+                    TimedTextInitiate("I need the balloon basket");
+                }
+            }
+            return true;
+        }
+
+        if (go.name == "HotAirBalloonTopCollider" && BL != null)
+        {
+            prompt = "Place balloon burner";
+            if (execute && go.TryGetComponent<RegPuzzle>(out var topPuzzle) && topPuzzle.enabled)
+                topPuzzle.Interacted();
+            return true;
+        }
+
+        if (go.name == "BalloonCollider" && BL != null)
+        {
+            prompt = "Place balloon";
+            if (execute && go.TryGetComponent<RegPuzzle>(out var balloonPuzzle) && balloonPuzzle.enabled)
+                balloonPuzzle.Interacted();
+            return true;
+        }
+
+        if (go.name == "PropaneTank_Collider" && BL != null)
+        {
+            prompt = "Place propane tank";
+            if (execute)
+            {
+                if (!BL.AreAllPartsPlaced())
+                {
+                    TimedTextInitiate("I need to assemble all 3 balloon parts first");
+                }
+                else if (go.TryGetComponent<RegPuzzle>(out var propanePuzzle) && propanePuzzle.enabled)
+                {
+                    propanePuzzle.Interacted();
+                }
+            }
+            return true;
+        }
+
+        if (go.name == "GasValve_Collider" && BL != null)
+        {
+            prompt = "Place gas valve";
+            if (execute && go.TryGetComponent<RegPuzzle>(out var valvePuzzle) && valvePuzzle.enabled)
+                valvePuzzle.Interacted();
             return true;
         }
 
@@ -527,7 +600,7 @@ public class PickRay : MonoBehaviour
             return true;
         }
 
-        var puzzle = go.GetComponent<RegPuzzle>() ?? go.GetComponentInParent<RegPuzzle>();
+        var puzzle = go.GetComponentInParent<RegPuzzle>();
         if (puzzle != null && puzzle.enabled)
         {
             prompt = "Interact";
@@ -535,7 +608,7 @@ public class PickRay : MonoBehaviour
             return true;
         }
 
-        var interactive = go.GetComponent<Interactive>() ?? go.GetComponentInParent<Interactive>();
+        var interactive = go.GetComponentInParent<Interactive>();
         if (interactive != null && interactive.enabled)
         {
             prompt = interactive.gameObject.name;
@@ -569,23 +642,44 @@ public class PickRay : MonoBehaviour
             return true;
         }
 
-        var coco = go.GetComponent<CocoCut>() ?? go.GetComponentInParent<CocoCut>();
-        if (coco != null)
+        var coco = go.GetComponentInParent<CocoCut>(true);
+        var guilAnim = go.GetComponentInParent<GuillotineAnim>(true);
+        if (coco == null && guilAnim != null)
+            coco = guilAnim.GetComponentInChildren<CocoCut>(true);
+
+        if (coco != null || guilAnim != null)
         {
-            prompt = "Coconut cutter";
-            if (execute)
+            if (coco != null && !coco.IsCoconutSliced)
             {
-                if (Inventory != null && Inventory.IsHolding("Coconut"))
+                bool holdingCoco = Inventory != null && Inventory.IsHolding("Coconut");
+                prompt = holdingCoco ? "Cut coconut" : "Coconut cutter";
+                if (execute)
                 {
-                    Inventory.ConsumeHeldItem();
-                    coco.UseGuillotine();
+                    if (holdingCoco)
+                    {
+                        Inventory.ConsumeHeldItem();
+                        if (guilAnim != null) guilAnim.Start1();
+                        coco.UseGuillotine();
+                    }
+                    else
+                    {
+                        TimedTextInitiate("I need a coconut");
+                        if (guilAnim != null && go.name.IndexOf("Handle", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                            guilAnim.Start1();
+                    }
                 }
-                else TimedTextInitiate("I need a coconut");
+                return true;
             }
-            return true;
+
+            if (guilAnim != null)
+            {
+                prompt = "Guillotine";
+                if (execute) guilAnim.Start1();
+                return true;
+            }
         }
 
-        var melon = go.GetComponent<MelonContainItem>() ?? go.GetComponentInParent<MelonContainItem>();
+        var melon = go.GetComponentInParent<MelonContainItem>();
         if (melon != null)
         {
             prompt = "Cut";
@@ -598,7 +692,7 @@ public class PickRay : MonoBehaviour
             return true;
         }
 
-        var cash = go.GetComponent<CashRegisterPuzzle>() ?? go.GetComponentInParent<CashRegisterPuzzle>();
+        var cash = go.GetComponentInParent<CashRegisterPuzzle>();
         if (cash != null)
         {
             prompt = "Cash register";
@@ -645,25 +739,6 @@ public class PickRay : MonoBehaviour
                     }
                 }
                 else TimedTextInitiate("I need the missing vase");
-            }
-            return true;
-        }
-
-        if (name == "PlaceBasketCollision" && BL != null)
-        {
-            prompt = "Place part";
-            if (execute)
-            {
-                if (Inventory != null && Inventory.IsHolding("BalloonPack1") &&
-                    go.TryGetComponent<RegPuzzle>(out var basketPuzzle) && basketPuzzle.enabled)
-                {
-                    basketPuzzle.Interacted();
-                    BL.TryPlaceFromInventory(Inventory, this);
-                }
-                else
-                {
-                    BL.TryPlaceFromInventory(Inventory, this);
-                }
             }
             return true;
         }
@@ -1045,7 +1120,13 @@ public class PickRay : MonoBehaviour
             Vector3 pos = DropP != null ? DropP.position : transform.position + transform.forward * 0.8f;
             GameObject s = Instantiate(ShotgunDrop, pos, Quaternion.identity);
             var rb = s.GetComponent<Rigidbody>();
-            if (rb != null) rb.AddForce(transform.forward * DropForceItem, ForceMode.Impulse);
+            if (rb != null)
+            {
+                rb.isKinematic = false;
+                rb.useGravity = true;
+                rb.WakeUp();
+                rb.AddForce(transform.forward * DropForceItem, ForceMode.VelocityChange);
+            }
         }
         GameHUDController.Instance?.SetAmmoUI(false, 0);
         return true;

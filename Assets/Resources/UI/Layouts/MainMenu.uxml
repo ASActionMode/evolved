@@ -86,7 +86,7 @@
                 <ui:Slider name="FOVSlider" low-value="0" high-value="7" value="1" class="osp-slider"/>
             </ui:VisualElement>
             <ui:VisualElement class="slider-block" style="right: 175px; top: 185px;">
-                <ui:Label name="Quality_Text" text="Texture quality (high)" picking-mode="Ignore" class="osp-label slider-caption"/>
+                <ui:Label name="Quality_Text" text="Graphics quality (high)" picking-mode="Ignore" class="osp-label slider-caption"/>
                 <ui:Slider name="QualitySlider" low-value="0" high-value="3" value="2" class="osp-slider"/>
             </ui:VisualElement>
             <ui:Toggle name="Option_Vsync" label="V-Sync" value="true" class="osp-toggle" style="position: absolute; left: 690px; top: 445px;"/>

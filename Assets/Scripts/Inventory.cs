@@ -101,6 +101,21 @@ public class Inventory : MonoBehaviour
         GameHUDController.Instance?.SetDropPrompt(false);
     }
 
+    private Transform ResolveDropCameraTransform()
+    {
+        if (PlayerInteraction.Instance != null && PlayerInteraction.Instance.pickRay != null)
+            return PlayerInteraction.Instance.pickRay.transform;
+
+        var parentCam = GetComponentInParent<Camera>();
+        if (parentCam != null) return parentCam.transform;
+
+        var fps = Object.FindFirstObjectByType<MobileFPS>();
+        if (fps != null && fps.playerCamera2 != null)
+            return fps.playerCamera2.transform;
+
+        return Camera.main != null ? Camera.main.transform : transform;
+    }
+
     public void DropLogic()
     {
         if (string.IsNullOrEmpty(CurrentHeldItem)) return;
@@ -111,20 +126,42 @@ public class Inventory : MonoBehaviour
             if (def.handObject != null)
                 def.handObject.SetActive(false);
 
+            Transform camT = ResolveDropCameraTransform();
+            Vector3 forward = camT != null ? camT.forward.normalized : transform.forward;
             Vector3 spawnPos = def.dropPoint != null
                 ? def.dropPoint.position
-                : (Camera.main != null ? Camera.main.transform.position + Camera.main.transform.forward * 0.7f : transform.position);
+                : (camT != null ? camT.position + forward * 0.7f : transform.position);
             Quaternion spawnRot = def.dropPoint != null ? def.dropPoint.rotation : Quaternion.identity;
-            Vector3 forward = Camera.main != null ? Camera.main.transform.forward : transform.forward;
+
+            if (camT != null)
+            {
+                Vector3 toSpawn = spawnPos - camT.position;
+                float dist = toSpawn.magnitude;
+                if (dist > 0.05f)
+                {
+                    int wallMask = ~((1 << 2) | (1 << 7) | (1 << 8) | (1 << 13) | (1 << 20));
+                    if (Physics.Raycast(camT.position, toSpawn / dist, out RaycastHit hit, dist, wallMask, QueryTriggerInteraction.Ignore))
+                        spawnPos = camT.position + (toSpawn / dist) * Mathf.Max(0.25f, hit.distance - 0.12f);
+                }
+            }
 
             GameObject dropped = null;
             if (_worldSourceObject != null)
             {
-                _worldSourceObject.transform.SetParent(null, true);
-                _worldSourceObject.transform.position = spawnPos;
-                _worldSourceObject.transform.rotation = spawnRot;
-                _worldSourceObject.SetActive(true);
-                dropped = _worldSourceObject;
+                // Static/stuck world items (e.g. CrowbarStuck, FrictionLocBaton) lack a Rigidbody;
+                // spawn their clean dropPrefabObject while leaving the scene source inactive.
+                if (_worldSourceObject.GetComponent<Rigidbody>() == null && def.dropPrefabObject != null)
+                {
+                    dropped = Instantiate(def.dropPrefabObject, spawnPos, spawnRot);
+                }
+                else
+                {
+                    _worldSourceObject.transform.SetParent(null, true);
+                    _worldSourceObject.transform.position = spawnPos;
+                    _worldSourceObject.transform.rotation = spawnRot;
+                    _worldSourceObject.SetActive(true);
+                    dropped = _worldSourceObject;
+                }
             }
             else if (def.dropPrefabObject != null)
             {
@@ -133,14 +170,27 @@ public class Inventory : MonoBehaviour
 
             if (dropped != null)
             {
-                EnsureDropSoundTrigger(dropped, def);
-                var rb = dropped.GetComponent<Rigidbody>();
-                if (rb != null)
+                foreach (var col in dropped.GetComponentsInChildren<Collider>(true))
                 {
-                    rb.isKinematic = false;
-                    rb.linearVelocity = Vector3.zero;
-                    rb.AddForce(forward * mainDropSpeed, ForceMode.Impulse);
+                    if (col != null && !col.isTrigger)
+                        col.enabled = true;
                 }
+
+                EnsureDropSoundTrigger(dropped, def);
+
+                if (!dropped.TryGetComponent<Rigidbody>(out var rb))
+                    rb = dropped.AddComponent<Rigidbody>();
+                Physics.SyncTransforms();
+                rb.isKinematic = false;
+                rb.useGravity = true;
+                rb.constraints = RigidbodyConstraints.None;
+                rb.detectCollisions = true;
+                if (rb.collisionDetectionMode == CollisionDetectionMode.Continuous)
+                    rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+                rb.WakeUp();
+                rb.AddForce(forward * mainDropSpeed, ForceMode.VelocityChange);
             }
         }
 
