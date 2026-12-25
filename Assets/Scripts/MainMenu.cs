@@ -163,45 +163,12 @@ public class MainMenu : MonoBehaviour
 
     public void ApplyVisualSettings()
     {
-        bool vsync = GameSettingsKeys.GetBool(GameSettingsKeys.VSync, true);
-        QualitySettings.vSyncCount = vsync ? 1 : 0;
-
-        int qual = Mathf.Clamp(PlayerPrefs.GetInt(GameSettingsKeys.Quality, 2), 0, 3);
-        int maxLevel = Mathf.Max(0, QualitySettings.names.Length - 1);
-        int targetLevel = Mathf.Clamp(qual, 0, maxLevel);
-        QualitySettings.SetQualityLevel(targetLevel, true);
-        // Texture mipmap limit: 3=very low, 2=low, 1=medium, 0=high
-        QualitySettings.globalTextureMipmapLimit = Mathf.Clamp(3 - qual, 0, 3);
-
-        bool fogOn = GameSettingsKeys.GetBool(GameSettingsKeys.FogEnabled, true);
-        if (fogGround != null) fogGround.SetActive(fogOn);
-
-        bool rtLights = GameSettingsKeys.GetBool(GameSettingsKeys.RealtimeLights, true);
-        if (moonLight != null) moonLight.SetActive(rtLights);
-
-        bool occlu = GameSettingsKeys.GetBool(GameSettingsKeys.OcclusionCulling, true);
-        if (Camera.main != null) Camera.main.useOcclusionCulling = occlu;
+        GraphicsSettingsManager.ApplyAll(fogGround, moonLight, isImpossibleDifficulty: false);
     }
 
     public void ApplyPostProcessingSettings()
     {
-        Volume vol = FindFirstObjectByType<Volume>();
-        VolumeProfile activeProfile = Profile != null ? Profile : (vol != null ? vol.sharedProfile : null);
-        if (activeProfile == null) return;
-
-        bool masterEffects = GameSettingsKeys.GetBool("ImageEffects", true);
-        bool cg = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectColorGrading, true);
-        bool mb = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectMotionBlur, false);
-        bool dof = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectDepthOfField, false);
-        bool bloom = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectBloom, false);
-        bool chase = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectChase, true);
-
-        if (activeProfile.TryGet<ColorAdjustments>(out var ca)) ca.active = cg;
-        if (activeProfile.TryGet<Tonemapping>(out var tm)) tm.active = cg;
-        if (activeProfile.TryGet<MotionBlur>(out var mblur)) mblur.active = mb;
-        if (activeProfile.TryGet<DepthOfField>(out var depth)) depth.active = dof;
-        if (activeProfile.TryGet<Bloom>(out var bl)) bl.active = bloom;
-        if (activeProfile.TryGet<ChromaticAberration>(out var chr)) chr.active = chase;
+        GraphicsSettingsManager.ApplyPostProcessing(Profile);
     }
 
     public void ApplyNightmareVisuals()

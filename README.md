@@ -7,7 +7,7 @@
 > 
 > It is neither Affiliated nor endorsed by DVloper
 
-**Granny 3 OSP Project**
+**Granny 3 OSP (Open Source Project)**
 - **[FelineGames](https://github.com/felinegamesdeveloper) (aka Kelsa, NotSummer, [TinyKino on Reddit](https://www.reddit.com/user/TinyKino/comments/ ))** serving as Lead Maintainer and Developer, the project is Spearheaded by them.
 - **[ASActionMode]() (aka Action, [AS ActionMode on YouTube](https://www.youtube.com/@AsActionMode/featured))** serving as other Lead Programmer and first major Contributor and Maintainer after *FelineGames*.
 

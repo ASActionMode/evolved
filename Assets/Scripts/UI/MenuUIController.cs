@@ -488,7 +488,7 @@ namespace Granny3OSP.UI
             AttachHoverTooltip(_fovSlider, _visualsTooltip,
                 "FOV (Field of View) is how much of the game you can see on your screen at once. A higher FOV lets you see more things, but can make it look more stretched.");
             AttachHoverTooltip(_qualitySlider, _visualsTooltip,
-                "Texture quality controls how clear or blurry surfaces look in a game. Higher quality means sharper details, while lower quality makes the game have better performance.");
+                "Graphics quality adjusts texture resolution, shadows, render scale, anti-aliasing, and lighting detail across Very Low, Low, Medium, and High.");
             AttachHoverTooltip(_optFog, _visualsTooltip,
                 "Ground Fog: Enables atmospheric ground fog around the yard and exterior.");
             AttachHoverTooltip(_optVsync, _visualsTooltip,
@@ -722,7 +722,7 @@ namespace Granny3OSP.UI
         private void UpdateQualityDisplay(int qual)
         {
             string[] qNames = { "very low", "low", "medium", "high" };
-            if (_qualityText != null) _qualityText.text = $"Texture quality ({qNames[Mathf.Clamp(qual, 0, 3)]})";
+            if (_qualityText != null) _qualityText.text = $"Graphics quality ({qNames[Mathf.Clamp(qual, 0, 3)]})";
         }
 
         public void ShowOptionsPanel() => ShowOnlyPanel(_secondPart, keepLogo: false);

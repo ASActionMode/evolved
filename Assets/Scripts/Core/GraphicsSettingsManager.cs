@@ -1,0 +1,403 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+/// <summary>
+/// Central runtime visual, quality tier, Global Illumination fallback, and Real-time Lights controller.
+/// Ensures non-lightmapped URP/Lit props and pickable items never collapse to pure black,
+/// while honoring Very Low / Low / Medium / High presets and the Real-time Lights toggle.
+/// </summary>
+public static class GraphicsSettingsManager
+{
+    private struct LightSnapshot
+    {
+        public bool WasNonRealtime;
+        public float Intensity;
+        public float Range;
+        public float SpotAngle;
+        public float InnerSpotAngle;
+        public LightShadows Shadows;
+        public bool InitiallyEnabled;
+        public Light RuntimeLight;
+        public Light ProxyLight;
+    }
+
+    private static readonly Dictionary<int, LightSnapshot> _lightSnapshots = new Dictionary<int, LightSnapshot>();
+    private static readonly Dictionary<UniversalRenderPipelineAsset, int> _origUrpMaxAddLights = new Dictionary<UniversalRenderPipelineAsset, int>();
+    private static bool _quittingHooked;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void EnsureInitializedOnSceneLoad()
+    {
+        if (!_quittingHooked)
+        {
+            _quittingHooked = true;
+            Application.quitting += RestoreUrpAssetsOnQuit;
+        }
+        // Only apply baseline settings here; MainMenu.Start and Days.Start invoke ApplyAll with scene refs.
+        ApplyQualityAndDisplay(null);
+        bool rtLights = GameSettingsKeys.GetBool(GameSettingsKeys.RealtimeLights, true);
+        ApplyAmbientGI(rtLights, false);
+    }
+
+    private static void RestoreUrpAssetsOnQuit()
+    {
+        foreach (var kv in _origUrpMaxAddLights)
+        {
+            if (kv.Key != null)
+                kv.Key.maxAdditionalLightsCount = kv.Value;
+        }
+        _origUrpMaxAddLights.Clear();
+        _lightSnapshots.Clear();
+    }
+
+    public static void ApplyAll(GameObject fogObject = null, GameObject menuMoonLight = null, bool isImpossibleDifficulty = false)
+    {
+        ApplyQualityAndDisplay(fogObject);
+        bool rtLights = GameSettingsKeys.GetBool(GameSettingsKeys.RealtimeLights, true);
+        int qual = Mathf.Clamp(PlayerPrefs.GetInt(GameSettingsKeys.Quality, 2), 0, 3);
+
+        ApplyAmbientGI(rtLights, isImpossibleDifficulty);
+        ApplySceneLights(rtLights, qual, menuMoonLight);
+        ApplyPostProcessing(null);
+    }
+
+    public static void ApplyQualityAndDisplay(GameObject fogObject = null)
+    {
+        bool vsync = GameSettingsKeys.GetBool(GameSettingsKeys.VSync, true);
+        QualitySettings.vSyncCount = vsync ? 1 : 0;
+
+        int qual = Mathf.Clamp(PlayerPrefs.GetInt(GameSettingsKeys.Quality, 2), 0, 3);
+        int maxLevel = Mathf.Max(0, QualitySettings.names.Length - 1);
+        int targetLevel = Mathf.Clamp(qual, 0, maxLevel);
+        if (QualitySettings.GetQualityLevel() != targetLevel)
+            QualitySettings.SetQualityLevel(targetLevel, true);
+
+        // Texture mipmap limit: 3=very low, 2=low, 1=medium, 0=high
+        QualitySettings.globalTextureMipmapLimit = Mathf.Clamp(3 - qual, 0, 3);
+
+        switch (qual)
+        {
+            case 0: // Very Low
+                QualitySettings.lodBias = 0.35f;
+                QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;
+                break;
+            case 1: // Low
+                QualitySettings.lodBias = 0.55f;
+                QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;
+                break;
+            case 2: // Medium
+                QualitySettings.lodBias = 0.8f;
+                QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable;
+                break;
+            default: // High
+                QualitySettings.lodBias = 1.0f;
+                QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
+                break;
+        }
+
+        if (fogObject != null)
+            fogObject.SetActive(GameSettingsKeys.GetBool(GameSettingsKeys.FogEnabled, true));
+
+        bool occlu = GameSettingsKeys.GetBool(GameSettingsKeys.OcclusionCulling, true);
+        bool rtLights = GameSettingsKeys.GetBool(GameSettingsKeys.RealtimeLights, true);
+
+        if (!rtLights || qual == 0)
+            QualitySettings.shadows = UnityEngine.ShadowQuality.Disable;
+        else if (qual == 1)
+            QualitySettings.shadows = UnityEngine.ShadowQuality.HardOnly;
+        else
+            QualitySettings.shadows = UnityEngine.ShadowQuality.All;
+
+        var activeUrp = QualitySettings.renderPipeline as UniversalRenderPipelineAsset;
+        if (activeUrp == null)
+            activeUrp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+        if (activeUrp != null && Application.isPlaying)
+        {
+            if (!_origUrpMaxAddLights.TryGetValue(activeUrp, out int origMax))
+            {
+                origMax = activeUrp.maxAdditionalLightsCount;
+                _origUrpMaxAddLights[activeUrp] = origMax;
+            }
+            activeUrp.maxAdditionalLightsCount = rtLights ? origMax : 0;
+        }
+
+        Camera[] cameras = Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < cameras.Length; i++)
+        {
+            Camera cam = cameras[i];
+            if (cam == null) continue;
+            cam.useOcclusionCulling = occlu;
+            cam.allowHDR = rtLights && qual >= 1;
+            if (cam.TryGetComponent<UniversalAdditionalCameraData>(out var camData))
+                camData.renderShadows = rtLights && qual >= 1;
+        }
+
+        GraphicsDriverRendererSwitcher.ApplyIfReady();
+    }
+
+    public static void ApplyAmbientGI(bool rtLights, bool isImpossibleDifficulty)
+    {
+        // Always provide non-black Trilight spherical-harmonics GI so dynamic / non-lightmapped
+        // URP/Lit items (traps, nest, pickables, Granny, Grandpa) never collapse to black.
+        // Static baked house surfaces (LIGHTMAP_ON) bypass SampleSH, so when Real-time Lights is OFF
+        // the house keeps its exact baked look while dynamic objects sit near Unlit readability.
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientIntensity = 1f;
+        RenderSettings.subtractiveShadowColor = rtLights
+            ? new Color(0.20f, 0.22f, 0.28f, 1f)
+            : new Color(0.32f, 0.34f, 0.38f, 1f);
+
+        Color baseEq = rtLights ? new Color(0.26f, 0.28f, 0.33f, 1f) : new Color(0.82f, 0.82f, 0.84f, 1f);
+        Color topSky = rtLights ? new Color(0.36f, 0.42f, 0.52f, 1f) : new Color(0.92f, 0.94f, 0.98f, 1f);
+        Color botGnd = rtLights ? new Color(0.14f, 0.14f, 0.16f, 1f) : new Color(0.68f, 0.68f, 0.72f, 1f);
+        float topWeight = rtLights ? 0.20f : 0.32f;
+        float botWeight = rtLights ? 0.09f : 0.12f;
+
+        if (isImpossibleDifficulty)
+        {
+            float scale = rtLights ? 0.78f : 0.85f;
+            baseEq *= scale;
+            topSky *= scale;
+            botGnd *= scale;
+        }
+
+        RenderSettings.ambientSkyColor = topSky;
+        RenderSettings.ambientEquatorColor = baseEq;
+        RenderSettings.ambientGroundColor = botGnd;
+        DynamicGI.UpdateEnvironment();
+
+        // Explicitly write RenderSettings.ambientProbe AFTER DynamicGI.UpdateEnvironment() so baked
+        // LightingData assets (which stored black 0,0,0 SH with m_RealtimeEnvironmentLighting=0)
+        // cannot keep unity_SH* stuck at zero in Editor or Play Mode.
+        var probe = new SphericalHarmonicsL2();
+        probe.Clear();
+        probe.AddAmbientLight(baseEq);
+        probe.AddDirectionalLight(Vector3.up, topSky, topWeight);
+        probe.AddDirectionalLight(Vector3.down, botGnd, botWeight);
+        RenderSettings.ambientProbe = probe;
+    }
+
+    public static void ApplySceneLights(bool rtLights, int qualityTier, GameObject menuMoonLight = null)
+    {
+        if (menuMoonLight != null)
+            menuMoonLight.SetActive(rtLights);
+
+        Light[] allLights = Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var aliveIds = new HashSet<int>();
+        for (int i = 0; i < allLights.Length; i++)
+        {
+            if (allLights[i] != null)
+                aliveIds.Add(allLights[i].GetInstanceID());
+        }
+
+        var deadKeys = new List<int>();
+        foreach (var k in _lightSnapshots.Keys)
+        {
+            if (!aliveIds.Contains(k))
+                deadKeys.Add(k);
+        }
+        for (int i = 0; i < deadKeys.Count; i++)
+            _lightSnapshots.Remove(deadKeys[i]);
+
+        var culledPunctualLights = rtLights ? new List<RealtimeLightDistanceCuller.ManagedLightEntry>(48) : null;
+        int windowProxied = 0;
+        int windowDirect = 0;
+        int moonApplied = 0;
+
+        for (int i = 0; i < allLights.Length; i++)
+        {
+            Light l = allLights[i];
+            if (l == null) continue;
+            if (l.gameObject.name == "__RuntimeRealtimeProxy") continue;
+
+            string goName = l.gameObject.name;
+            bool isMoonLight = l.type == LightType.Directional ||
+                               goName.IndexOf("MoonLight", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                               (menuMoonLight != null && l.transform.IsChildOf(menuMoonLight.transform));
+            bool isWindowLight = goName.IndexOf("WindowLight", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            bool isSubwayLight = goName.IndexOf("LightSubway", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            bool isFlameLight = goName.IndexOf("FlameLight", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            bool isEnvSpotOrPoint = isWindowLight || isSubwayLight ||
+                                    goName.IndexOf("LightPointTrain", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    goName.IndexOf("LightTrainSpot", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    goName.IndexOf("LightSubmarine", System.StringComparison.OrdinalIgnoreCase) >= 0;
+
+            var rtChecker = l.GetComponentInParent<RealtimeChecker>(true);
+            bool isCheckerManaged = rtChecker != null && rtChecker.offLightsViaToggle;
+            bool isToggleableWorldLight = isMoonLight || isEnvSpotOrPoint || isCheckerManaged;
+
+            int id = l.GetInstanceID();
+            if (!_lightSnapshots.TryGetValue(id, out var snap))
+            {
+#if UNITY_EDITOR
+                bool isNonRealtime = l.lightmapBakeType != LightmapBakeType.Realtime;
+#else
+                bool isNonRealtime = l.bakingOutput.lightmapBakeType != LightmapBakeType.Realtime;
+#endif
+                snap = new LightSnapshot
+                {
+                    WasNonRealtime = isNonRealtime,
+                    Intensity = l.intensity,
+                    Range = l.range,
+                    SpotAngle = l.spotAngle,
+                    InnerSpotAngle = l.innerSpotAngle,
+                    Shadows = l.shadows,
+                    InitiallyEnabled = l.enabled,
+                    RuntimeLight = l
+                };
+
+                // Static map geometry already uses baked lightmaps, while dynamic items/props rely on runtime lights.
+                // Lazy-create a build-safe runtime Light proxy ONLY when RealtimeLights is enabled so
+                // turning RealtimeLights OFF incurs zero proxy allocation or runtime light overhead.
+                if (rtLights && isNonRealtime && (isMoonLight || isWindowLight || isSubwayLight))
+                    snap.ProxyLight = EnsureRealtimeProxy(l, snap, isMoonLight, isWindowLight, isSubwayLight);
+
+                _lightSnapshots[id] = snap;
+            }
+            else if (rtLights && snap.ProxyLight == null && snap.WasNonRealtime && (isMoonLight || isWindowLight || isSubwayLight))
+            {
+                snap.ProxyLight = EnsureRealtimeProxy(l, snap, isMoonLight, isWindowLight, isSubwayLight);
+                _lightSnapshots[id] = snap;
+            }
+
+            Light targetLight = snap.ProxyLight != null ? snap.ProxyLight : l;
+            if (snap.ProxyLight != null)
+            {
+                snap.ProxyLight.color = l.color;
+                snap.ProxyLight.gameObject.SetActive(rtLights && snap.InitiallyEnabled);
+                snap.ProxyLight.enabled = rtLights && snap.InitiallyEnabled;
+                if (rtLights)
+                {
+                    if (isWindowLight) windowProxied++;
+                    else if (isMoonLight) moonApplied++;
+                }
+            }
+            else if (isToggleableWorldLight)
+            {
+                l.enabled = rtLights && snap.InitiallyEnabled;
+                if (rtLights && (isMoonLight || isWindowLight || isSubwayLight))
+                {
+                    ApplyTargetLightSettings(l, l, snap, isMoonLight, isWindowLight, isSubwayLight);
+                    if (isWindowLight) windowDirect++;
+                    else if (isMoonLight) moonApplied++;
+                }
+                else if (rtLights && isEnvSpotOrPoint)
+                {
+                    l.intensity = snap.Intensity * 1.6f;
+                    l.range = snap.Range * 1.25f;
+                }
+                else
+                {
+                    l.intensity = snap.Intensity;
+                    l.range = snap.Range;
+                    if (l.type == LightType.Spot)
+                    {
+                        l.spotAngle = snap.SpotAngle;
+                        l.innerSpotAngle = snap.InnerSpotAngle;
+                    }
+                }
+            }
+            else if (isFlameLight)
+            {
+                l.intensity = rtLights ? Mathf.Max(snap.Intensity * 15f, 16f) : snap.Intensity;
+                l.range = rtLights ? Mathf.Max(snap.Range * 2.4f, 10f) : snap.Range;
+            }
+
+            // Shadow quality scaling per preset (0=VeryLow, 1=Low, 2=Medium, 3=High)
+            // Keep 43 WindowLight cookies shadow-map-free at runtime (their static shadows are already baked)
+            // so active punctual shadow maps never overflow the URP additional shadow atlas.
+            if (!rtLights || snap.Shadows == LightShadows.None || isWindowLight)
+            {
+                targetLight.shadows = LightShadows.None;
+            }
+            else
+            {
+                switch (qualityTier)
+                {
+                    case 0: // Very Low: no real-time shadow maps
+                        targetLight.shadows = LightShadows.None;
+                        break;
+                    case 1: // Low: hard shadows only on main moon directional light
+                        targetLight.shadows = isMoonLight ? LightShadows.Hard : LightShadows.None;
+                        break;
+                    case 2: // Medium: hard shadows for speed and crispness
+                        targetLight.shadows = LightShadows.Hard;
+                        break;
+                    default: // High: preserve soft shadows
+                        targetLight.shadows = snap.Shadows;
+                        break;
+                }
+            }
+
+            if (rtLights && (isWindowLight || isSubwayLight))
+            {
+                culledPunctualLights.Add(new RealtimeLightDistanceCuller.ManagedLightEntry
+                {
+                    Light = targetLight,
+                    Position = l.transform.position,
+                    TargetIntensity = targetLight.intensity,
+                    ActiveInHierarchy = snap.InitiallyEnabled
+                });
+            }
+        }
+
+        float cullDist = qualityTier <= 1 ? 30f : 40f;
+        RealtimeLightDistanceCuller.Configure(culledPunctualLights, rtLights, cullDist);
+        Debug.Log($"[GraphicsSettingsManager] ApplySceneLights: rtLights={rtLights}, quality={qualityTier}, moon={moonApplied}, windows(proxied={windowProxied}, direct={windowDirect}), culledLights={(culledPunctualLights != null ? culledPunctualLights.Count : 0)}, cullDist={cullDist}");
+    }
+
+    private static Light EnsureRealtimeProxy(Light l, LightSnapshot snap, bool isMoonLight, bool isWindowLight, bool isSubwayLight)
+    {
+        Transform existingProxy = l.transform.Find("__RuntimeRealtimeProxy");
+        GameObject proxyGo = existingProxy != null ? existingProxy.gameObject : new GameObject("__RuntimeRealtimeProxy");
+        if (existingProxy == null)
+            proxyGo.transform.SetParent(l.transform, false);
+
+        if (!proxyGo.TryGetComponent<Light>(out var proxy))
+            proxy = proxyGo.AddComponent<Light>();
+        proxy.type = l.type;
+        proxy.color = l.color;
+        proxy.cookie = l.cookie;
+        proxy.cullingMask = l.cullingMask;
+        proxy.renderingLayerMask = l.renderingLayerMask == 0 ? 1 : l.renderingLayerMask;
+        proxy.renderMode = l.renderMode;
+        ApplyTargetLightSettings(proxy, l, snap, isMoonLight, isWindowLight, isSubwayLight);
+        return proxy;
+    }
+
+    private static void ApplyTargetLightSettings(Light target, Light source, LightSnapshot snap, bool isMoonLight, bool isWindowLight, bool isSubwayLight)
+    {
+        target.range = isWindowLight ? snap.Range * 0.92f : (isSubwayLight ? snap.Range * 1.25f : snap.Range);
+        if (target.type == LightType.Spot)
+        {
+            target.spotAngle = isWindowLight ? Mathf.Min(100f, snap.SpotAngle * 1.1f) : snap.SpotAngle;
+            target.innerSpotAngle = Mathf.Max(snap.InnerSpotAngle, target.spotAngle * 0.72f);
+        }
+        target.intensity = isMoonLight
+            ? 1.0f
+            : (isWindowLight ? Mathf.Clamp(snap.Intensity * 9.5f, 30f, 40f) : Mathf.Clamp(snap.Intensity * 1.45f, 36f, 48f));
+    }
+
+    public static void ApplyPostProcessing(VolumeProfile preferredProfile)
+    {
+        Volume vol = Object.FindFirstObjectByType<Volume>();
+        VolumeProfile activeProfile = preferredProfile != null ? preferredProfile : (vol != null ? vol.sharedProfile : null);
+        if (activeProfile == null) return;
+
+        bool masterEffects = GameSettingsKeys.GetBool("ImageEffects", true);
+        bool cg = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectColorGrading, true);
+        bool mb = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectMotionBlur, false);
+        bool dof = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectDepthOfField, false);
+        bool bloom = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectBloom, false);
+        bool chase = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectChase, true);
+
+        if (activeProfile.TryGet<ColorAdjustments>(out var ca)) ca.active = cg;
+        if (activeProfile.TryGet<Tonemapping>(out var tm)) tm.active = cg;
+        if (activeProfile.TryGet<MotionBlur>(out var mblur)) mblur.active = mb;
+        if (activeProfile.TryGet<DepthOfField>(out var depth)) depth.active = dof;
+        if (activeProfile.TryGet<Bloom>(out var bl)) bl.active = bloom;
+        if (activeProfile.TryGet<ChromaticAberration>(out var chr)) chr.active = chase;
+    }
+}

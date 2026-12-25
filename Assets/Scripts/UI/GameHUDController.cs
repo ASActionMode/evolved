@@ -38,7 +38,7 @@ namespace Granny3OSP.UI
         private VisualElement _blackStart, _blackEnd, _gameOverText, _theEndText;
         private VisualElement _dayBanner;
 
-        private Label _timerLabel, _dropHint, _grannyGoneText, _grandpaGoneText, _itemHighlightText, _needHintText;
+        private Label _timerLabel, _dropHint, _balloonSitHint, _grannyGoneText, _grandpaGoneText, _itemHighlightText, _needHintText;
         private VisualElement _crosshair, _doorHighlight, _othersHighlight, _climbHighlight;
         private VisualElement _lockPickPresence, _holdEPickLockHint, _lockPickRelated, _lockpickWiggleIcon, _lockpickCircularProgress, _lockpickMeterSource;
         private float _lockpickProgress01;
@@ -152,6 +152,7 @@ namespace Granny3OSP.UI
 
             _timerLabel = _root.Q<Label>("TimerGame");
             _dropHint = _root.Q<Label>("DropObjectAction");
+            EnsureBalloonSitHint();
             _grannyGoneText = _root.Q<Label>("GrannyGoneManage");
             _grandpaGoneText = _root.Q<Label>("GrandpaGoneManage");
             _itemHighlightText = _root.Q<Label>("TextItemHighlight");
@@ -952,6 +953,33 @@ namespace Granny3OSP.UI
             SetVisible(_doorHighlight, !hideForLockpick && _reticleDoorReq);
             SetVisible(_othersHighlight, !hideForLockpick && _reticleOtherReq);
             SetVisible(_climbHighlight, !hideForLockpick && _reticleClimbReq);
+        }
+
+        private void EnsureBalloonSitHint()
+        {
+            if (_mainUI == null || _balloonSitHint != null) return;
+            _balloonSitHint = new Label("(R) = Sit in balloon");
+            _balloonSitHint.name = "BalloonSitAction";
+            _balloonSitHint.AddToClassList("osp-label");
+            _balloonSitHint.AddToClassList("hidden");
+            _balloonSitHint.pickingMode = PickingMode.Ignore;
+            _balloonSitHint.style.position = Position.Absolute;
+            _balloonSitHint.style.left = Length.Percent(50);
+            _balloonSitHint.style.bottom = 94f;
+            _balloonSitHint.style.width = 420f;
+            _balloonSitHint.style.marginLeft = -210f;
+            _balloonSitHint.style.fontSize = 32f;
+            _balloonSitHint.style.unityTextAlign = TextAnchor.MiddleCenter;
+            _mainUI.Add(_balloonSitHint);
+        }
+
+        public void SetBalloonSitPrompt(bool visible, bool isInside)
+        {
+            if (_balloonSitHint == null) EnsureBalloonSitHint();
+            if (_balloonSitHint == null) return;
+            SetVisible(_balloonSitHint, visible);
+            if (visible)
+                _balloonSitHint.text = isInside ? "(R) = Exit balloon" : "(R) = Sit in balloon";
         }
 
         public void SetDropPrompt(bool visible, string keyLabel = null)

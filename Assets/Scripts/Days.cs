@@ -118,6 +118,7 @@ public class Days : MonoBehaviour
 
         ApplyDifficultyAndModeSettings();
         ApplyNightmareAndSkins();
+        GraphicsSettingsManager.ApplyAll(groundFog, null, isImpossibleDifficulty: DifficultyLevel.Current >= 4);
         GameHUDController.Instance?.RefreshGameInfoStats();
         StartNew();
     }
@@ -155,16 +156,7 @@ public class Days : MonoBehaviour
                 foreach (var a in AmmoDisableImpossible)
                     if (a != null) a.SetActive(false);
             }
-            RenderSettings.ambientIntensity = 0.35f;
         }
-
-        bool fogOn = GameSettingsKeys.GetBool(GameSettingsKeys.FogEnabled, true);
-        if (groundFog != null) groundFog.SetActive(fogOn);
-
-        bool vsync = GameSettingsKeys.GetBool(GameSettingsKeys.VSync, true);
-        QualitySettings.vSyncCount = vsync ? 1 : 0;
-        int qual = Mathf.Clamp(PlayerPrefs.GetInt(GameSettingsKeys.Quality, 2), 0, 3);
-        QualitySettings.globalTextureMipmapLimit = Mathf.Clamp(3 - qual, 0, 3);
     }
 
     private void ApplyNightmareAndSkins()

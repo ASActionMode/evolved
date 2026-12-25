@@ -19,6 +19,9 @@ public class CocoCut : MonoBehaviour
     public GameObject Noice;
     public GameObject CutArea;
 
+    private bool _cocoSliced;
+    public bool IsCoconutSliced => _cocoSliced;
+
     private void Start()
     {
         if (DeadCoco != null) DeadCoco.SetActive(false);
@@ -30,10 +33,23 @@ public class CocoCut : MonoBehaviour
 
     public void UseGuillotine()
     {
-        if (CutArea != null) CutArea.SetActive(true);
+        if (_cocoSliced) return;
+        _cocoSliced = true;
+
+        var guilAnim = GetComponentInParent<GuillotineAnim>();
+        if (guilAnim != null)
+            guilAnim.Start1();
+        else if (CutArea != null)
+            CutArea.SetActive(true);
+
         if (DeadCoco != null) DeadCoco.SetActive(true);
         if (Coco != null) Coco.SetActive(false);
-        if (subKey != null) subKey.SetActive(true);
+        if (subKey != null)
+        {
+            if (itemPoint != null)
+                subKey.transform.position = itemPoint.position;
+            subKey.SetActive(true);
+        }
         SoundTrigger.SpawnNoise(Noice, transform.position, Quaternion.identity);
     }
 

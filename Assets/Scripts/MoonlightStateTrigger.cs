@@ -8,6 +8,7 @@ public class MoonlightStateTrigger : MonoBehaviour
     private void OnTriggerStay(Collider other)
     {
         if (moonlight == null || !other.CompareTag("Player")) return;
-        moonlight.SetActive(!OffState);
+        bool rtLights = GameSettingsKeys.GetBool(GameSettingsKeys.RealtimeLights, true);
+        moonlight.SetActive(rtLights && !OffState);
     }
 }

@@ -51,7 +51,7 @@ public class SoundTrigger : MonoBehaviour
     private void OnTriggerEnter(Collider other)
     {
         if (Stopped || _cooldown > 0f || Time.timeSinceLevelLoad < 0.5f) return;
-        if (other.CompareTag("Player") || other.CompareTag("Enemy")) return;
+        if (other.CompareTag("Player") || other.CompareTag("granny") || other.CompareTag("granpa")) return;
         if (other.GetComponentInParent<AI_Granny>() != null || other.GetComponentInParent<AI_Grandpa>() != null) return;
 
         if (other.CompareTag("water") && CanWater)
