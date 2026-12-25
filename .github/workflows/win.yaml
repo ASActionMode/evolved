@@ -3,7 +3,7 @@ name: Build and Release Windows in IL2CPP
 on:
   push:
     tags:
-      - 'v*'
+      - 't*'
 
 jobs:
   build:
