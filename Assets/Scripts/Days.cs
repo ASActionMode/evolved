@@ -263,6 +263,8 @@ public class Days : MonoBehaviour
         FindFirstObjectByType<PlayerStatus>()?.ClearDeathVisuals();
 
         PlayerBackInTheProperSpot();
+        (BGManager ?? FindFirstObjectByType<BGManager>())?.ResetToHouse(true);
+        FindFirstObjectByType<AI_Alligator>()?.ResetAlligator();
         DoorsClose();
         NoiseObjectsKilled();
         KillRagdolls();

@@ -55,9 +55,22 @@ public class EnemyController : MonoBehaviour
     private Coroutine _grandpaGoneRoutine;
     private const float GoneTextDisplaySeconds = 4f;
 
+    public bool GrandpaHasShotgun { get; private set; } = true;
+    public bool GrannyHasSlingshot { get; private set; }
+    public GameObject GrannyDeathDroppedSlingshot { get; set; }
+
+    public static bool IsGrannySlingshotMode()
+    {
+        return GameSettingsKeys.GetBool(GameSettingsKeys.UnlockGrannyWP, false) &&
+               GameSettingsKeys.GetBool(GameSettingsKeys.GrannyWeapon, false);
+    }
+
     private void Start()
     {
         _days = FindFirstObjectByType<Days>();
+
+        GrandpaHasShotgun = true;
+        GrannyHasSlingshot = IsGrannySlingshotMode();
 
         int diff = DifficultyLevel.Current;
         float recover = diff switch
@@ -128,8 +141,26 @@ public class EnemyController : MonoBehaviour
             }
         }
 
-        if (ShotgunGrandpaBed != null && ShotgunGrandpa != null)
-            ShotgunGrandpaBed.SetActive(ShotgunGrandpa.activeSelf);
+        if (ShotgunGrandpaBed != null)
+            ShotgunGrandpaBed.SetActive(GrandpaBed.activeSelf && GrandpaHasShotgun);
+    }
+
+    public void SetGrandpaHasShotgun(bool hasShotgun)
+    {
+        GrandpaHasShotgun = hasShotgun;
+        if (ShotgunGrandpa != null)
+            ShotgunGrandpa.SetActive(hasShotgun);
+        if (ShotgunGrandpaBed != null)
+            ShotgunGrandpaBed.SetActive(GrandpaBed != null && GrandpaBed.activeSelf && hasShotgun);
+        if (Grandpa != null && Grandpa.TryGetComponent<AI_Grandpa>(out var gpAi))
+            gpAi.SetHasShotgun(hasShotgun);
+    }
+
+    public void SetGrannyHasSlingshot(bool hasSlingshot)
+    {
+        GrannyHasSlingshot = IsGrannySlingshotMode() && hasSlingshot;
+        if (Granny != null && Granny.TryGetComponent<AI_Granny>(out var grAi))
+            grAi.SetHasSlingshot(GrannyHasSlingshot);
     }
 
     private void CheckGrannySpawnedAfterIntro()
@@ -180,6 +211,17 @@ public class EnemyController : MonoBehaviour
         {
             Transform sp = RagdollPSGranny != null ? RagdollPSGranny : (Granny != null ? Granny.transform : transform);
             Instantiate(prefab, sp.position, sp.rotation);
+        }
+
+        if (type != 0 && GrannyHasSlingshot && IsGrannySlingshotMode())
+        {
+            var inv = FindFirstObjectByType<Inventory>();
+            var slingDef = inv != null ? inv.GetItemDefByName("Slingshot") : null;
+            if (slingDef != null && slingDef.dropPrefabObject != null)
+            {
+                Vector3 dropPos = (Granny != null ? Granny.transform.position : transform.position) + Vector3.up * 0.5f;
+                GrannyDeathDroppedSlingshot = Instantiate(slingDef.dropPrefabObject, dropPos, Quaternion.identity);
+            }
         }
 
         TimerGrannyRecover = MaxTimerRecoverGranny;
@@ -277,6 +319,14 @@ public class EnemyController : MonoBehaviour
     {
         GrannyKilled = false;
         GrandpaKilled = false;
+        GrandpaHasShotgun = true;
+        GrannyHasSlingshot = IsGrannySlingshotMode();
+        if (GrannyDeathDroppedSlingshot != null)
+        {
+            Destroy(GrannyDeathDroppedSlingshot);
+            GrannyDeathDroppedSlingshot = null;
+        }
+        if (ShotgunGrandpa != null) ShotgunGrandpa.SetActive(true);
         _grannySpawnChecked = false;
         _dayBeganTime = -1f;
         if (Granny != null) Granny.SetActive(false);

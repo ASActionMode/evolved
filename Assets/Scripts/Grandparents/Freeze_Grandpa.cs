@@ -17,6 +17,14 @@ public class Freeze_Grandpa : MonoBehaviour
 
     private void Start()
     {
+        EnemyController ec = EC != null ? EC.GetComponent<EnemyController>() : FindFirstObjectByType<EnemyController>();
+        bool showShotgun = ec == null || ec.GrandpaHasShotgun;
+        if (Shotgun != null)
+        {
+            Shotgun.SetActive(showShotgun);
+            if (showShotgun && Shotgun.TryGetComponent<Collider>(out var col))
+                col.enabled = true;
+        }
         StartCoroutine(KillAll());
     }
 

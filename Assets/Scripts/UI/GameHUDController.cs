@@ -368,14 +368,16 @@ namespace Granny3OSP.UI
             float vMin = tr.y / tex.height;
             float vMax = tr.yMax / tex.height;
 
-            // Sweep clockwise starting at bottom (6 o'clock -> 9 -> 12 -> 3 -> 6) to match Unity Radial360 Bottom.
+            // Sweep clockwise only across the visible horseshoe arc of LockpickMeter_0 (~46 deg to ~314 deg from bottom).
             const float cx = 0.5f;
             const float cy = 0.58f;
-            float maxRad = progress * Mathf.PI * 2f;
+            const float arcStartRad = 46f * Mathf.Deg2Rad;
+            const float arcEndRad = 314f * Mathf.Deg2Rad;
+            float maxRad = Mathf.Lerp(arcStartRad, arcEndRad, progress);
             var angles = new System.Collections.Generic.List<float>(76);
-            int steps = Mathf.Max(4, Mathf.CeilToInt(progress * 64f));
+            int steps = Mathf.Max(4, Mathf.CeilToInt(progress * 56f));
             for (int i = 0; i <= steps; i++)
-                angles.Add((i / (float)steps) * maxRad);
+                angles.Add(Mathf.Lerp(arcStartRad, maxRad, i / (float)steps));
 
             // Insert exact box-diagonal ray angles so radial fan edges wrap tightly around corners without rounding cutoffs.
             Vector2[] corners =
@@ -389,7 +391,7 @@ namespace Granny3OSP.UI
             {
                 float ca = Mathf.Atan2(-corners[c].x, corners[c].y);
                 if (ca < 0f) ca += Mathf.PI * 2f;
-                if (ca > 0.001f && ca < maxRad - 0.001f)
+                if (ca > arcStartRad + 0.001f && ca < maxRad - 0.001f)
                     angles.Add(ca);
             }
             angles.Sort();

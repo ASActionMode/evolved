@@ -22,7 +22,14 @@ public class R_Grandpa : MonoBehaviour
             Skin.material.mainTexture = lavaGrandpa;
             Skin.material.color = GrandpaDarken;
         }
-        if (Shotgun != null) Shotgun.SetActive(false);
+        EnemyController ec = EC != null ? EC.GetComponent<EnemyController>() : FindFirstObjectByType<EnemyController>();
+        bool showShotgun = ec == null || ec.GrandpaHasShotgun;
+        if (Shotgun != null)
+        {
+            Shotgun.SetActive(showShotgun);
+            if (showShotgun && Shotgun.TryGetComponent<Collider>(out var col))
+                col.enabled = true;
+        }
         StartCoroutine(TimerGo());
     }
 

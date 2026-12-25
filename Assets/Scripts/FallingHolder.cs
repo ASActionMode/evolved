@@ -154,6 +154,7 @@ public class FallingHolder : MonoBehaviour
 
             if (playerAnimation != null && LandBad != null)
             {
+                FacePlayerForward();
                 playerAnimation.Rewind(LandBad.name);
                 playerAnimation.Play(LandBad.name);
             }
@@ -167,6 +168,8 @@ public class FallingHolder : MonoBehaviour
             {
                 bool moderateFall = dropHeight >= 2.2f && LandBad != null;
                 string clipName = moderateFall ? LandBad.name : (Land != null ? Land.name : "playerLand");
+                if (moderateFall)
+                    FacePlayerForward();
                 if (playerAnimation.GetClip(clipName) != null)
                 {
                     playerAnimation.Rewind(clipName);
@@ -176,6 +179,14 @@ public class FallingHolder : MonoBehaviour
                     StartCoroutine(LockMovementDuringLandBad(LandBad.length > 0f ? LandBad.length : 1.0f));
             }
         }
+    }
+
+    private void FacePlayerForward()
+    {
+        if (FPS != null)
+            FPS.ResetRotation();
+        else
+            GetComponent<PlayerLook>()?.ResetLook();
     }
 
     private IEnumerator LockMovementDuringLandBad(float duration)

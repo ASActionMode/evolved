@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -32,12 +33,86 @@ public class AI_Alligator : MonoBehaviour
     private bool _dead;
     private Vector3 _patrolTarget;
     private float _patrolTimer;
+    private Vector3 _initialPos;
+    private Quaternion _initialRot;
+    private bool _hasInitialPose;
+    private readonly HashSet<TriggerLethalWater> _activeWaterTriggers = new HashSet<TriggerLethalWater>();
+    private Coroutine _sleepRoutine;
+
+    private void Awake()
+    {
+        _initialPos = transform.position;
+        _initialRot = transform.rotation;
+        _hasInitialPose = true;
+    }
 
     private void Start()
     {
         if (agent == null) agent = GetComponent<NavMeshAgent>();
         PlayClip("idle");
         PickPatrolPoint();
+    }
+
+    public void EnterWaterTrigger(TriggerLethalWater trigger)
+    {
+        if (trigger != null) _activeWaterTriggers.Add(trigger);
+        if (_sleepRoutine != null)
+        {
+            StopCoroutine(_sleepRoutine);
+            _sleepRoutine = null;
+        }
+        BeastAwaken();
+    }
+
+    public void ExitWaterTrigger(TriggerLethalWater trigger)
+    {
+        if (trigger != null) _activeWaterTriggers.Remove(trigger);
+        if (_activeWaterTriggers.Count == 0 && awakens && !_dead && !killingPlayer && _sleepRoutine == null)
+            _sleepRoutine = StartCoroutine(SleepAfterLeavingWater());
+    }
+
+    private IEnumerator SleepAfterLeavingWater()
+    {
+        yield return new WaitForSeconds(1.5f);
+        _sleepRoutine = null;
+        if (_activeWaterTriggers.Count == 0 && !_dead && !killingPlayer)
+            ResetAlligator();
+    }
+
+    public void ResetAlligator()
+    {
+        if (_dead) return;
+        StopAllCoroutines();
+        _activeWaterTriggers.Clear();
+        _sleepRoutine = null;
+        awakens = false;
+        onHunt = false;
+        killingPlayer = false;
+        hurt = false;
+
+        if (agent != null && agent.enabled && agent.isOnNavMesh)
+        {
+            agent.isStopped = true;
+            agent.ResetPath();
+        }
+        if (positionAnim != null)
+        {
+            positionAnim.Stop();
+            if (positionAnim.GetClip("startAnim") != null)
+            {
+                positionAnim.Rewind("startAnim");
+                positionAnim.Sample();
+            }
+        }
+        foreach (var r in GetComponentsInChildren<Renderer>(true))
+            r.enabled = false;
+        if (_hasInitialPose)
+        {
+            if (agent != null && agent.enabled && agent.isOnNavMesh)
+                agent.Warp(_initialPos);
+            transform.SetPositionAndRotation(_initialPos, _initialRot);
+        }
+        PlayClip("idle");
     }
 
     private bool EnsureAtAwakePointOnNavMesh()

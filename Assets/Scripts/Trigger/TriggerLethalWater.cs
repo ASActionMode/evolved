@@ -14,7 +14,7 @@ public class TriggerLethalWater : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             if (playerWater != null) AudioSource.PlayClipAtPoint(playerWater, other.transform.position);
-            alligator?.BeastAwaken();
+            if (alligator != null) alligator.EnterWaterTrigger(this);
         }
         else if (other.attachedRigidbody != null)
         {
@@ -25,5 +25,11 @@ public class TriggerLethalWater : MonoBehaviour
                 other.attachedRigidbody.linearVelocity = Vector3.zero;
             }
         }
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (other.CompareTag("Player") && alligator != null)
+            alligator.ExitWaterTrigger(this);
     }
 }

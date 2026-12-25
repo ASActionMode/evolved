@@ -118,7 +118,18 @@ public class ScreenEffects : MonoBehaviour
     private IEnumerator HurtPlayerS(bool playCameraAnimation)
     {
         Hurt = true;
-        if (playCameraAnimation && Camera != null && Camera.clip != null) Camera.Play();
+        if (playCameraAnimation && Camera != null)
+        {
+            if (Camera.GetClip("playerHurt") != null)
+            {
+                Camera.Rewind("playerHurt");
+                Camera.Play("playerHurt");
+            }
+            else if (Camera.clip != null && !string.Equals(Camera.clip.name, "PlayerRise", System.StringComparison.OrdinalIgnoreCase))
+            {
+                Camera.Play();
+            }
+        }
         yield return new WaitForSeconds(0.45f);
         Hurt = false;
     }

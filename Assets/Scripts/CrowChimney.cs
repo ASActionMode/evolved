@@ -32,9 +32,17 @@ public class CrowChimney : MonoBehaviour
     {
         if (body != null) oldRotation = body.localRotation;
         else oldRotation = transform.localRotation;
-        if (NestBird != null && NestBird.GetClip("idle_0") != null)
-            NestBird.Play("idle_0");
+        PlayNestClip("idle_0", "idle");
         if (ColliderPickUp != null) ColliderPickUp.SetActive(true);
+    }
+
+    private void PlayNestClip(string primary, string fallback = null)
+    {
+        if (NestBird == null) return;
+        string clipName = NestBird.GetClip(primary) != null ? primary
+            : (!string.IsNullOrEmpty(fallback) && NestBird.GetClip(fallback) != null ? fallback : null);
+        if (!string.IsNullOrEmpty(clipName))
+            NestBird.Play(clipName);
     }
 
     private void Update()
@@ -105,8 +113,8 @@ public class CrowChimney : MonoBehaviour
     {
         yield return new WaitForSeconds(6f);
         HurtTemp = false;
-        if (!Killed && NestBird != null && NestBird.GetClip("idle_0") != null)
-            NestBird.Play("idle_0");
+        if (!Killed)
+            PlayNestClip("idle_0", "idle");
     }
 
     public void KillAssBird()
@@ -124,8 +132,7 @@ public class CrowChimney : MonoBehaviour
     {
         if (Killed || HurtTemp || flewff || _returning) return;
         _returning = true;
-        if (NestBird != null && NestBird.GetClip("attack_0") != null)
-            NestBird.Play("attack_0");
+        PlayNestClip("attack_0", "attack");
         if (Audio != null && Attack != null)
             Audio.PlayOneShot(Attack);
         if (ScreenEffects != null)
@@ -137,8 +144,8 @@ public class CrowChimney : MonoBehaviour
     {
         yield return new WaitForSeconds(1.8f);
         _returning = false;
-        if (!Killed && !HurtTemp && NestBird != null && NestBird.GetClip("idle_0") != null)
-            NestBird.Play("idle_0");
+        if (!Killed && !HurtTemp)
+            PlayNestClip("idle_0", "idle");
     }
 
     private IEnumerator TimerWaitBirdReturn()
@@ -150,8 +157,7 @@ public class CrowChimney : MonoBehaviour
             if (ColliderPickUp != null) ColliderPickUp.SetActive(true);
             if (Flying != null && Flying.GetClip("FlyBack") != null)
                 Flying.Play("FlyBack");
-            if (NestBird != null && NestBird.GetClip("idle_0") != null)
-                NestBird.Play("idle_0");
+            PlayNestClip("idle_0", "idle");
         }
     }
 }
