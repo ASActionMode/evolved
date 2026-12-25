@@ -26,8 +26,9 @@ public class FootStep : MonoBehaviour
         }
         else
         {
-            bool limping = GameSettingsKeys.GetBool(GameSettingsKeys.LimpingEnabled, true);
-            pool = limping ? new[] { W1M, W2M, W3M, W4M, W5M } : new[] { W1, W2, W3, W4, W5 };
+            bool nightmare = GameSettingsKeys.GetBool(GameSettingsKeys.UnlockNightmare, false) &&
+                             GameSettingsKeys.GetBool(GameSettingsKeys.NightmareMode, false);
+            pool = nightmare ? new[] { W1M, W2M, W3M, W4M, W5M } : new[] { W1, W2, W3, W4, W5 };
         }
 
         AudioClip chosen = null;

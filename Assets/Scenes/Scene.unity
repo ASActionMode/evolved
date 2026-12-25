@@ -26238,7 +26238,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!1 &1521
 GameObject:
   m_ObjectHideFlags: 0
@@ -72895,7 +72895,7 @@ Transform:
   - {fileID: 4728}
   - {fileID: 4304}
   m_Father: {fileID: 4307}
-  m_LocalEulerAnglesHint: {x: 0, y: -0, z: -0}
+  m_LocalEulerAnglesHint: {x: 0.07249791, y: 0, z: 0}
 --- !u!4 &4256
 Transform:
   m_ObjectHideFlags: 0
@@ -73730,7 +73730,7 @@ Transform:
   m_Children:
   - {fileID: 4255}
   m_Father: {fileID: 4471}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 21.102316, y: 16.415752, z: 2.0940912}
 --- !u!4 &4308
 Transform:
   m_ObjectHideFlags: 0
@@ -80770,7 +80770,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4340}
-  m_LocalEulerAnglesHint: {x: -110.61057, y: -17.153082, z: -180}
+  m_LocalEulerAnglesHint: {x: 0.66759336, y: -154.99617, z: -4.4644}
 --- !u!4 &4747
 Transform:
   m_ObjectHideFlags: 0
@@ -246184,12 +246184,12 @@ RenderSettings:
   m_FogDensity: 0
   m_LinearFogStart: 24.9
   m_LinearFogEnd: 35
-  m_AmbientSkyColor: {r: 0, g: 0, b: 0, a: 1}
-  m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
-  m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
-  m_AmbientIntensity: 3.05
-  m_AmbientMode: 3
-  m_SubtractiveShadowColor: {r: 0, g: 0, b: 0, a: 1}
+  m_AmbientSkyColor: {r: 0.28, g: 0.33, b: 0.42, a: 1}
+  m_AmbientEquatorColor: {r: 0.24, g: 0.24, b: 0.27, a: 1}
+  m_AmbientGroundColor: {r: 0.14, g: 0.13, b: 0.13, a: 1}
+  m_AmbientIntensity: 1
+  m_AmbientMode: 1
+  m_SubtractiveShadowColor: {r: 0.18, g: 0.2, b: 0.26, a: 1}
   m_SkyboxMaterial: {fileID: 2100000, guid: abbe7a0b91d1b594e968d442c31ff9c7, type: 2}
   m_HaloStrength: 0
   m_FlareStrength: 0
@@ -570594,26 +570594,6 @@ MonoBehaviour:
   m_Script: {fileID: -91948227, guid: 2fa277733cf6e1533c5b7283121f7261, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_SerializedVersion: 0
-  m_AgentTypeID: 0
-  m_CollectObjects: 1
-  m_Size: {x: 19.6, y: 0.89, z: 21.63}
-  m_Center: {x: 0, y: 0, z: 0}
-  m_LayerMask:
-    serializedVersion: 2
-    m_Bits: 1
-  m_UseGeometry: 0
-  m_DefaultArea: 3
-  m_GenerateLinks: 0
-  m_IgnoreNavMeshAgent: 1
-  m_IgnoreNavMeshObstacle: 1
-  m_OverrideTileSize: 0
-  m_TileSize: 256
-  m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.16666667
-  m_MinRegionArea: 2
-  m_NavMeshData: {fileID: 23800000, guid: 2cf9c71594601db40b0445cf3f21f81a, type: 2}
-  m_BuildHeightMesh: 0
 --- !u!114 &12546
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -570626,26 +570606,6 @@ MonoBehaviour:
   m_Script: {fileID: -91948227, guid: 2fa277733cf6e1533c5b7283121f7261, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_SerializedVersion: 0
-  m_AgentTypeID: 0
-  m_CollectObjects: 1
-  m_Size: {x: 9, y: 0.89, z: 44.5}
-  m_Center: {x: 0, y: 0, z: 0}
-  m_LayerMask:
-    serializedVersion: 2
-    m_Bits: 1
-  m_UseGeometry: 0
-  m_DefaultArea: 3
-  m_GenerateLinks: 0
-  m_IgnoreNavMeshAgent: 1
-  m_IgnoreNavMeshObstacle: 1
-  m_OverrideTileSize: 0
-  m_TileSize: 256
-  m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.16666667
-  m_MinRegionArea: 2
-  m_NavMeshData: {fileID: 23800000, guid: 41508d9c5e0142441b26cf3ac3f6104e, type: 2}
-  m_BuildHeightMesh: 0
 --- !u!114 &12547
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -570658,26 +570618,6 @@ MonoBehaviour:
   m_Script: {fileID: -91948227, guid: 2fa277733cf6e1533c5b7283121f7261, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_SerializedVersion: 0
-  m_AgentTypeID: 0
-  m_CollectObjects: 0
-  m_Size: {x: 9, y: 0.89, z: 44.5}
-  m_Center: {x: 0, y: 0, z: 0}
-  m_LayerMask:
-    serializedVersion: 2
-    m_Bits: 1024
-  m_UseGeometry: 1
-  m_DefaultArea: 0
-  m_GenerateLinks: 1
-  m_IgnoreNavMeshAgent: 1
-  m_IgnoreNavMeshObstacle: 1
-  m_OverrideTileSize: 0
-  m_TileSize: 256
-  m_OverrideVoxelSize: 1
-  m_VoxelSize: 0.18
-  m_MinRegionArea: 20
-  m_NavMeshData: {fileID: 23800000, guid: 93a0722d71b405a44aeff89d2be50c7f, type: 2}
-  m_BuildHeightMesh: 0
 --- !u!114 &12548
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -577660,7 +577600,7 @@ MonoBehaviour:
   ShotgunHandPipes: {fileID: 8174}
   ShotgunHandMain_ZeroPos: {x: 0, y: -0.109, z: 0.092}
   ShotgunHandMain_ZeroRot: {x: 72.200005, y: 332.2, z: 356.30002}
-  EmptyGun: {fileID: 8300000, guid: 0dc9f0faf7db6b24ca57291367e0dcec, type: 3}
+  EmptyGun: {fileID: 8300000, guid: 83353cc60ba33804ca252383757854d9, type: 3}
   ShootHead: {fileID: 11579}
   BloodEffect: {fileID: 1709254077376921, guid: 21a2deebaa20e7641a1a24f0066803c3, type: 3}
   ExplosionGas: {fileID: 1709254077376921, guid: c58875bfffb7b3344b8505c10fb09c51, type: 3}
@@ -592218,6 +592158,7 @@ MonoBehaviour:
   Ray2: {fileID: 12657}
   fsPlayer: {fileID: 12672}
   playerAnimation: {fileID: 11579}
+  Land: {fileID: 0}
   LandBad: {fileID: 7400000, guid: c3b613a35dfbcae46ab9fd4687961d3e, type: 2}
   FallDurationHold: 0.47
   FallChecker: 0.2
@@ -602116,7 +602057,7 @@ MonoBehaviour:
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: I need kirk
+          m_StringArgument: Maybe I can place something here
           m_BoolArgument: 0
         m_CallState: 2
 --- !u!114 &13245
@@ -603400,7 +603341,7 @@ MonoBehaviour:
   log: {fileID: 10754}
   player: {fileID: 4471}
   playerHead: {fileID: 4728}
-  pointRadius: 5
+  pointRadius: 2.5
   body: {fileID: 5570}
   oldRotation: {x: 0, y: 0, z: 0, w: 0}
 --- !u!114 &13327
@@ -611775,6 +611716,7 @@ MonoBehaviour:
   flameThrowerTop: {fileID: 4124}
   gasSFX: {fileID: 3788}
   valveGas: {fileID: 4079}
+  valveTurned: 0
   valveGasOn: 0
   insideBalloon: 0
   fieryCollision: {fileID: 11117}
@@ -611787,10 +611729,12 @@ MonoBehaviour:
   timerInflateOff: 25
   ballonPart1: {fileID: 3838}
   ballonPart2: {fileID: 3995}
+  basketPlacedObject: {fileID: 0}
   floating: 0
   E: {fileID: 13663}
   AI1: {fileID: 13341}
   AI2: {fileID: 12772}
+  sitInteractDistance: 3.5
 --- !u!114 &13578
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -615408,6 +615352,7 @@ MonoBehaviour:
   stoneLavaSprite: {fileID: 21300000, guid: fca31eab3d471154a9cf2d3f03e4440f, type: 2}
   stoneIceSprite: {fileID: 21300000, guid: 80ef07f2a25ff7345b18694eb087184a, type: 2}
   stonePowerSprite: {fileID: 21300000, guid: 621051fdb4babdf45ae81949855b4d14, type: 2}
+  lockpickMeterSprite: {fileID: 0}
 --- !u!114 &220153641
 MonoBehaviour:
   m_ObjectHideFlags: 0

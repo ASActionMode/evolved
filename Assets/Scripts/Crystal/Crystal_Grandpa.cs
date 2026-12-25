@@ -7,6 +7,13 @@ public class Crystal_Grandpa : MonoBehaviour
 
     private void Start()
     {
-        if (Shotgun != null) Shotgun.SetActive(false);
+        EnemyController ec = EC != null ? EC.GetComponent<EnemyController>() : FindFirstObjectByType<EnemyController>();
+        bool showShotgun = ec == null || ec.GrandpaHasShotgun;
+        if (Shotgun != null)
+        {
+            Shotgun.SetActive(showShotgun);
+            if (showShotgun && Shotgun.TryGetComponent<Collider>(out var col))
+                col.enabled = true;
+        }
     }
 }

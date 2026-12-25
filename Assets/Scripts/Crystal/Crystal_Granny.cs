@@ -6,6 +6,7 @@ public class Crystal_Granny : MonoBehaviour
 
     private void Start()
     {
-        if (bat != null) bat.SetActive(true);
+        if (bat != null)
+            bat.SetActive(!EnemyController.IsGrannySlingshotMode());
     }
 }

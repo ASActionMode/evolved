@@ -15,6 +15,8 @@ public class Freeze_Granny : MonoBehaviour
 
     private void Start()
     {
+        if (bat != null && EnemyController.IsGrannySlingshotMode())
+            bat.SetActive(false);
         StartCoroutine(KillAll());
     }
 

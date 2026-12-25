@@ -50,6 +50,7 @@ public class AI_Grandpa : MonoBehaviour
     public Eyes_Grandpa EnemyVision;
     public bool IsDying;
     public GameObject Shotgun;
+    public bool HasShotgun = true;
     public bool CaughtPlayer;
     public bool IsOpeningDoor;
     public bool IsSearching;
@@ -126,9 +127,16 @@ public class AI_Grandpa : MonoBehaviour
     private void Start()
     {
         if (Agent == null) Agent = GetComponent<NavMeshAgent>();
+        if (EC != null) HasShotgun = EC.GrandpaHasShotgun;
+        if (Shotgun != null)
+        {
+            Shotgun.tag = "shotgun";
+            Shotgun.SetActive(HasShotgun);
+        }
 
         EnsureHeadLookController();
         ApplyDifficultySettings();
+        UpdateHeldShotgun();
     }
 
     private void EnsureHeadLookController()
@@ -291,7 +299,10 @@ public class AI_Grandpa : MonoBehaviour
         if (FootstepS != null)
             FootstepS.volume = PlacingTrap || IsOpeningDoor ? FootstepS.volume - Time.deltaTime * 1.5f : 1f;
 
-        if (Shotgun != null && Shotgun.activeSelf && !IsShooting && EnemyVision != null && EnemyVision.Seeing &&
+        if (!HasShotgun)
+            CheckPickupDroppedShotgun();
+
+        if (HasShotgun && Shotgun != null && Shotgun.activeSelf && !IsShooting && EnemyVision != null && EnemyVision.Seeing &&
             IsChasing && !blockedByFall && !PlayerStatus.HidingUnderThings)
         {
             TimerShoot += Time.deltaTime;
@@ -699,9 +710,73 @@ public class AI_Grandpa : MonoBehaviour
         if (IsWalking) ChooseWaypoint();
     }
 
+    public void SetHasShotgun(bool hasShotgun)
+    {
+        HasShotgun = hasShotgun;
+        if (!hasShotgun)
+        {
+            IsShooting = false;
+            TimerShoot = 0f;
+        }
+        if (Shotgun != null)
+            Shotgun.SetActive(hasShotgun);
+        UpdateHeldShotgun();
+    }
+
+    private void CheckPickupDroppedShotgun()
+    {
+        if (HasShotgun || dizzy || IsDying || CaughtPlayer || (PlayerStatus != null && PlayerStatus.Killed))
+            return;
+
+        Collider[] hits = Physics.OverlapSphere(transform.position + Vector3.up * 0.5f, 4.2f, (1 << 0) | (1 << 7), QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider col = hits[i];
+            if (col == null) continue;
+
+            GameObject target = col.CompareTag("shotgun") ? col.gameObject : null;
+            if (target == null || !target.activeInHierarchy || target == Shotgun) continue;
+            if (EC != null && target == EC.ShotgunGrandpaBed) continue;
+            if (target.GetComponentInParent<AI_Grandpa>() != null ||
+                target.GetComponentInParent<R_Grandpa>() != null ||
+                target.GetComponentInParent<Freeze_Grandpa>() != null ||
+                target.GetComponentInParent<Crystal_Grandpa>() != null)
+                continue;
+
+            Vector3 toItem = target.transform.position - transform.position;
+            if (Mathf.Abs(toItem.y) > 2.5f) continue;
+
+            Vector3 flat = new Vector3(toItem.x, 0f, toItem.z);
+            float flatDist = flat.magnitude;
+            bool inFrontOrVeryClose = flatDist <= 1.8f || (flatDist <= 4.0f && Vector3.Dot(transform.forward, flat / flatDist) > 0.15f);
+            if (!inFrontOrVeryClose) continue;
+
+            Vector3 eyePos = transform.position + Vector3.up * 1.1f;
+            Vector3 itemPos = target.transform.position + Vector3.up * 0.15f;
+            const int wallMask = ~((1 << 2) | (1 << 7) | (1 << 8) | (1 << 13) | (1 << 20));
+            if (Physics.Linecast(eyePos, itemPos, out RaycastHit losHit, wallMask, QueryTriggerInteraction.Ignore))
+            {
+                if (losHit.collider.gameObject != target && !losHit.collider.transform.IsChildOf(target.transform))
+                    continue;
+            }
+
+            target.SetActive(false);
+            Destroy(target);
+            if (EC != null) EC.SetGrandpaHasShotgun(true);
+            else SetHasShotgun(true);
+            break;
+        }
+    }
+
     private void UpdateHeldShotgun()
     {
         if (Shotgun == null) return;
+        if (!HasShotgun)
+        {
+            if (Shotgun.activeSelf) Shotgun.SetActive(false);
+            return;
+        }
+        Shotgun.tag = "shotgun";
         bool holding = !dizzy && !IsDying;
         var col = Shotgun.GetComponent<Collider>();
         if (col != null) col.enabled = !holding;
@@ -855,6 +930,9 @@ public class AI_Grandpa : MonoBehaviour
         }
 
         ApplyDifficultySettings();
+        if (EC != null) HasShotgun = EC.GrandpaHasShotgun;
+        if (Shotgun != null) Shotgun.SetActive(HasShotgun);
+        UpdateHeldShotgun();
         PlayClip(Idle, 1f);
         EnsureAgentOnNavMesh();
         ChooseWaypoint();

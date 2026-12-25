@@ -29,6 +29,18 @@ public class BGManager : MonoBehaviour
         if (ChaseNormal != null) ChaseNormal.mute = !musicOn;
     }
 
+    public void ResetToHouse(bool immediate = true)
+    {
+        InHouse = true;
+        InOutside = false;
+        InFacility = false;
+        if (immediate)
+        {
+            if (Outside != null) Outside.volume = 0f;
+            if (Facility != null) Facility.volume = 0f;
+        }
+    }
+
     private void Update()
     {
         if (!CanFade) return;

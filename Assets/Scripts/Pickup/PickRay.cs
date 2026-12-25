@@ -147,6 +147,7 @@ public class PickRay : MonoBehaviour
 
     private AudioSource _audio;
     private bool _slingCooldown;
+    private bool _shotgunInitialized;
     private Coroutine _needHintRoutine;
     private RaycastHit _currentHit;
     private bool _hasHit;
@@ -296,21 +297,28 @@ public class PickRay : MonoBehaviour
             }
             else if (_currentHit.collider.CompareTag("ammo"))
             {
+                bool holdingShotgun = ShotgunPickHand != null && ShotgunPickHand.activeInHierarchy;
                 canPick = true;
                 highlight = "Shotgun ammo";
-                if (interactPressed && AmmoAmount < 2f)
+                if (interactPressed)
                 {
-                    AmmoAmount = 2f;
-                    _currentHit.collider.gameObject.SetActive(false);
-                    if (_audio != null && PickUp != null) _audio.PlayOneShot(PickUp);
-                    if (ShotgunPickHand != null && ShotgunPickHand.activeInHierarchy &&
-                        ShotgunPickHand.TryGetComponent<Animation>(out var sgAnim))
+                    if (!holdingShotgun)
                     {
-                        string loadClip = sgAnim.GetClip("Load_0") != null ? "Load_0" : (sgAnim.GetClip("Reload") != null ? "Reload" : null);
-                        if (!string.IsNullOrEmpty(loadClip))
+                        TimedTextInitiate("I need the shotgun");
+                    }
+                    else if (AmmoAmount < 2f)
+                    {
+                        AmmoAmount = 2f;
+                        _currentHit.collider.gameObject.SetActive(false);
+                        if (_audio != null && PickUp != null) _audio.PlayOneShot(PickUp);
+                        if (ShotgunPickHand.TryGetComponent<Animation>(out var sgAnim))
                         {
-                            sgAnim.Rewind(loadClip);
-                            sgAnim.Play(loadClip);
+                            string loadClip = sgAnim.GetClip("Load_0") != null ? "Load_0" : (sgAnim.GetClip("Reload") != null ? "Reload" : null);
+                            if (!string.IsNullOrEmpty(loadClip))
+                            {
+                                sgAnim.Rewind(loadClip);
+                                sgAnim.Play(loadClip);
+                            }
                         }
                     }
                 }
@@ -341,6 +349,13 @@ public class PickRay : MonoBehaviour
                         PlaySlingshotReloadVisual();
                 }
             }
+            else if (IsEnemySlingshot(go))
+            {
+                canPick = true;
+                highlight = "Slingshot";
+                if (interactPressed)
+                    PickEnemySlingshot(go);
+            }
             else
             {
                 ItemDefs def = MatchItemDef(go);
@@ -354,6 +369,15 @@ public class PickRay : MonoBehaviour
                         if (slingShotHand != null) slingShotHand.SetActive(false);
                         Inventory.PickupItem(def.itemName, go);
                         OnSpecialItemPicked(def.itemName);
+                        if (def.itemName.Equals("Slingshot", System.StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (EnemyControl == null) EnemyControl = Object.FindFirstObjectByType<EnemyController>();
+                            if (EnemyControl != null && go == EnemyControl.GrannyDeathDroppedSlingshot)
+                            {
+                                EnemyControl.GrannyDeathDroppedSlingshot = null;
+                                EnemyControl.SetGrannyHasSlingshot(false);
+                            }
+                        }
                     }
                 }
                 else if (TryCheckWorldInteraction(go, out highlight, false))
@@ -382,9 +406,26 @@ public class PickRay : MonoBehaviour
         if (go == null) return false;
         if (Inventory == null) Inventory = Object.FindFirstObjectByType<Inventory>();
         if (go.CompareTag("shotgun") || go.CompareTag("ammo")) return true;
+        if (IsEnemySlingshot(go)) return true;
         if (go.name.Equals("LockpickOnTheGround", System.StringComparison.OrdinalIgnoreCase)) return true;
         if (IsStonePickable(go)) return true;
         return MatchItemDef(go) != null;
+    }
+
+    private static bool IsEnemySlingshot(GameObject go)
+    {
+        return go != null && go.name.Equals("SlingshotHandGranny", System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void PickEnemySlingshot(GameObject worldSlingshot)
+    {
+        DropShotgunIfHolding();
+        if (slingShotHand != null) slingShotHand.SetActive(false);
+        if (worldSlingshot != null) worldSlingshot.SetActive(false);
+        Inventory?.PickupItem("Slingshot", null);
+        OnSpecialItemPicked("Slingshot");
+        if (EnemyControl == null) EnemyControl = Object.FindFirstObjectByType<EnemyController>();
+        EnemyControl?.SetGrannyHasSlingshot(false);
     }
 
     private static bool IsStonePickable(GameObject go)
@@ -485,6 +526,40 @@ public class PickRay : MonoBehaviour
     private bool TryCheckWorldInteraction(GameObject go, out string prompt, bool execute)
     {
         prompt = "";
+
+        if (go.name == "BarrelWithWater")
+        {
+            bool holdingVase1 = Inventory != null && Inventory.IsHolding("Vase");
+            bool holdingVase2 = Inventory != null && Inventory.IsHolding("Vase2");
+            prompt = (holdingVase1 && !vase1Filled) || (holdingVase2 && !vase2Filled)
+                ? "Fill with water"
+                : "Water barrel";
+            if (execute)
+            {
+                if (holdingVase1 || holdingVase2)
+                {
+                    bool alreadyFilled = holdingVase1 ? vase1Filled : vase2Filled;
+                    if (alreadyFilled)
+                    {
+                        TimedTextInitiate("Already filled with water");
+                    }
+                    else
+                    {
+                        if (holdingVase1) vase1Filled = true;
+                        else vase2Filled = true;
+
+                        var barrelAudio = go.GetComponent<AudioSource>();
+                        if (barrelAudio != null) barrelAudio.Play();
+                        TimedTextInitiate("Filled vase with water");
+                    }
+                }
+                else
+                {
+                    TimedTextInitiate("I need a vase to fill with water");
+                }
+            }
+            return true;
+        }
 
         if (WJ != null && (go == WJ.windowOld || go == WJ.windowBroken || go == WJ.windowCollision ||
                            go.name == "SubwayCrowbarRoomWindow" || go.name == "SubwayCrowbarRoomCollisionWindowGlass"))
@@ -649,10 +724,13 @@ public class PickRay : MonoBehaviour
 
         if (coco != null || guilAnim != null)
         {
+            if (guilAnim != null && guilAnim.IsRunning)
+                return false;
+
             if (coco != null && !coco.IsCoconutSliced)
             {
                 bool holdingCoco = Inventory != null && Inventory.IsHolding("Coconut");
-                prompt = holdingCoco ? "Cut coconut" : "Coconut cutter";
+                prompt = holdingCoco ? "Cut Coconut" : "A Guillotine";
                 if (execute)
                 {
                     if (holdingCoco)
@@ -711,17 +789,26 @@ public class PickRay : MonoBehaviour
         string name = go.name;
         if (name == "VasePlacementCollider1" || name == "VasePlacementCollider2")
         {
+            bool v1 = name == "VasePlacementCollider1";
+            if ((v1 && DL != null && DL.vaseGrannyFilled) || (!v1 && DL != null && DL.vaseGrandpaFilled))
+                return false;
+
             prompt = "Place vase";
             if (execute)
             {
-                bool v1 = name == "VasePlacementCollider1";
                 string req = v1 ? "Vase" : "Vase2";
                 if (Inventory != null && Inventory.IsHolding(req))
                 {
+                    bool isFilled = v1 ? vase1Filled : vase2Filled;
+                    if (!isFilled)
+                    {
+                        TimedTextInitiate("I need to fill the vase with water");
+                        return true;
+                    }
+
                     Inventory.ConsumeHeldItem();
                     if (v1)
                     {
-                        vase1Filled = true;
                         if (DL != null)
                         {
                             DL.vaseGrannyFilled = true;
@@ -730,7 +817,6 @@ public class PickRay : MonoBehaviour
                     }
                     else
                     {
-                        vase2Filled = true;
                         if (DL != null)
                         {
                             DL.vaseGrandpaFilled = true;
@@ -763,7 +849,13 @@ public class PickRay : MonoBehaviour
     {
         Inventory?.DropLogic();
         if (worldShotgun != null) worldShotgun.SetActive(false);
-        if (AmmoAmount <= 0f) AmmoAmount = 2f;
+        if (EnemyControl == null) EnemyControl = Object.FindFirstObjectByType<EnemyController>();
+        EnemyControl?.SetGrandpaHasShotgun(false);
+        if (!_shotgunInitialized)
+        {
+            _shotgunInitialized = true;
+            if (AmmoAmount <= 0f) AmmoAmount = 2f;
+        }
         if (ShotgunPickHand != null)
         {
             ShotgunPickHand.SetActive(true);
@@ -790,11 +882,12 @@ public class PickRay : MonoBehaviour
     {
         if (AmmoAmount <= 0f)
         {
-            if (_audio != null && EmptyGun != null) _audio.PlayOneShot(EmptyGun);
-            if (ShotgunPickHand != null && ShotgunPickHand.TryGetComponent<Animation>(out var emptyAnim) && emptyAnim.GetClip("ShootShootyEmpty") != null)
+            if (EmptyGun != null)
             {
-                emptyAnim.Rewind("ShootShootyEmpty");
-                emptyAnim.Play("ShootShootyEmpty");
+                AudioSource clickSrc = (ShotgunPickHand != null && ShotgunPickHand.TryGetComponent<AudioSource>(out var handAudio))
+                    ? handAudio
+                    : _audio;
+                if (clickSrc != null) clickSrc.PlayOneShot(EmptyGun);
             }
             return;
         }
@@ -802,7 +895,9 @@ public class PickRay : MonoBehaviour
         AmmoAmount -= 1f;
         if (ShotgunPickHand != null && ShotgunPickHand.TryGetComponent<Animation>(out var sgAnim))
         {
-            string shootClip = sgAnim.GetClip("ShootShooty") != null ? "ShootShooty" : (AmmoAmount <= 0f && sgAnim.GetClip("ShootShootyEmpty") != null ? "ShootShootyEmpty" : null);
+            string shootClip = AmmoAmount <= 0f && sgAnim.GetClip("ShootShootyEmpty") != null
+                ? "ShootShootyEmpty"
+                : (sgAnim.GetClip("ShootShooty") != null ? "ShootShooty" : null);
             if (!string.IsNullOrEmpty(shootClip))
             {
                 sgAnim.Rewind(shootClip);

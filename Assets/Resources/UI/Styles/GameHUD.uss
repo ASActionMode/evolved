@@ -132,7 +132,7 @@
 .stone-container {
     position: absolute;
     left: 50%;
-    bottom: 132px;
+    top: 28px;
     width: 320px;
     margin-left: -160px;
     flex-direction: row;

@@ -51,6 +51,7 @@ public class AI_Granny : MonoBehaviour
     public MeshRenderer RGBat;
     public GameObject slingshotWP;
     public bool EquippedWP;
+    public bool HasSlingshot = true;
     public bool Throwing;
     public float TimerShoot;
     public float TimerMaxShoot = 3.5f;
@@ -213,12 +214,44 @@ public class AI_Granny : MonoBehaviour
 
     private void ApplyWeaponMode()
     {
-        bool slingMode = GameSettingsKeys.GetBool(GameSettingsKeys.UnlockGrannyWP, false) &&
-                         GameSettingsKeys.GetBool(GameSettingsKeys.GrannyWeapon, false);
-        EquippedWP = slingMode;
-        if (NormalWeapon != null) NormalWeapon.SetActive(!slingMode);
-        if (slingshotWP != null) slingshotWP.SetActive(slingMode);
-        if (RGBat != null) RGBat.enabled = !slingMode;
+        bool slingMode = EnemyController.IsGrannySlingshotMode();
+        if (slingMode)
+        {
+            if (EC != null) HasSlingshot = EC.GrannyHasSlingshot;
+            EquippedWP = HasSlingshot;
+            if (NormalWeapon != null) NormalWeapon.SetActive(false);
+            if (slingshotWP != null) slingshotWP.SetActive(HasSlingshot);
+            if (RGBat != null) RGBat.enabled = false;
+        }
+        else
+        {
+            HasSlingshot = false;
+            EquippedWP = false;
+            if (NormalWeapon != null) NormalWeapon.SetActive(true);
+            if (slingshotWP != null) slingshotWP.SetActive(false);
+            if (RGBat != null) RGBat.enabled = true;
+        }
+        UpdateHeldWeapon();
+    }
+
+    public void SetHasSlingshot(bool hasSlingshot)
+    {
+        bool slingMode = EnemyController.IsGrannySlingshotMode();
+        HasSlingshot = slingMode && hasSlingshot;
+        EquippedWP = HasSlingshot;
+        if (!HasSlingshot)
+        {
+            Throwing = false;
+            TimerShoot = 0f;
+        }
+        if (slingMode)
+        {
+            if (NormalWeapon != null) NormalWeapon.SetActive(false);
+            if (RGBat != null) RGBat.enabled = false;
+        }
+        if (slingshotWP != null)
+            slingshotWP.SetActive(HasSlingshot);
+        UpdateHeldWeapon();
     }
 
     private void SetLookTarget(Transform target)
@@ -348,7 +381,10 @@ public class AI_Granny : MonoBehaviour
         if (FootstepS != null)
             FootstepS.volume = PlacingTrap || IsOpeningDoor ? FootstepS.volume - Time.deltaTime * 1.5f : 1f;
 
-        bool slingshotEquipped = EquippedWP || (slingshotWP != null && slingshotWP.activeSelf);
+        if (!HasSlingshot && EnemyController.IsGrannySlingshotMode())
+            CheckPickupDroppedSlingshot();
+
+        bool slingshotEquipped = HasSlingshot && slingshotWP != null && slingshotWP.activeSelf;
         if (slingshotEquipped && !Throwing && EnemyVision != null && EnemyVision.Seeing && IsChasing &&
             !blockedByFall && !PlayerStatus.HidingUnderThings)
         {
@@ -823,9 +859,64 @@ public class AI_Granny : MonoBehaviour
         if (PianoSing != null) PianoSing.SetActive(AtPiano);
     }
 
+    private void CheckPickupDroppedSlingshot()
+    {
+        if (HasSlingshot || !EnemyController.IsGrannySlingshotMode() || dizzy || IsDying || CaughtPlayer || (PlayerStatus != null && PlayerStatus.Killed))
+            return;
+
+        Collider[] hits = Physics.OverlapSphere(transform.position + Vector3.up * 0.5f, 4.2f, (1 << 0) | (1 << 7), QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider col = hits[i];
+            if (col == null) continue;
+
+            var seed = col.GetComponentInParent<ItemSeedData>();
+            if (seed == null || !string.Equals(seed.itemName, "Slingshot", System.StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            GameObject target = seed.gameObject;
+            if (!target.activeInHierarchy || target == slingshotWP) continue;
+            if (target.GetComponentInParent<AI_Granny>() != null ||
+                target.GetComponentInParent<R_Granny>() != null ||
+                target.GetComponentInParent<Freeze_Granny>() != null ||
+                target.GetComponentInParent<Crystal_Granny>() != null)
+                continue;
+
+            Vector3 toItem = target.transform.position - transform.position;
+            if (Mathf.Abs(toItem.y) > 2.5f) continue;
+
+            Vector3 flat = new Vector3(toItem.x, 0f, toItem.z);
+            float flatDist = flat.magnitude;
+            bool inFrontOrVeryClose = flatDist <= 1.8f || (flatDist <= 4.0f && Vector3.Dot(transform.forward, flat / flatDist) > 0.15f);
+            if (!inFrontOrVeryClose) continue;
+
+            Vector3 eyePos = transform.position + Vector3.up * 1.1f;
+            Vector3 itemPos = target.transform.position + Vector3.up * 0.15f;
+            const int wallMask = ~((1 << 2) | (1 << 7) | (1 << 8) | (1 << 13) | (1 << 20));
+            if (Physics.Linecast(eyePos, itemPos, out RaycastHit losHit, wallMask, QueryTriggerInteraction.Ignore))
+            {
+                if (losHit.collider.gameObject != target && !losHit.collider.transform.IsChildOf(target.transform))
+                    continue;
+            }
+
+            target.SetActive(false);
+            if (EC != null && EC.GrannyDeathDroppedSlingshot == target)
+                EC.GrannyDeathDroppedSlingshot = null;
+            Destroy(target);
+            if (EC != null) EC.SetGrannyHasSlingshot(true);
+            else SetHasSlingshot(true);
+            break;
+        }
+    }
+
     private void UpdateHeldWeapon()
     {
         if (slingshotWP == null) return;
+        if (!HasSlingshot || !EnemyController.IsGrannySlingshotMode())
+        {
+            if (slingshotWP.activeSelf) slingshotWP.SetActive(false);
+            return;
+        }
         bool holding = !dizzy && !IsDying;
         var col = slingshotWP.GetComponent<Collider>();
         if (col != null) col.enabled = !holding;
@@ -987,6 +1078,7 @@ public class AI_Granny : MonoBehaviour
         }
 
         ApplyDifficultySettings();
+        ApplyWeaponMode();
         PlayClip(Idle, 1f);
         EnsureAgentOnNavMesh();
         ChooseWaypoint();

@@ -242,12 +242,12 @@
       "url": "https://packages.unity.com"
     },
     "com.unity.services.deployment": {
-      "version": "1.7.2",
+      "version": "1.8.0",
       "depth": 1,
       "source": "registry",
       "dependencies": {
-        "com.unity.services.core": "1.15.1",
-        "com.unity.services.deployment.api": "1.1.2"
+        "com.unity.services.core": "1.19.0",
+        "com.unity.services.deployment.api": "1.1.3"
       },
       "url": "https://packages.unity.com"
     },

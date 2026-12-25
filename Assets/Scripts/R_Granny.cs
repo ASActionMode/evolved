@@ -28,6 +28,17 @@ public class R_Granny : MonoBehaviour
             Skin.material.mainTexture = lavaGranny;
             Skin.material.color = GrannyDarken;
         }
+        EnemyController ec = EC != null ? EC.GetComponent<EnemyController>() : FindFirstObjectByType<EnemyController>();
+        bool slingMode = EnemyController.IsGrannySlingshotMode();
+        bool showSling = slingMode && (ec == null || ec.GrannyHasSlingshot);
+        if (bat != null && slingMode)
+            bat.SetActive(false);
+        if (slingWP != null)
+        {
+            slingWP.SetActive(showSling);
+            if (showSling && slingWP.TryGetComponent<Collider>(out var col))
+                col.enabled = true;
+        }
         StartCoroutine(TimerGo());
     }
 
