@@ -9,6 +9,18 @@ public class DeathRagdoll : MonoBehaviour
     private void Start()
     {
         if (Electrify != null) Electrify.SetActive(ElectricDeath);
-        if (Anim != null && Anim.clip != null) Anim.Play();
+        if (Anim != null)
+        {
+            if (ElectricDeath && Anim.clip != null)
+            {
+                Anim.Rewind();
+                Anim.Play();
+            }
+            else
+            {
+                Anim.Stop();
+                Anim.enabled = false;
+            }
+        }
     }
 }

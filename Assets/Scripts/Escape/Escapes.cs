@@ -99,12 +99,12 @@ public class Escapes : MonoBehaviour
         EscapeCoinsEarn();
     }
 
-    private void PositionEnemies(Transform gPos, Transform gpPos, Transform sPos, string grannyClip = "Granny_Idle", string grandpaClip = "Grandpa_Idle")
+    private void PositionEnemies(Transform gPos, Transform gpPos, Transform sPos, string grannyClip = "Granny_Suspicious", string grandpaClip = "Grandpa_Suspicious")
     {
         GameObject gObj = Granny != null ? Granny : GrannyS;
         GameObject gpObj = Grandpa != null ? Grandpa : GrandpaS;
-        CutsceneUtility.PlaceCutsceneCharacter(gObj, gPos, grannyClip);
-        CutsceneUtility.PlaceCutsceneCharacter(gpObj, gpPos, grandpaClip);
+        CutsceneUtility.PlaceCutsceneCharacter(gObj, gPos, grannyClip, WrapMode.Loop);
+        CutsceneUtility.PlaceCutsceneCharacter(gpObj, gpPos, grandpaClip, WrapMode.Loop);
         CutsceneUtility.PlaceCutsceneCharacter(slendrina, sPos);
     }
 
@@ -113,7 +113,10 @@ public class Escapes : MonoBehaviour
         BeginEscapeSequence("Gate");
         CutsceneUtility.ActivateCutsceneRoot(cutsceneGateCam);
         if (escapeGateMusic != null) escapeGateMusic.SetActive(true);
-        PositionEnemies(PosGrannyEndGate, PosGrandpaEndGate, posSlendrinaGateEnd, "Granny_Suspicious", "Grandpa_Suspicious");
+        var grindAnim = FindFirstObjectByType<SpecificAnimInitiate>();
+        if (grindAnim != null && grindAnim.Anim != null && grindAnim.Anim.GetClip("GrindOpenEscape") != null)
+            CutsceneUtility.PlayAnimationClip(grindAnim.Anim, "GrindOpenEscape", WrapMode.ClampForever);
+        PositionEnemies(PosGrannyEndGate, PosGrandpaEndGate, posSlendrinaGateEnd, "Granny_Attack", "Grandpa_Attack");
         StartCoroutine(WaitGate());
     }
 
@@ -123,9 +126,9 @@ public class Escapes : MonoBehaviour
         if (cutsceneCamTrainEscaped != null) cutsceneCamTrainEscaped.SetActive(false);
         CutsceneUtility.ActivateCutsceneRoot(cutsceneCamTrain);
         if (escapeTrainMusic != null) escapeTrainMusic.SetActive(true);
-        CutsceneUtility.PlayAnimationClip(trainAnim);
-        CutsceneUtility.PlayAnimationClip(acceleratorAnim, "AcceleratorForward");
-        PositionEnemies(PosGrannyEndTrain, PosGrandpaEndTrain, posSlendrinaTrainEnd, "Granny_Suspicious", "Grandpa_Suspicious");
+        CutsceneUtility.PlayAnimationClip(trainAnim, null, WrapMode.ClampForever);
+        CutsceneUtility.PlayAnimationClip(acceleratorAnim, "AcceleratorForward", WrapMode.ClampForever);
+        PositionEnemies(PosGrannyEndTrain, PosGrandpaEndTrain, posSlendrinaTrainEnd, "Granny_Attack", "Grandpa_Attack");
         StartCoroutine(WaitTrain());
     }
 
@@ -137,11 +140,11 @@ public class Escapes : MonoBehaviour
         {
             var anim = BL.GetComponent<Animation>();
             if (anim != null && anim.GetClip("BalloonUp") != null)
-                anim.Play("BalloonUp");
+                CutsceneUtility.PlayAnimationClip(anim, "BalloonUp", WrapMode.ClampForever);
         }
         if (escapeBalloonMusic != null) escapeBalloonMusic.SetActive(true);
         if (playerSilhouette != null) playerSilhouette.SetActive(true);
-        PositionEnemies(PosGrannyEndBalloon, PosGrandpaEndBalloon, posSlendrinaBalloonEnd);
+        PositionEnemies(PosGrannyEndBalloon, PosGrandpaEndBalloon, posSlendrinaBalloonEnd, "Granny_Suspicious", "Grandpa_Suspicious");
         StartCoroutine(WaitBalloon());
     }
 
@@ -163,9 +166,9 @@ public class Escapes : MonoBehaviour
         }
         if (escapeSubmarineMusic != null) escapeSubmarineMusic.SetActive(true);
         if (submarineObjectTop != null)
-            CutsceneUtility.PlayAnimationClip(submarineObjectTop.GetComponent<Animation>());
+            CutsceneUtility.PlayAnimationClip(submarineObjectTop.GetComponent<Animation>(), null, WrapMode.ClampForever);
         CutsceneUtility.PlaceCutsceneCharacter(slenderEnemy, slenderEndPosition);
-        PositionEnemies(PosGrannyEndSubmarine, PosGrandpaEndSubmarine, posSlendrinaSubmarine);
+        PositionEnemies(PosGrannyEndSubmarine, PosGrandpaEndSubmarine, posSlendrinaSubmarine, "Granny_Suspicious", "Grandpa_Suspicious");
         StartCoroutine(WaitSubmarine());
     }
 

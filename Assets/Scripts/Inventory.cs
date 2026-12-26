@@ -57,8 +57,7 @@ public class Inventory : MonoBehaviour
 
         if (string.Equals(CurrentHeldItem, "Teddy", System.StringComparison.OrdinalIgnoreCase))
         {
-            var th = Object.FindFirstObjectByType<TeddyHunt>();
-            if (th != null) { th.AlreadyHunted = true; th.NeedPlay = true; }
+            Object.FindFirstObjectByType<TeddyHunt>()?.StartHunt();
         }
 
         GameHUDController.Instance?.SetDropPrompt(true);
@@ -93,7 +92,9 @@ public class Inventory : MonoBehaviour
 
         if (string.Equals(CurrentHeldItem, "Teddy", System.StringComparison.OrdinalIgnoreCase))
         {
-            Object.FindFirstObjectByType<TeddyHunt>()?.StopAll();
+            if (PlayerInteraction.Instance != null && PlayerInteraction.Instance.pickRay != null && PlayerInteraction.Instance.pickRay.PlayerStatus != null)
+                PlayerInteraction.Instance.pickRay.PlayerStatus.HasTeddy = false;
+            Object.FindFirstObjectByType<TeddyHunt>()?.ScheduleCalmDown(3.5f);
         }
 
         CurrentHeldItem = null;
@@ -196,7 +197,9 @@ public class Inventory : MonoBehaviour
 
         if (string.Equals(CurrentHeldItem, "Teddy", System.StringComparison.OrdinalIgnoreCase))
         {
-            Object.FindFirstObjectByType<TeddyHunt>()?.StopAll();
+            if (PlayerInteraction.Instance != null && PlayerInteraction.Instance.pickRay != null && PlayerInteraction.Instance.pickRay.PlayerStatus != null)
+                PlayerInteraction.Instance.pickRay.PlayerStatus.HasTeddy = false;
+            Object.FindFirstObjectByType<TeddyHunt>()?.ScheduleCalmDown(3.5f);
         }
 
         CurrentHeldItem = null;

@@ -138,6 +138,10 @@ public class PlayerStatus : MonoBehaviour
             fps.AbleToMove = false;
             fps.isAllowedToMove = false;
         }
+        var pm = Player != null ? Player.GetComponent<PlayerMovement>() : null;
+        pm?.ResetVelocity();
+        var cc = Player != null ? Player.GetComponent<CharacterController>() : null;
+        if (cc != null) cc.enabled = false;
         var crouch = Player != null ? Player.GetComponent<CrouchHolder>() : null;
         crouch?.CrouchStopJumpscare();
         PickRay?.DeathAction();
@@ -290,12 +294,56 @@ public class PlayerStatus : MonoBehaviour
     {
         if (RagdollPlayer == null) return;
         Transform sp = SpawnRagdollPos != null ? SpawnRagdollPos : (Player != null ? Player.transform : transform);
-        var rag = Instantiate(RagdollPlayer, sp.position, sp.rotation);
-        var rp = rag.GetComponent<RagdollPL>();
+        Vector3 spawnPos = sp.position;
+        Quaternion spawnRot = sp.rotation;
+
+        // Avoid embedding ragdoll chest/head inside a ceiling or tight wall.
+        if (Physics.Raycast(spawnPos + Vector3.up * 0.4f, Vector3.up, out RaycastHit ceilHit, 1.4f, ~((1 << 2) | (1 << 8) | (1 << 13)), QueryTriggerInteraction.Ignore))
+            spawnPos.y = Mathf.Min(spawnPos.y, ceilHit.point.y - 1.45f);
+
+        var rag = Instantiate(RagdollPlayer, spawnPos, spawnRot);
+        var dr = rag.GetComponent<DeathRagdoll>();
+        if (dr != null)
+            dr.ElectricDeath = electric;
+
+        // Keep PlayerEyes camera inside ragdoll active and mute the standing PlayerCam so they do not fight.
+        if (PlayerCam != null)
+        {
+            PlayerCam.enabled = false;
+            if (PlayerCam.TryGetComponent<AudioListener>(out var plListener))
+                plListener.enabled = false;
+        }
+
+        if (Player != null)
+        {
+            var playerCols = Player.GetComponentsInChildren<Collider>(true);
+            var ragCols = rag.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < ragCols.Length; i++)
+            {
+                for (int j = 0; j < playerCols.Length; j++)
+                {
+                    if (ragCols[i] != null && playerCols[j] != null)
+                        Physics.IgnoreCollision(ragCols[i], playerCols[j], true);
+                }
+            }
+        }
+
+        Vector3 pushDir = Player != null ? -Player.transform.forward : -sp.forward;
+        if (LookAtGranny && Granny != null && Player != null)
+            pushDir = Player.transform.position - Granny.transform.position;
+        else if (LookAtGrandpa && Grandpa != null && Player != null)
+            pushDir = Player.transform.position - Grandpa.transform.position;
+        pushDir.y = 0f;
+
+        var rp = rag.GetComponentInChildren<RagdollPL>(true);
         if (rp != null)
         {
-            rp.CameraPlayer = Camera;
             rp.ManagerPL = gameObject;
+            rp.ImpactDirection = pushDir.sqrMagnitude > 0.001f ? pushDir.normalized : Vector3.back;
+            if (LookAtGranny) rp.NormalForce = Mathf.Max(2.5f, rp.GrannyForce * 0.5f);
+            else if (LookAtGrandpa) rp.NormalForce = Mathf.Max(2.5f, rp.GrandpaForce * 0.35f);
+            else rp.NormalForce = Mathf.Clamp(rp.NormalForce, 1.5f, 3.0f);
+
             if (electric && rp.ElectricSparkles != null)
                 rp.ElectricSparkles.SetActive(true);
         }
@@ -368,6 +416,14 @@ public class PlayerStatus : MonoBehaviour
         IsJumpscared = false;
         LookAtGranny = LookAtGrandpa = lookAtAlligator = false;
         _deathFinalized = false;
+        if (PlayerCam != null)
+        {
+            PlayerCam.enabled = true;
+            if (PlayerCam.TryGetComponent<AudioListener>(out var plListener))
+                plListener.enabled = true;
+        }
+        var cc = Player != null ? Player.GetComponent<CharacterController>() : null;
+        if (cc != null) cc.enabled = true;
         HideDeathVisuals();
     }
 

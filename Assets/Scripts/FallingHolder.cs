@@ -20,7 +20,7 @@ public class FallingHolder : MonoBehaviour
     public float FallDurationHold = 0.8f;
     public float FallChecker = 0.25f;
     public float FallMega = 1.6f;
-    public float MinLethalFallHeight = 4.5f;
+    public float MinLethalFallHeight = 7.0F;
     public float Speed = 1f;
 
     [Header("Ground Checking")]
@@ -99,7 +99,8 @@ public class FallingHolder : MonoBehaviour
         {
             if (Falling != null && Falling.isPlaying) Falling.Stop();
             float dropHeight = _fallPeakY - transform.position.y;
-            bool lethal = fallDuration >= FallMega && dropHeight >= MinLethalFallHeight;
+            float minLethalDuration = Mathf.Min(FallMega > 0f ? FallMega : 0.35f, 0.35f);
+            bool lethal = fallDuration >= minLethalDuration && dropHeight >= MinLethalFallHeight;
             HandleLanding(lethal, dropHeight);
             fallDuration = 0f;
             isFalling = false;

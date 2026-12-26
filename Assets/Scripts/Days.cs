@@ -263,6 +263,7 @@ public class Days : MonoBehaviour
         FindFirstObjectByType<PlayerStatus>()?.ClearDeathVisuals();
 
         PlayerBackInTheProperSpot();
+        FindFirstObjectByType<TeddyHunt>()?.StopEnding();
         (BGManager ?? FindFirstObjectByType<BGManager>())?.ResetToHouse(true);
         FindFirstObjectByType<AI_Alligator>()?.ResetAlligator();
         DoorsClose();
@@ -347,7 +348,15 @@ public class Days : MonoBehaviour
 
         if (Player != null)
         {
-            var fps = Player.GetComponent<MobileFPS>();
+            var cam = CamN != null ? CamN.GetComponentInChildren<Camera>(true) : null;
+        if (cam != null)
+        {
+            cam.enabled = true;
+            if (cam.TryGetComponent<AudioListener>(out var listener))
+                listener.enabled = true;
+        }
+
+        var fps = Player.GetComponent<MobileFPS>();
             if (fps != null)
             {
                 fps.isAllowedToMove = true;
@@ -431,6 +440,14 @@ public class Days : MonoBehaviour
         Player.transform.position = PositionPlayerBack.position;
         Player.transform.rotation = PositionPlayerBack.rotation;
         if (cc != null) cc.enabled = true;
+
+        var cam = CamN != null ? CamN.GetComponentInChildren<Camera>(true) : null;
+        if (cam != null)
+        {
+            cam.enabled = true;
+            if (cam.TryGetComponent<AudioListener>(out var listener))
+                listener.enabled = true;
+        }
 
         var fps = Player.GetComponent<MobileFPS>();
         fps?.ResetRotation();

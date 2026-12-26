@@ -454,6 +454,13 @@ public class EnemyController : MonoBehaviour
 
     public void SlendrinaSpawn()
     {
+        var crib = FindFirstObjectByType<CribTrigger>();
+        if (crib != null && (crib.HasVanished || crib.slendrinaActive))
+        {
+            if (Slendrina != null) Slendrina.SetActive(false);
+            return;
+        }
+
         bool enabled = GameSettingsKeys.GetBool(GameSettingsKeys.SlendrinaEnabled, true);
         if (Slendrina == null) return;
         Slendrina.SetActive(enabled);

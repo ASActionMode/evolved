@@ -331,8 +331,25 @@ public class TicketControlBot : MonoBehaviour
         if (alarmSFX != null) alarmSFX.SetActive(false);
         if (doorActivator != null)
         {
+            doorActivator.transform.SetParent(null, true);
+            doorActivator.layer = 7; // Item layer so PickRay can detect and pick it up
             doorActivator.SetActive(true);
             SetDoorActivatorPickable(true);
+
+            var outline = doorActivator.GetComponent<OutlineCheck>();
+            if (outline != null) outline.enabled = true;
+
+            if (!doorActivator.TryGetComponent<Rigidbody>(out var rb))
+                rb = doorActivator.AddComponent<Rigidbody>();
+            rb.isKinematic = false;
+            rb.useGravity = true;
+            rb.constraints = RigidbodyConstraints.None;
+            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            rb.WakeUp();
+            Vector3 dropDir = (transform.forward + Vector3.up * 0.75f).normalized;
+            rb.AddForce(dropDir * 2.2f, ForceMode.VelocityChange);
         }
         if (robotDefeat != null) AudioSource.PlayClipAtPoint(robotDefeat, transform.position);
     }
@@ -343,11 +360,23 @@ public class TicketControlBot : MonoBehaviour
         if (ticketSFX != null) ticketSFX.SetActive(true);
         if (agent != null && agent.isOnNavMesh && activatePoint != null)
         {
+            Vector3 targetPos = activatePoint.position;
+            if (NavMesh.SamplePosition(activatePoint.position, out NavMeshHit hit, 4f, agent.areaMask))
+                targetPos = hit.position;
+            else if (NavMesh.SamplePosition(activatePoint.position, out hit, 6f, NavMesh.AllAreas))
+                targetPos = hit.position;
+
             agent.isStopped = false;
-            agent.SetDestination(activatePoint.position);
-            while (agent.pathPending || agent.remainingDistance > 0.6f)
+            agent.speed = Mathf.Max(agent.speed, 3.5f);
+            agent.SetDestination(targetPos);
+
+            float timeout = 8f;
+            while (timeout > 0f && agent.isOnNavMesh && (agent.pathPending || agent.remainingDistance > 0.75f))
+            {
+                timeout -= Time.deltaTime;
                 yield return null;
-            agent.isStopped = true;
+            }
+            if (agent.isOnNavMesh) agent.isStopped = true;
         }
         yield return StartCoroutine(TicketInsertionRobo());
     }
@@ -363,15 +392,19 @@ public class TicketControlBot : MonoBehaviour
         yield return new WaitForSeconds(1.2f);
         if (doorActivator != null)
         {
-            doorActivator.SetActive(true);
-            SetDoorActivatorPickable(true);
+            SetDoorActivatorPickable(false);
+            doorActivator.SetActive(false);
         }
-        if (actionDoorActivatorTrains != null && actionDoorActivatorTrains.enabled)
+        if (actionDoorActivatorTrains != null && actionDoorActivatorTrains.enabled && !actionDoorActivatorTrains.performedAction)
         {
             actionDoorActivatorTrains.performedAction = true;
-            actionDoorActivatorTrains.performedEvent?.Invoke();
+            actionDoorActivatorTrains.enabled = false;
+            var insertAudio = actionDoorActivatorTrains.GetComponent<AudioSource>();
+            if (insertAudio != null) insertAudio.Play();
+
             if (actionDoorActivatorTrains.isTimed)
-                actionDoorActivatorTrains.StartCoroutine(actionDoorActivatorTrains.InitiateTimedEvent());
+                yield return new WaitForSeconds(Mathf.Max(0.1f, actionDoorActivatorTrains.timerEventTimed));
+            actionDoorActivatorTrains.timedEvent?.Invoke();
         }
         ticketTravel = false;
         travelBack = true;

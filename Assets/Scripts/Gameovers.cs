@@ -72,10 +72,10 @@ public class Gameovers : MonoBehaviour
 
         Transform gt = pick == 0 ? PosGrannyEnd_Car : (pick == 1 ? PosGrannyEnd_Roof : PosGrannyEnd_Train);
         Transform gpt = pick == 0 ? PosGrandpaEnd_Car : (pick == 1 ? PosGrandpaEnd_Roof : PosGrandpaEnd_Train);
-        string grannyClip = pick == 0 ? "Granny_Idle" : (pick == 1 ? "Granny_Suspicious" : "Granny_Attack");
-        string grandpaClip = pick == 0 ? "Grandpa_Idle" : "Grandpa_Idle";
-        CutsceneUtility.PlaceCutsceneCharacter(GrannyThere, gt, grannyClip);
-        CutsceneUtility.PlaceCutsceneCharacter(Granpa, gpt, grandpaClip);
+        string grannyClip = pick == 0 ? "Granny_Suspicious" : (pick == 1 ? "Granny_Suspicious" : "Granny_Attack");
+        string grandpaClip = pick == 0 ? "LookInCar" : (pick == 1 ? "Grandpa_Suspicious" : "Grandpa_Attack");
+        CutsceneUtility.PlaceCutsceneCharacter(GrannyThere, gt, grannyClip, WrapMode.Loop);
+        CutsceneUtility.PlaceCutsceneCharacter(Granpa, gpt, grandpaClip, WrapMode.Loop);
 
         if (pick == 0)
         {
@@ -99,8 +99,20 @@ public class Gameovers : MonoBehaviour
             if (Scene3 != null)
             {
                 var end3 = Scene3.GetComponentInChildren<EndCam3>(true);
-                if (end3 != null && end3.trainAnim != null)
-                    end3.trainAnim.Stop();
+                if (end3 != null)
+                {
+                    if (end3.trainAnim != null)
+                    {
+                        end3.trainAnim.Stop();
+                        end3.trainAnim.Rewind();
+                        end3.trainAnim.Sample();
+                    }
+                    Transform tRef = train != null ? train : (end3.trainAnim != null ? end3.trainAnim.transform : null);
+                    end3.AttachActorsToTrain(
+                        tRef,
+                        GrannyThere != null ? GrannyThere.transform : null,
+                        Granpa != null ? Granpa.transform : null);
+                }
             }
             if (trainGameOverMusic != null) trainGameOverMusic.SetActive(true);
             CutsceneUtility.ActivateCutsceneRoot(Scene3);

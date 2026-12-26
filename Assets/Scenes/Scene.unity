@@ -595782,7 +595782,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b47829afc2a38ec31969a9e2cd701d2d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  PlacedItemIn: 1
+  PlacedItemIn: 0
   slendrinaItemContainer: {fileID: 5324}
 --- !u!114 &13104
 MonoBehaviour:
@@ -597696,7 +597696,7 @@ MonoBehaviour:
   SpeedFadeSlendrina: 0.5
   SpeedFadeSlendrinaH: 0.2
   maxHair: 0.3882353
-  slendrinaActive: 1
+  slendrinaActive: 0
   SlendrinaFades: 0
   Smoke: {fileID: 11932}
   TeddyObj: {fileID: 0}
@@ -606987,7 +606987,7 @@ MonoBehaviour:
   fading: 0
   fadeSpeed: 0.5
   SupposedToFade: 0
-  NeedPlay: 1
+  NeedPlay: 0
   TimerGone: 0
   AlreadyHunted: 0
   TeddyH: {fileID: 165}

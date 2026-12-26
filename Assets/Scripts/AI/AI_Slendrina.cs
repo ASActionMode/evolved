@@ -81,11 +81,13 @@ public class AI_Slendrina : MonoBehaviour
     private float _lookAwayTimer;
     private float _caughtDistance;
     private ShakeReset _shakeReset;
+    private CribTrigger _cribTrigger;
 
     private void Awake()
     {
         if (ShakeAnim != null)
             _shakeReset = ShakeAnim.GetComponent<ShakeReset>();
+        _cribTrigger = FindFirstObjectByType<CribTrigger>();
     }
 
     private void Start()
@@ -134,6 +136,17 @@ public class AI_Slendrina : MonoBehaviour
     private void Update()
     {
         if (Paused.IsPaused || _staredKilled) return;
+
+        if (_cribTrigger != null && (_cribTrigger.slendrinaActive || _cribTrigger.HasVanished))
+        {
+            canAttack = false;
+            if (SawSource != null && SawSource.isPlaying) SawSource.Stop();
+            StopLookShake();
+            BorderBloodValue = 0f;
+            PushBloodAlpha();
+            enabled = false;
+            return;
+        }
 
         if (!GameSettingsKeys.GetBool(GameSettingsKeys.SlendrinaEnabled, true))
         {

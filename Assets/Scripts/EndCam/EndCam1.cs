@@ -17,20 +17,55 @@ public class EndCam1 : MonoBehaviour
 
     public void DynamiteAppear()
     {
-        if (dynamiteGranny != null) dynamiteGranny.SetActive(true);
+        if (dynamiteGranny != null)
+        {
+            dynamiteGranny.SetActive(true);
+            PlayEffects(dynamiteGranny);
+        }
         if (GO != null && GO.GrannyThere != null)
-            CutsceneUtility.PlayCharacterClip(GO.GrannyThere, "dropDynamite");
+        {
+            CutsceneUtility.PlayCharacterClip(GO.GrannyThere, "dropDynamite", WrapMode.Once);
+            foreach (var anim in GO.GrannyThere.GetComponentsInChildren<Animation>(true))
+            {
+                if (anim != null && anim.GetClip("dropDynamite") != null && anim.GetClip("Granny_Suspicious") != null)
+                {
+                    var q = anim.PlayQueued("Granny_Suspicious", QueueMode.CompleteOthers);
+                    if (q != null) q.wrapMode = WrapMode.Loop;
+                    break;
+                }
+            }
+        }
     }
 
-    public void DynamiteFused() { }
+    public void DynamiteFused()
+    {
+        if (dynamiteGranny != null)
+            PlayEffects(dynamiteGranny);
+    }
+
+    private static void PlayEffects(GameObject root)
+    {
+        foreach (var ps in root.GetComponentsInChildren<ParticleSystem>(true))
+            if (ps != null) ps.Play(true);
+        foreach (var src in root.GetComponentsInChildren<AudioSource>(true))
+            if (src != null && !src.isPlaying) src.Play();
+    }
 
     public void GrandpaSpawn()
     {
         if (grandpa != null)
         {
-            grandpa.SetActive(true);
-            if (!CutsceneUtility.PlayCharacterClip(grandpa, "LookInCar"))
-                CutsceneUtility.PlayCharacterClip(grandpa, "Grandpa_Idle");
+            Transform target = GO != null && GO.PosGrandpaEnd_Car != null ? GO.PosGrandpaEnd_Car : grandpa.transform;
+            CutsceneUtility.PlaceCutsceneCharacter(grandpa, target, "LookInCar", WrapMode.Once);
+            foreach (var anim in grandpa.GetComponentsInChildren<Animation>(true))
+            {
+                if (anim != null && anim.GetClip("LookInCar") != null && anim.GetClip("Grandpa_Idle") != null)
+                {
+                    var q = anim.PlayQueued("Grandpa_Idle", QueueMode.CompleteOthers);
+                    if (q != null) q.wrapMode = WrapMode.Loop;
+                    break;
+                }
+            }
         }
     }
 

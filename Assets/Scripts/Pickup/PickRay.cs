@@ -168,6 +168,7 @@ public class PickRay : MonoBehaviour
         ("SecurityRelay", "SecRelay"),
         ("FrictionLocBaton", "Baton"),
         ("SubmarineLever", "SubLever"),
+        ("DoorActivator", "DoorActivator"),
         ("HandwheelSubmarine", "Handwheel"),
         ("GasValve", "Valve"),
         ("PaintingCastle", "Painting"),
@@ -308,7 +309,7 @@ public class PickRay : MonoBehaviour
                     }
                     else if (AmmoAmount < 2f)
                     {
-                        AmmoAmount = 2f;
+                        AmmoAmount = Mathf.Clamp(AmmoAmount + 1f, 0f, 2f);
                         _currentHit.collider.gameObject.SetActive(false);
                         if (_audio != null && PickUp != null) _audio.PlayOneShot(PickUp);
                         if (ShotgunPickHand.TryGetComponent<Animation>(out var sgAnim))
@@ -320,6 +321,10 @@ public class PickRay : MonoBehaviour
                                 sgAnim.Play(loadClip);
                             }
                         }
+                    }
+                    else
+                    {
+                        TimedTextInitiate("Ammo is full");
                     }
                 }
             }
@@ -403,7 +408,7 @@ public class PickRay : MonoBehaviour
 
     public bool IsWorldPickableItem(GameObject go)
     {
-        if (go == null) return false;
+        if (go == null || go.layer == 2) return false;
         if (Inventory == null) Inventory = Object.FindFirstObjectByType<Inventory>();
         if (go.CompareTag("shotgun") || go.CompareTag("ammo")) return true;
         if (IsEnemySlingshot(go)) return true;
@@ -453,8 +458,8 @@ public class PickRay : MonoBehaviour
         if (Inventory == null || Inventory.ItemDefs == null || go == null) return null;
         string n = go.name;
 
-        // Placement triggers, locks, preset containers, and room/structure geometry are never directly pickable.
-        if (go.layer == 10 || go.CompareTag("floor"))
+        // Placement triggers, locks, preset containers, IgnoreRaycast props (e.g. crib Teddy), and structure geometry are never directly pickable.
+        if (go.layer == 2 || go.layer == 10 || go.CompareTag("floor"))
             return null;
 
         if (n.IndexOf("Collider", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -484,7 +489,7 @@ public class PickRay : MonoBehaviour
         }
 
         var seedData = go.GetComponent<ItemSeedData>() ?? (go.layer == 7 ? go.GetComponentInParent<ItemSeedData>() : null);
-        if (seedData != null && !string.IsNullOrEmpty(seedData.itemName))
+        if (seedData != null && seedData.enabled && !string.IsNullOrEmpty(seedData.itemName))
         {
             var seedDef = FindItemDefByName(seedData.itemName);
             if (seedDef != null) return seedDef;
@@ -1202,6 +1207,7 @@ public class PickRay : MonoBehaviour
 
     public void DeathAction()
     {
+        CheckItemDropping();
         OffHoldingItemLogic();
         TurnOffItemTexts();
     }
@@ -1213,6 +1219,14 @@ public class PickRay : MonoBehaviour
         if (ShotgunDrop != null)
         {
             Vector3 pos = DropP != null ? DropP.position : transform.position + transform.forward * 0.8f;
+            Vector3 toPos = pos - transform.position;
+            float dist = toPos.magnitude;
+            if (dist > 0.05f)
+            {
+                int wallMask = ~((1 << 2) | (1 << 7) | (1 << 8) | (1 << 13) | (1 << 20));
+                if (Physics.Raycast(transform.position, toPos / dist, out RaycastHit hit, dist, wallMask, QueryTriggerInteraction.Ignore))
+                    pos = transform.position + (toPos / dist) * Mathf.Max(0.25f, hit.distance - 0.12f);
+            }
             GameObject s = Instantiate(ShotgunDrop, pos, Quaternion.identity);
             var rb = s.GetComponent<Rigidbody>();
             if (rb != null)
@@ -1237,6 +1251,7 @@ public class PickRay : MonoBehaviour
             slingShotHand.SetActive(false);
         }
 
+        if (Inventory == null) Inventory = Object.FindFirstObjectByType<Inventory>();
         Inventory?.DropLogic();
     }
 
