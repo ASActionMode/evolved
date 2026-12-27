@@ -18,23 +18,31 @@ public class RayRemoveTraps : MonoBehaviour
     public KeyCode KeyInteract = KeyCode.E;
 
     private BearTrapLogic _activeTrap;
+    private float _nextKeySyncTime;
 
     private void Start()
     {
         KeyInteract = GameSettingsKeys.GetKeyCode(GameSettingsKeys.SecondaryKey, KeyCode.F);
+        _nextKeySyncTime = Time.unscaledTime + 1f;
         GameHUDController.Instance?.SetBearTrapUI(false, 0f);
     }
 
     private void Update()
     {
         if (Paused.IsPaused) return;
-        KeyInteract = GameSettingsKeys.GetKeyCode(GameSettingsKeys.SecondaryKey, KeyCode.F);
+        if (Time.unscaledTime >= _nextKeySyncTime)
+        {
+            KeyInteract = GameSettingsKeys.GetKeyCode(GameSettingsKeys.SecondaryKey, KeyCode.F);
+            _nextKeySyncTime = Time.unscaledTime + 1f;
+        }
 
         if (_activeTrap == null)
         {
-            foreach (var t in Object.FindObjectsByType<BearTrapLogic>(FindObjectsSortMode.None))
+            var activeTraps = BearTrapLogic.ActiveTraps;
+            for (int i = 0; i < activeTraps.Count; i++)
             {
-                if (t.TrappedPlayer)
+                var t = activeTraps[i];
+                if (t != null && t.TrappedPlayer)
                 {
                     _activeTrap = t;
                     Trapped = true;

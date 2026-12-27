@@ -34,6 +34,10 @@ public class ScreenEffects : MonoBehaviour
     private Bloom _bloom;
 
     private float _chaseIntensity;
+    private float _lastGrainValue = -1f;
+    private bool _cachedMasterEffects = true;
+    private bool _cachedChaseEffect = true;
+    private float _nextPrefsSyncTime;
 
     private void Start()
     {
@@ -66,6 +70,18 @@ public class ScreenEffects : MonoBehaviour
         }
     }
 
+    private void OnEnable()
+    {
+        RefreshCachedEffectPrefs();
+    }
+
+    public void RefreshCachedEffectPrefs()
+    {
+        _cachedMasterEffects = GameSettingsKeys.GetBool("ImageEffects", true);
+        _cachedChaseEffect = GameSettingsKeys.GetBool(GameSettingsKeys.EffectChase, true);
+        _nextPrefsSyncTime = Time.unscaledTime + 0.5f;
+    }
+
     private void Update()
     {
         if (Hurt)
@@ -75,26 +91,39 @@ public class ScreenEffects : MonoBehaviour
 
         GameHUDController.Instance?.SetBloodScreenAlpha(Blood);
 
-        bool masterEffects = GameSettingsKeys.GetBool("ImageEffects", true);
-        bool chaseEffectOn = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectChase, true);
+        if (Time.unscaledTime >= _nextPrefsSyncTime)
+            RefreshCachedEffectPrefs();
+
+        bool chaseEffectOn = _cachedMasterEffects && _cachedChaseEffect;
         float targetChase = (NormalSee && chaseEffectOn) ? 1f : 0f;
         float rate = targetChase > _chaseIntensity ? SpeedAppear : SpeedGo;
         _chaseIntensity = Mathf.MoveTowards(_chaseIntensity, targetChase, Time.deltaTime * Mathf.Max(0.5f, rate));
 
         if (_ca != null)
         {
-            _ca.active = chaseEffectOn && _chaseIntensity > 0.01f;
-            _ca.intensity.value = Mathf.Lerp(0f, Max2, _chaseIntensity);
+            bool caActive = chaseEffectOn && _chaseIntensity > 0.01f;
+            if (_ca.active != caActive) _ca.active = caActive;
+            if (caActive) _ca.intensity.value = Mathf.Lerp(0f, Max2, _chaseIntensity);
         }
         if (_vignette != null)
         {
-            _vignette.active = _chaseIntensity > 0.01f || Blood > 0.01f;
-            _vignette.intensity.value = Mathf.Max(_chaseIntensity * 0.45f, Blood * 0.4f);
+            bool vigActive = _cachedMasterEffects && (_chaseIntensity > 0.01f || Blood > 0.01f);
+            if (_vignette.active != vigActive) _vignette.active = vigActive;
+            if (vigActive) _vignette.intensity.value = Mathf.Max(_chaseIntensity * 0.45f, Blood * 0.4f);
         }
         if (_grain != null)
         {
-            _grain.active = true;
-            _grain.intensity.value = Mathf.Clamp01(0.18f + grainValue);
+            float targetGrain = Mathf.Clamp01(0.18f + grainValue);
+            bool grainActive = _cachedMasterEffects && targetGrain > 0.001f;
+            if (_grain.active != grainActive)
+            {
+                _grain.active = grainActive;
+            }
+            if (grainActive && !Mathf.Approximately(_lastGrainValue, targetGrain))
+            {
+                _grain.intensity.value = targetGrain;
+                _lastGrainValue = targetGrain;
+            }
         }
     }
 

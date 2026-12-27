@@ -14,11 +14,6 @@ public class GasExplosion : MonoBehaviour
     private void Start()
     {
     }
-
-    private void Update()
-    {
-    }
-
     public void ExplodeGas()
     {
         if (_exploded) return;

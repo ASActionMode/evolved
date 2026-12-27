@@ -11,10 +11,6 @@ public class Texture_Changing : MonoBehaviour
         ApplyTexture();
     }
 
-    private void Update()
-    {
-    }
-
     private void ApplyTexture()
     {
         if (Material == null) return;

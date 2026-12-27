@@ -17,6 +17,7 @@ namespace Granny3OSP.UI
         private RenderTexture _rt;
         private Label _label;
         private Material _quadMat;
+        private string _lastText;
 
         private void Awake()
         {
@@ -86,6 +87,8 @@ namespace Granny3OSP.UI
 
         public void SetText(string text)
         {
+            if (string.Equals(_lastText, text, System.StringComparison.Ordinal)) return;
+            _lastText = text;
             InitializeDisplay();
             if (_label == null) RefreshLabelRef();
             if (_label != null) _label.text = text;

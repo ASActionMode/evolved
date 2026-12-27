@@ -17,11 +17,6 @@ public class Interactive : MonoBehaviour
     private void Start()
     {
     }
-
-    private void Update()
-    {
-    }
-
     public void Interacted()
     {
         if (isOneTimeAction && performedAction) return;

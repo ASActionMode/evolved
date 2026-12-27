@@ -142,10 +142,23 @@ public class AI_Granny : MonoBehaviour
     private float _stuckTimer;
     private Vector3 _lastProgressPosition;
     private HeadLookController _headLook;
+    private FallingHolder _cachedFallingHolder;
+    private Collider _cachedSlingshotCollider;
+    private int _enemyLayer = -1;
+    private int _itemLayer = -1;
+    private float _nextNoiseCheckTime;
+    private float _nextMurderNoiseTime;
+    private float _nextMoveDestTime;
+    private Vector3 _lastMoveTarget;
+    private int _lastTrapCount = -1;
 
     private void Start()
     {
         if (Agent == null) Agent = GetComponent<NavMeshAgent>();
+        if (Player != null) _cachedFallingHolder = Player.GetComponent<FallingHolder>();
+        if (slingshotWP != null) _cachedSlingshotCollider = slingshotWP.GetComponent<Collider>();
+        _enemyLayer = LayerMask.NameToLayer("Enemy");
+        _itemLayer = LayerMask.NameToLayer("Item");
 
         EnsureHeadLookController();
         ApplyDifficultySettings();
@@ -303,8 +316,9 @@ public class AI_Granny : MonoBehaviour
         DistanceFromPlayer = Vector3.Distance(transform.position, Player.position);
         PlayerClose = DistanceFromPlayer <= DistanceJumpscare;
 
-        var falling = Player.GetComponent<FallingHolder>();
-        bool blockedByFall = falling != null && (falling.isFalling || falling.isLanding);
+        if (_cachedFallingHolder == null && Player != null)
+            _cachedFallingHolder = Player.GetComponent<FallingHolder>();
+        bool blockedByFall = _cachedFallingHolder != null && (_cachedFallingHolder.isFalling || _cachedFallingHolder.isLanding);
 
         if (RayCheckP != null)
         {
@@ -322,15 +336,19 @@ public class AI_Granny : MonoBehaviour
         RefreshTraps();
         SetLookTarget(PlayerHead);
 
-        var noise = FindNoiseObject();
-        if (noise != null && !IsChasing && !IsAngry)
+        if (Time.unscaledTime >= _nextNoiseCheckTime)
         {
-            IsFollowingSound = true;
-            IsWalking = false;
-            IsIdle = false;
-            IsSearching = false;
-            ResetCertainTimer();
-            NoiseObj = noise;
+            _nextNoiseCheckTime = Time.unscaledTime + 0.2f;
+            var noise = FindNoiseObject();
+            if (noise != null && !IsChasing && !IsAngry)
+            {
+                IsFollowingSound = true;
+                IsWalking = false;
+                IsIdle = false;
+                IsSearching = false;
+                ResetCertainTimer();
+                NoiseObj = noise;
+            }
         }
 
         if (NeedsToBirthTrap)
@@ -918,10 +936,11 @@ public class AI_Granny : MonoBehaviour
             return;
         }
         bool holding = !dizzy && !IsDying;
-        var col = slingshotWP.GetComponent<Collider>();
-        if (col != null) col.enabled = !holding;
-        int layer = LayerMask.NameToLayer(holding ? "Enemy" : "Item");
-        if (layer >= 0) slingshotWP.layer = layer;
+        if (_cachedSlingshotCollider == null) _cachedSlingshotCollider = slingshotWP.GetComponent<Collider>();
+        if (_cachedSlingshotCollider != null && _cachedSlingshotCollider.enabled == holding)
+            _cachedSlingshotCollider.enabled = !holding;
+        int layer = holding ? _enemyLayer : _itemLayer;
+        if (layer >= 0 && slingshotWP.layer != layer) slingshotWP.layer = layer;
     }
 
     public void BlastedOffSoul()
@@ -1150,6 +1169,8 @@ public class AI_Granny : MonoBehaviour
     public void MurderNoiseObjs()
     {
         if (string.IsNullOrEmpty(NoiseObjectTag)) return;
+        if (Time.unscaledTime < _nextMurderNoiseTime) return;
+        _nextMurderNoiseTime = Time.unscaledTime + 0.2f;
         foreach (var noise in GameObject.FindGameObjectsWithTag(NoiseObjectTag))
             if (noise != null && noise != gameObject) Destroy(noise);
     }
@@ -1225,6 +1246,10 @@ public class AI_Granny : MonoBehaviour
     private bool MoveTo(Vector3 target)
     {
         if (Agent == null || !Agent.enabled || !Agent.isOnNavMesh) return false;
+        if (Agent.hasPath && Time.unscaledTime < _nextMoveDestTime && (target - _lastMoveTarget).sqrMagnitude < 0.12f)
+            return true;
+        _lastMoveTarget = target;
+        _nextMoveDestTime = Time.unscaledTime + 0.15f;
         return Agent.SetDestination(target);
     }
 
@@ -1253,22 +1278,27 @@ public class AI_Granny : MonoBehaviour
 
     private void RefreshTraps()
     {
-        var activeTraps = Object.FindObjectsByType<BearTrapLogic>(FindObjectsSortMode.None);
-        if (activeTraps == null || activeTraps.Length == 0)
-        {
-            traps = new GameObject[0];
-            return;
-        }
-
+        var activeTraps = BearTrapLogic.ActiveTraps;
         int count = 0;
-        for (int i = 0; i < activeTraps.Length; i++)
+        for (int i = 0; i < activeTraps.Count; i++)
         {
             if (activeTraps[i] != null && !activeTraps[i].ItemCaughtIt) count++;
         }
 
+        if (count == _lastTrapCount && traps != null && traps.Length == count)
+            return;
+
+        _lastTrapCount = count;
+        if (count == 0)
+        {
+            if (traps == null || traps.Length != 0)
+                traps = System.Array.Empty<GameObject>();
+            return;
+        }
+
         traps = new GameObject[count];
         int idx = 0;
-        for (int i = 0; i < activeTraps.Length; i++)
+        for (int i = 0; i < activeTraps.Count; i++)
         {
             if (activeTraps[i] != null && !activeTraps[i].ItemCaughtIt)
                 traps[idx++] = activeTraps[i].gameObject;

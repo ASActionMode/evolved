@@ -16,11 +16,6 @@ public class Dumbwaiter : MonoBehaviour
     {
         if (dumbwaiterAnim == null) dumbwaiterAnim = GetComponent<Animation>();
     }
-
-    private void Update()
-    {
-    }
-
     public void ElevatorMovementStart()
     {
         if (travelling) return;

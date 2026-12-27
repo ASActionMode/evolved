@@ -102,13 +102,12 @@ public static class GraphicsSettingsManager
 
         bool occlu = GameSettingsKeys.GetBool(GameSettingsKeys.OcclusionCulling, true);
         bool rtLights = GameSettingsKeys.GetBool(GameSettingsKeys.RealtimeLights, true);
+        bool hardShadows = rtLights && GameSettingsKeys.GetBool(GameSettingsKeys.HardShadows, false);
 
-        if (!rtLights || qual == 0)
+        if (!hardShadows || qual == 0)
             QualitySettings.shadows = UnityEngine.ShadowQuality.Disable;
-        else if (qual == 1)
-            QualitySettings.shadows = UnityEngine.ShadowQuality.HardOnly;
         else
-            QualitySettings.shadows = UnityEngine.ShadowQuality.All;
+            QualitySettings.shadows = UnityEngine.ShadowQuality.HardOnly;
 
         var activeUrp = QualitySettings.renderPipeline as UniversalRenderPipelineAsset;
         if (activeUrp == null)
@@ -123,16 +122,48 @@ public static class GraphicsSettingsManager
             activeUrp.maxAdditionalLightsCount = rtLights ? origMax : 0;
         }
 
+        int urpMsaa = activeUrp != null ? activeUrp.msaaSampleCount : 1;
         Camera[] cameras = Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        List<Camera> securityCameras = null;
         for (int i = 0; i < cameras.Length; i++)
         {
             Camera cam = cameras[i];
             if (cam == null) continue;
             cam.useOcclusionCulling = occlu;
-            cam.allowHDR = rtLights && qual >= 1;
-            if (cam.TryGetComponent<UniversalAdditionalCameraData>(out var camData))
-                camData.renderShadows = rtLights && qual >= 1;
+
+            bool isSecurityRtCam = cam.targetTexture != null &&
+                                   (cam.gameObject.name.StartsWith("CameraView", System.StringComparison.OrdinalIgnoreCase));
+
+            if (isSecurityRtCam)
+            {
+                cam.allowHDR = false;
+                cam.allowMSAA = false;
+                if (cam.TryGetComponent<UniversalAdditionalCameraData>(out var secData))
+                {
+                    secData.renderShadows = false;
+                    secData.renderPostProcessing = false;
+                    secData.antialiasing = AntialiasingMode.None;
+                }
+                if (securityCameras == null) securityCameras = new List<Camera>(4);
+                securityCameras.Add(cam);
+            }
+            else
+            {
+                cam.allowHDR = rtLights && qual >= 1;
+                if (cam.TryGetComponent<UniversalAdditionalCameraData>(out var camData))
+                {
+                    camData.renderShadows = hardShadows && qual >= 1;
+                    // Avoid running fullscreen SMAA High on top of hardware MSAA (2x/4x).
+                    if (urpMsaa > 1 || qual == 0)
+                        camData.antialiasing = AntialiasingMode.None;
+                    else if (camData.antialiasing == AntialiasingMode.SubpixelMorphologicalAntiAliasing)
+                        camData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+                }
+            }
         }
+
+        if (Application.isPlaying && securityCameras != null && securityCameras.Count > 0)
+            SecurityCameraThrottler.RegisterCameras(securityCameras);
 
         GraphicsDriverRendererSwitcher.ApplyIfReady();
     }
@@ -201,6 +232,7 @@ public static class GraphicsSettingsManager
         for (int i = 0; i < deadKeys.Count; i++)
             _lightSnapshots.Remove(deadKeys[i]);
 
+        bool hardShadows = rtLights && GameSettingsKeys.GetBool(GameSettingsKeys.HardShadows, false);
         var culledPunctualLights = rtLights ? new List<RealtimeLightDistanceCuller.ManagedLightEntry>(48) : null;
         int windowProxied = 0;
         int windowDirect = 0;
@@ -265,6 +297,10 @@ public static class GraphicsSettingsManager
             Light targetLight = snap.ProxyLight != null ? snap.ProxyLight : l;
             if (snap.ProxyLight != null)
             {
+                // Disable the original Mixed light so it never double-lights or casts leftover soft shadows alongside the proxy.
+                l.enabled = false;
+                l.shadows = LightShadows.None;
+
                 snap.ProxyLight.color = l.color;
                 snap.ProxyLight.gameObject.SetActive(rtLights && snap.InitiallyEnabled);
                 snap.ProxyLight.enabled = rtLights && snap.InitiallyEnabled;
@@ -306,29 +342,20 @@ public static class GraphicsSettingsManager
             }
 
             // Shadow quality scaling per preset (0=VeryLow, 1=Low, 2=Medium, 3=High)
-            // Keep 43 WindowLight cookies shadow-map-free at runtime (their static shadows are already baked)
-            // so active punctual shadow maps never overflow the URP additional shadow atlas.
-            if (!rtLights || snap.Shadows == LightShadows.None || isWindowLight)
+            // Keep 43 WindowLight cookies and 3 LightSubway point lights shadow-map-free at runtime
+            // (their static shadows are already baked) so punctual shadow cubemaps/atlases never bottleneck the GPU.
+            // Hard Shadows toggle enables dynamic Hard shadows when Real-time Lights is on; off skips dynamic shadow passes.
+            if (!hardShadows || qualityTier == 0 || snap.Shadows == LightShadows.None || isWindowLight || isSubwayLight)
+            {
+                targetLight.shadows = LightShadows.None;
+            }
+            else if (qualityTier == 1 && !isMoonLight)
             {
                 targetLight.shadows = LightShadows.None;
             }
             else
             {
-                switch (qualityTier)
-                {
-                    case 0: // Very Low: no real-time shadow maps
-                        targetLight.shadows = LightShadows.None;
-                        break;
-                    case 1: // Low: hard shadows only on main moon directional light
-                        targetLight.shadows = isMoonLight ? LightShadows.Hard : LightShadows.None;
-                        break;
-                    case 2: // Medium: hard shadows for speed and crispness
-                        targetLight.shadows = LightShadows.Hard;
-                        break;
-                    default: // High: preserve soft shadows
-                        targetLight.shadows = snap.Shadows;
-                        break;
-                }
+                targetLight.shadows = LightShadows.Hard;
             }
 
             if (rtLights && (isWindowLight || isSubwayLight))
@@ -343,7 +370,7 @@ public static class GraphicsSettingsManager
             }
         }
 
-        float cullDist = qualityTier <= 1 ? 30f : 40f;
+        float cullDist = qualityTier <= 1 ? 22f : 28f;
         RealtimeLightDistanceCuller.Configure(culledPunctualLights, rtLights, cullDist);
         Debug.Log($"[GraphicsSettingsManager] ApplySceneLights: rtLights={rtLights}, quality={qualityTier}, moon={moonApplied}, windows(proxied={windowProxied}, direct={windowDirect}), culledLights={(culledPunctualLights != null ? culledPunctualLights.Count : 0)}, cullDist={cullDist}");
     }

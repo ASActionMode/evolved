@@ -24,11 +24,6 @@ public class ItemSetAsChild : MonoBehaviour
     private void Start()
     {
     }
-
-    private void Update()
-    {
-    }
-
     private IEnumerator SetItOff()
     {
         yield return new WaitForSeconds(0.5f);

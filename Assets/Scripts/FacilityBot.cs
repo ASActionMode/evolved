@@ -106,14 +106,29 @@ public class FacilityBot : MonoBehaviour
         return agent.isOnNavMesh;
     }
 
+    private readonly RaycastHit[] _sightHitBuffer = new RaycastHit[16];
+    private float _nextChaseRepathTime;
+    private Vector3 _lastChaseTargetPos;
+    private Vector3 _cachedChaseDest;
+
     private Vector3 ResolveChaseDestination(Vector3 targetPos)
     {
+        if (Time.unscaledTime < _nextChaseRepathTime &&
+            (_lastChaseTargetPos - targetPos).sqrMagnitude < 0.16f &&
+            _cachedChaseDest != Vector3.zero)
+        {
+            return _cachedChaseDest;
+        }
+
         if (_chasePath == null) _chasePath = new NavMeshPath();
 
         if (NavMesh.SamplePosition(targetPos, out NavMeshHit navHit, 25f, agent.areaMask) &&
             NavMesh.CalculatePath(transform.position, navHit.position, agent.areaMask, _chasePath) &&
             _chasePath.status == NavMeshPathStatus.PathComplete)
         {
+            _lastChaseTargetPos = targetPos;
+            _cachedChaseDest = navHit.position;
+            _nextChaseRepathTime = Time.unscaledTime + 0.15f;
             return navHit.position;
         }
 
@@ -123,6 +138,9 @@ public class FacilityBot : MonoBehaviour
             _chasePath.status != NavMeshPathStatus.PathInvalid)
         {
             agent.areaMask = expandedMask;
+            _lastChaseTargetPos = targetPos;
+            _cachedChaseDest = navHit.position;
+            _nextChaseRepathTime = Time.unscaledTime + 0.15f;
             return navHit.position;
         }
 
@@ -236,19 +254,29 @@ public class FacilityBot : MonoBehaviour
         if (Vector3.Angle(origin.forward, dir) > 75f) return false;
 
         int mask = layersRay.value != 0 ? layersRay.value : ~0;
-        var hits = Physics.RaycastAll(origin.position, dir / dist, dist, mask, QueryTriggerInteraction.Ignore);
-        if (hits == null || hits.Length == 0) return true;
+        int hitCount = Physics.RaycastNonAlloc(origin.position, dir / dist, _sightHitBuffer, dist, mask, QueryTriggerInteraction.Ignore);
+        if (hitCount == 0) return true;
 
-        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-        for (int i = 0; i < hits.Length; i++)
+        float closestDist = float.MaxValue;
+        Transform closestTransform = null;
+        Collider closestCollider = null;
+        for (int i = 0; i < hitCount; i++)
         {
-            Transform ht = hits[i].transform;
+            Transform ht = _sightHitBuffer[i].transform;
             if (ht == null || ht.IsChildOf(transform)) continue;
-            if (ht == playerHead || (player != null && (ht == player || ht.IsChildOf(player))) || hits[i].collider.CompareTag("Player"))
-                return true;
-            return false;
+            if (_sightHitBuffer[i].distance < closestDist)
+            {
+                closestDist = _sightHitBuffer[i].distance;
+                closestTransform = ht;
+                closestCollider = _sightHitBuffer[i].collider;
+            }
         }
-        return true;
+        if (closestTransform == null) return true;
+        if (closestTransform == playerHead ||
+            (player != null && (closestTransform == player || closestTransform.IsChildOf(player))) ||
+            (closestCollider != null && closestCollider.CompareTag("Player")))
+            return true;
+        return false;
     }
 
     public void DeathUponRobot()

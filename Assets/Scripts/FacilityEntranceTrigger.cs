@@ -5,9 +5,15 @@ public class FacilityEntranceTrigger : MonoBehaviour
     public Camera cam;
     public bool off;
 
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other.CompareTag("Player") && cam != null && cam.enabled != !off)
+            cam.enabled = !off;
+    }
+
     private void OnTriggerStay(Collider other)
     {
-        if (other.CompareTag("Player") && cam != null)
+        if (other.CompareTag("Player") && cam != null && cam.enabled != !off)
             cam.enabled = !off;
     }
 }

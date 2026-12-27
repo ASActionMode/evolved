@@ -42,10 +42,13 @@ public class DoorRay : MonoBehaviour
     private DoorLogic _hoveredDoor;
     private Animated _hoveredAnimated;
     private bool _hoveringDoor;
+    private readonly RaycastHit[] _triggerHitBuffer = new RaycastHit[16];
+    private float _nextKeySyncTime;
 
     private void Start()
     {
         InteractKey = GameSettingsKeys.GetKeyCode(GameSettingsKeys.PrimaryKey, KeyCode.E);
+        _nextKeySyncTime = Time.unscaledTime + 1f;
     }
 
     private void Update()
@@ -54,7 +57,11 @@ public class DoorRay : MonoBehaviour
         if (PlayerStatus != null && (PlayerStatus.Killed || PlayerStatus.IsJumpscared)) return;
         if (dayStuff != null && dayStuff.WakingUp) return;
 
-        InteractKey = GameSettingsKeys.GetKeyCode(GameSettingsKeys.PrimaryKey, KeyCode.E);
+        if (Time.unscaledTime >= _nextKeySyncTime)
+        {
+            InteractKey = GameSettingsKeys.GetKeyCode(GameSettingsKeys.PrimaryKey, KeyCode.E);
+            _nextKeySyncTime = Time.unscaledTime + 1f;
+        }
         float dist = RaycastDis > 0f ? RaycastDis : 3.2f;
 
         _hoveredDoor = null;
@@ -82,16 +89,16 @@ public class DoorRay : MonoBehaviour
         if (_hoveredDoor == null && _hoveredAnimated == null)
         {
             float maxTriggerDist = hasSolidHit ? hit.distance + 0.05f : dist;
-            RaycastHit[] triggerHits = Physics.RaycastAll(transform.position, transform.forward, maxTriggerDist, ~0, QueryTriggerInteraction.Collide);
+            int hitCount = Physics.RaycastNonAlloc(transform.position, transform.forward, _triggerHitBuffer, maxTriggerDist, ~0, QueryTriggerInteraction.Collide);
             float bestDist = float.MaxValue;
-            for (int i = 0; i < triggerHits.Length; i++)
+            for (int i = 0; i < hitCount; i++)
             {
-                Collider col = triggerHits[i].collider;
+                Collider col = _triggerHitBuffer[i].collider;
                 if (col == null) continue;
                 Animated anim = col.GetComponent<Animated>() ?? col.GetComponentInParent<Animated>();
-                if (anim != null && triggerHits[i].distance < bestDist)
+                if (anim != null && _triggerHitBuffer[i].distance < bestDist)
                 {
-                    bestDist = triggerHits[i].distance;
+                    bestDist = _triggerHitBuffer[i].distance;
                     _hoveredAnimated = anim;
                     _hoveringDoor = true;
                 }

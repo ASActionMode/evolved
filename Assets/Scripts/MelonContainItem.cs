@@ -19,11 +19,6 @@ public class MelonContainItem : MonoBehaviour
     private void Start()
     {
     }
-
-    private void Update()
-    {
-    }
-
     public void OpenMelon()
     {
         if (_opened) return;

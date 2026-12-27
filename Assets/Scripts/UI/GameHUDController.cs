@@ -309,17 +309,27 @@ namespace Granny3OSP.UI
 #endif
         }
 
+        private bool _lockpickIconReset = true;
+        private float _lastBloodAlpha = -1f;
+        private float _lastSlendrinaAlpha = -1f;
+        private string _lastDropText;
+        private string _lastWeaponText;
+        private string _lastBalloonText;
+        private float _lastBearTrapFill = -1f;
+
         private void UpdateLockpickWiggleAnimation()
         {
             if (_lockpickWiggleIcon == null) return;
             if (_isActivelyLockpicking)
             {
+                _lockpickIconReset = false;
                 _lockpickWigglePhase += Time.deltaTime * 14.0f;
                 float angle = Mathf.Sin(_lockpickWigglePhase) * 8.5f + Mathf.Sin(_lockpickWigglePhase * 1.7f) * 2.5f;
                 _lockpickWiggleIcon.style.rotate = new StyleRotate(new Rotate(Angle.Degrees(angle)));
             }
-            else
+            else if (!_lockpickIconReset)
             {
+                _lockpickIconReset = true;
                 _lockpickWigglePhase = 0f;
                 _lockpickWiggleIcon.style.rotate = new StyleRotate(new Rotate(Angle.Degrees(0f)));
             }
@@ -922,14 +932,22 @@ namespace Granny3OSP.UI
 
         public void SetBloodScreenAlpha(float alpha)
         {
-            if (_bloodScreen != null)
-                _bloodScreen.style.unityBackgroundImageTintColor = new StyleColor(new Color(1f, 0f, 0f, Mathf.Clamp01(alpha)));
+            float clamped = Mathf.Clamp01(alpha);
+            if (_bloodScreen != null && !Mathf.Approximately(_lastBloodAlpha, clamped))
+            {
+                _lastBloodAlpha = clamped;
+                _bloodScreen.style.unityBackgroundImageTintColor = new StyleColor(new Color(1f, 0f, 0f, clamped));
+            }
         }
 
         public void SetSlendrinaBloodAlpha(float alpha)
         {
-            if (_bloodScreenSlendrina != null)
-                _bloodScreenSlendrina.style.unityBackgroundImageTintColor = new StyleColor(new Color(1f, 0f, 0f, Mathf.Clamp01(alpha)));
+            float clamped = Mathf.Clamp01(alpha);
+            if (_bloodScreenSlendrina != null && !Mathf.Approximately(_lastSlendrinaAlpha, clamped))
+            {
+                _lastSlendrinaAlpha = clamped;
+                _bloodScreenSlendrina.style.unityBackgroundImageTintColor = new StyleColor(new Color(1f, 0f, 0f, clamped));
+            }
         }
 
         public void SetTVGrainVisible(bool visible) => SetVisible(_tvScreenSlender, visible);
@@ -977,11 +995,19 @@ namespace Granny3OSP.UI
 
         public void SetBalloonSitPrompt(bool visible, bool isInside)
         {
+            if (!visible && _balloonSitHint == null) return;
             if (_balloonSitHint == null) EnsureBalloonSitHint();
             if (_balloonSitHint == null) return;
             SetVisible(_balloonSitHint, visible);
             if (visible)
-                _balloonSitHint.text = isInside ? "(R) = Exit balloon" : "(R) = Sit in balloon";
+            {
+                string targetText = isInside ? "(R) = Exit balloon" : "(R) = Sit in balloon";
+                if (!string.Equals(_lastBalloonText, targetText, StringComparison.Ordinal))
+                {
+                    _lastBalloonText = targetText;
+                    _balloonSitHint.text = targetText;
+                }
+            }
         }
 
         public void SetDropPrompt(bool visible, string keyLabel = null)
@@ -991,13 +1017,18 @@ namespace Granny3OSP.UI
             SetVisible(_touchDropButton, visible);
 #else
             SetVisible(_dropHint, visible);
-            if (_dropHint != null)
+            if (visible && _dropHint != null)
             {
                 if (string.IsNullOrEmpty(keyLabel))
                     keyLabel = InputAssetManager.Instance.GetSlotDisplayName((int)InputAssetManager.RebindSlot.Drop);
                 if (string.IsNullOrEmpty(keyLabel))
                     keyLabel = "Space";
-                _dropHint.text = $"({keyLabel}) to drop";
+                string text = $"({keyLabel}) to drop";
+                if (!string.Equals(_lastDropText, text, StringComparison.Ordinal))
+                {
+                    _lastDropText = text;
+                    _dropHint.text = text;
+                }
             }
 #endif
         }
@@ -1030,16 +1061,37 @@ namespace Granny3OSP.UI
             SetVisible(_throwDynamite, mode == "Grenade");
             SetVisible(_blastBook, mode == "Book");
 
+            if (string.IsNullOrEmpty(mode)) return;
+
             if (string.IsNullOrEmpty(keyLabel))
                 keyLabel = InputAssetManager.Instance.GetSlotDisplayName((int)InputAssetManager.RebindSlot.Weapon);
             if (string.IsNullOrEmpty(keyLabel))
                 keyLabel = "LMB";
 
-            if (_shootGun != null) _shootGun.text = $"({keyLabel}) = Shoot";
-            if (_shootSling != null) _shootSling.text = $"({keyLabel}) = Shoot";
-            if (_batonUse != null) _batonUse.text = $"({keyLabel}) = Attack";
-            if (_throwDynamite != null) _throwDynamite.text = $"({keyLabel}) = Throw";
-            if (_blastBook != null) _blastBook.text = $"({keyLabel}) = Target";
+            Label targetLbl = mode switch
+            {
+                "Gun" => _shootGun,
+                "Slingshot" => _shootSling,
+                "Baton" => _batonUse,
+                "Grenade" => _throwDynamite,
+                "Book" => _blastBook,
+                _ => null
+            };
+            if (targetLbl != null)
+            {
+                string prompt = mode switch
+                {
+                    "Baton" => $"({keyLabel}) = Attack",
+                    "Grenade" => $"({keyLabel}) = Throw",
+                    "Book" => $"({keyLabel}) = Target",
+                    _ => $"({keyLabel}) = Shoot"
+                };
+                if (!string.Equals(_lastWeaponText, prompt, StringComparison.Ordinal))
+                {
+                    _lastWeaponText = prompt;
+                    targetLbl.text = prompt;
+                }
+            }
 #endif
         }
 
@@ -1085,8 +1137,12 @@ namespace Granny3OSP.UI
         public void SetBearTrapUI(bool visible, float progress01)
         {
             SetVisible(_removeBearTrap, visible);
-            if (_bearTrapFill != null)
-                _bearTrapFill.style.width = Length.Percent(Mathf.Clamp01(progress01) * 100f);
+            float pct = Mathf.Clamp01(progress01) * 100f;
+            if (_bearTrapFill != null && !Mathf.Approximately(_lastBearTrapFill, pct))
+            {
+                _lastBearTrapFill = pct;
+                _bearTrapFill.style.width = Length.Percent(pct);
+            }
         }
 
         public void SetItemHighlight(string text)
@@ -1274,14 +1330,16 @@ namespace Granny3OSP.UI
 
         private static void SetText(Label lbl, string txt)
         {
-            if (lbl != null) lbl.text = txt;
+            if (lbl != null && !string.Equals(lbl.text, txt, StringComparison.Ordinal))
+                lbl.text = txt;
         }
 
         private static void SetVisible(VisualElement el, bool visible)
         {
             if (el == null) return;
-            if (visible) el.RemoveFromClassList("hidden");
-            else el.AddToClassList("hidden");
+            bool isHidden = el.ClassListContains("hidden");
+            if (visible && isHidden) el.RemoveFromClassList("hidden");
+            else if (!visible && !isHidden) el.AddToClassList("hidden");
         }
     }
 }

@@ -97,6 +97,10 @@
     padding: 0;
 }
 
+.osp-toggle:disabled {
+    opacity: 0.4;
+}
+
 .osp-toggle > .unity-toggle__input {
     width: 36px;
     height: 36px;

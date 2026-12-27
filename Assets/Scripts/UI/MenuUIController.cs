@@ -48,7 +48,7 @@ namespace Granny3OSP.UI
         private Slider _outlineSlider, _fovSlider, _qualitySlider;
         private Label _outlineText, _fovText, _qualityText, _visualsTooltip;
         private VisualElement _outlinePreview;
-        private Toggle _optFog, _optVsync, _optLimping, _optRealtimeLights, _optImageEffects;
+        private Toggle _optFog, _optVsync, _optLimping, _optRealtimeLights, _optHardShadows, _optImageEffects;
         private Toggle _optColorGrading, _optMotionBlur, _optDOF, _optChaseEffect, _optAO, _optBloom, _optOcclu;
         private VisualElement _activePanel;
 
@@ -233,6 +233,7 @@ namespace Granny3OSP.UI
             _optVsync = _root.Q<Toggle>("Option_Vsync");
             _optLimping = _root.Q<Toggle>("Option_Limping");
             _optRealtimeLights = _root.Q<Toggle>("Option_RealtimeLights");
+            _optHardShadows = _root.Q<Toggle>("Option_HardShadows");
             _optImageEffects = _root.Q<Toggle>("Option_ImageEffects");
             _optColorGrading = _root.Q<Toggle>("Option_ColorGrading");
             _optMotionBlur = _root.Q<Toggle>("Option_MotionBlur");
@@ -374,7 +375,26 @@ namespace Granny3OSP.UI
             BindBoolToggle(_optFog, GameSettingsKeys.FogEnabled, true, () => MainMenuRef?.ApplyVisualSettings());
             BindBoolToggle(_optVsync, GameSettingsKeys.VSync, true, () => MainMenuRef?.ApplyVisualSettings());
             BindBoolToggle(_optLimping, GameSettingsKeys.LimpingEnabled, true, null);
-            BindBoolToggle(_optRealtimeLights, GameSettingsKeys.RealtimeLights, true, () => MainMenuRef?.ApplyVisualSettings());
+            BindBoolToggle(_optRealtimeLights, GameSettingsKeys.RealtimeLights, true, () =>
+            {
+                RefreshHardShadowsInteractable();
+                MainMenuRef?.ApplyVisualSettings();
+            });
+
+            if (_optHardShadows != null)
+            {
+                _optHardShadows.RegisterValueChangedCallback(evt =>
+                {
+                    if (!GameSettingsKeys.GetBool(GameSettingsKeys.RealtimeLights, true))
+                    {
+                        _optHardShadows.SetValueWithoutNotify(false);
+                        return;
+                    }
+                    GameSettingsKeys.SetBool(GameSettingsKeys.HardShadows, evt.newValue);
+                    MainMenuRef?.OnClickSound();
+                    MainMenuRef?.ApplyVisualSettings();
+                });
+            }
 
             if (_optImageEffects != null)
             {
@@ -497,6 +517,8 @@ namespace Granny3OSP.UI
                 "Limping: Enables limping camera/movement feedback.");
             AttachHoverTooltip(_optRealtimeLights, _visualsTooltip,
                 "A detail that adds light sources in all parts of the house.");
+            AttachHoverTooltip(_optHardShadows, _visualsTooltip,
+                "Hard Shadows: Enables real-time hard shadows. Without it, real-time lights render without dynamic shadow passes. Can only be enabled when Real-time Lights is turned on.");
             AttachHoverTooltip(_optOcclu, _visualsTooltip, occluTip);
             AttachHoverTooltip(_root.Q<VisualElement>("WarnOcclu"), _visualsTooltip, occluTip);
             AttachHoverTooltip(_optImageEffects, _visualsTooltip, ieTip);
@@ -640,6 +662,7 @@ namespace Granny3OSP.UI
             SetToggleSilent(_optVsync, GameSettingsKeys.GetBool(GameSettingsKeys.VSync, true));
             SetToggleSilent(_optLimping, GameSettingsKeys.GetBool(GameSettingsKeys.LimpingEnabled, true));
             SetToggleSilent(_optRealtimeLights, GameSettingsKeys.GetBool(GameSettingsKeys.RealtimeLights, true));
+            RefreshHardShadowsInteractable();
             SetToggleSilent(_optImageEffects, GameSettingsKeys.GetBool("ImageEffects", true));
             SetToggleSilent(_optColorGrading, GameSettingsKeys.GetBool(GameSettingsKeys.EffectColorGrading, true));
             SetToggleSilent(_optMotionBlur, GameSettingsKeys.GetBool(GameSettingsKeys.EffectMotionBlur, false));
@@ -654,6 +677,23 @@ namespace Granny3OSP.UI
 
             RefreshShopUI();
             RefreshInventorySkinsUI();
+        }
+
+        private void RefreshHardShadowsInteractable()
+        {
+            if (_optHardShadows == null) return;
+            bool rtLights = GameSettingsKeys.GetBool(GameSettingsKeys.RealtimeLights, true);
+            _optHardShadows.SetEnabled(rtLights);
+            if (!rtLights)
+            {
+                if (GameSettingsKeys.GetBool(GameSettingsKeys.HardShadows, false))
+                    GameSettingsKeys.SetBool(GameSettingsKeys.HardShadows, false);
+                _optHardShadows.SetValueWithoutNotify(false);
+            }
+            else
+            {
+                _optHardShadows.SetValueWithoutNotify(GameSettingsKeys.GetBool(GameSettingsKeys.HardShadows, false));
+            }
         }
 
         private void RefreshSeedAndPresetVisibility()

@@ -12,11 +12,6 @@ public class WindowTriggerNear : MonoBehaviour
     private void Start()
     {
     }
-
-    private void Update()
-    {
-    }
-
     private void OnTriggerStay(Collider other)
     {
         if (WJ == null || !WJ.canJump || WJ.IsJumping) return;

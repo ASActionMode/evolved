@@ -13,8 +13,4 @@ public class SmokeAmmo : MonoBehaviour
         yield return new WaitForSeconds(0.25f);
         if (canGoOff && e != null) e.Play();
     }
-
-    private void Update()
-    {
-    }
 }

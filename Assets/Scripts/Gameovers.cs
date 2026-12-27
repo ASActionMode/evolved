@@ -72,8 +72,8 @@ public class Gameovers : MonoBehaviour
 
         Transform gt = pick == 0 ? PosGrannyEnd_Car : (pick == 1 ? PosGrannyEnd_Roof : PosGrannyEnd_Train);
         Transform gpt = pick == 0 ? PosGrandpaEnd_Car : (pick == 1 ? PosGrandpaEnd_Roof : PosGrandpaEnd_Train);
-        string grannyClip = pick == 0 ? "Granny_Suspicious" : (pick == 1 ? "Granny_Suspicious" : "Granny_Attack");
-        string grandpaClip = pick == 0 ? "LookInCar" : (pick == 1 ? "Grandpa_Suspicious" : "Grandpa_Attack");
+        string grannyClip = "Granny_Suspicious";
+        string grandpaClip = pick == 0 ? "LookInCar" : "Grandpa_Suspicious";
         CutsceneUtility.PlaceCutsceneCharacter(GrannyThere, gt, grannyClip, WrapMode.Loop);
         CutsceneUtility.PlaceCutsceneCharacter(Granpa, gpt, grandpaClip, WrapMode.Loop);
 
