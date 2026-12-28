@@ -26,11 +26,6 @@ public class CocoCut : MonoBehaviour
     {
         if (DeadCoco != null) DeadCoco.SetActive(false);
     }
-
-    private void Update()
-    {
-    }
-
     public void UseGuillotine()
     {
         if (_cocoSliced) return;

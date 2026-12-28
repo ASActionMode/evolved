@@ -91,8 +91,4 @@ public class Animated : MonoBehaviour
         Locked = false;
         OpenAction();
     }
-
-    private void Update()
-    {
-    }
 }

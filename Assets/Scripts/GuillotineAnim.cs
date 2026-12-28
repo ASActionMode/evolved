@@ -16,11 +16,6 @@ public class GuillotineAnim : MonoBehaviour
     {
         if (anim == null) anim = GetComponent<Animation>();
     }
-
-    private void Update()
-    {
-    }
-
     public void Start1()
     {
         if (_running) return;

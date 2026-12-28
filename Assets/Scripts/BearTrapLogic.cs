@@ -1,9 +1,11 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using Granny3OSP.UI;
 
 public class BearTrapLogic : MonoBehaviour
 {
+    public static readonly List<BearTrapLogic> ActiveTraps = new List<BearTrapLogic>();
     public AudioClip PlacedTrap;
     public AudioClip AggroSound;
     public bool Placed;
@@ -25,6 +27,17 @@ public class BearTrapLogic : MonoBehaviour
     private GameObject _spawnedNoise;
     private PlayerStatus _trappedStatus;
     private float _spawnTime;
+
+    private void OnEnable()
+    {
+        if (!ActiveTraps.Contains(this))
+            ActiveTraps.Add(this);
+    }
+
+    private void OnDisable()
+    {
+        ActiveTraps.Remove(this);
+    }
 
     private void Start()
     {

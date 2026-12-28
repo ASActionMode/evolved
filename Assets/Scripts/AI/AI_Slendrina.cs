@@ -322,11 +322,13 @@ public class AI_Slendrina : MonoBehaviour
         return true;
     }
 
+    private readonly Plane[] _frustumPlanes = new Plane[6];
+
     private bool CameraRenderSlendrina(Renderer MeshE, Camera Player)
     {
         if (MeshE == null || Player == null) return false;
-        Plane[] planes = GeometryUtility.CalculateFrustumPlanes(Player);
-        return GeometryUtility.TestPlanesAABB(planes, MeshE.bounds);
+        GeometryUtility.CalculateFrustumPlanes(Player, _frustumPlanes);
+        return GeometryUtility.TestPlanesAABB(_frustumPlanes, MeshE.bounds);
     }
 
     public void EnemySpawn()

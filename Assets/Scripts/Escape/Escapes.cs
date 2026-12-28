@@ -116,7 +116,7 @@ public class Escapes : MonoBehaviour
         var grindAnim = FindFirstObjectByType<SpecificAnimInitiate>();
         if (grindAnim != null && grindAnim.Anim != null && grindAnim.Anim.GetClip("GrindOpenEscape") != null)
             CutsceneUtility.PlayAnimationClip(grindAnim.Anim, "GrindOpenEscape", WrapMode.ClampForever);
-        PositionEnemies(PosGrannyEndGate, PosGrandpaEndGate, posSlendrinaGateEnd, "Granny_Attack", "Grandpa_Attack");
+        PositionEnemies(PosGrannyEndGate, PosGrandpaEndGate, posSlendrinaGateEnd, "Granny_Suspicious", "Grandpa_Suspicious");
         StartCoroutine(WaitGate());
     }
 
@@ -128,7 +128,7 @@ public class Escapes : MonoBehaviour
         if (escapeTrainMusic != null) escapeTrainMusic.SetActive(true);
         CutsceneUtility.PlayAnimationClip(trainAnim, null, WrapMode.ClampForever);
         CutsceneUtility.PlayAnimationClip(acceleratorAnim, "AcceleratorForward", WrapMode.ClampForever);
-        PositionEnemies(PosGrannyEndTrain, PosGrandpaEndTrain, posSlendrinaTrainEnd, "Granny_Attack", "Grandpa_Attack");
+        PositionEnemies(PosGrannyEndTrain, PosGrandpaEndTrain, posSlendrinaTrainEnd, "Granny_Suspicious", "Grandpa_Suspicious");
         StartCoroutine(WaitTrain());
     }
 

@@ -10,11 +10,6 @@ public class ShakeReset : MonoBehaviour
         _initialPos = transform.localPosition;
         _initialRot = transform.localRotation;
     }
-
-    private void Update()
-    {
-    }
-
     public void ResetLogic()
     {
         transform.localPosition = _initialPos;

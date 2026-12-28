@@ -33,11 +33,6 @@ public class DoorLogic : MonoBehaviour
         if (lockPickCollider != null)
             lockPickCollider.SetActive(Locked && LockpickAvailable);
     }
-
-    private void Update()
-    {
-    }
-
     public void OpenAction()
     {
         if (_busy || !Closed) return;

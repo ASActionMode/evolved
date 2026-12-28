@@ -36,6 +36,7 @@ public static class GameSettingsKeys
     public const string FogEnabled = "FogEnabled";            // 1=On, 0=Off
     public const string OcclusionCulling = "Occlusion";       // 1=On, 0=Off
     public const string RealtimeLights = "RealtimeLights";    // 1=On, 0=Off
+    public const string HardShadows = "HardShadows";          // 1=Hard real-time shadows, 0=No real-time shadows (requires RealtimeLights)
     public const string EffectAmbientOcclusion = "EFFECT_AMB";
     public const string EffectChase = "EFFECT_CC";
     public const string EffectColorGrading = "EFFECT_CG";

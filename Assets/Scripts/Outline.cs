@@ -43,19 +43,19 @@ public class Outline : MonoBehaviour
     public Mode OutlineMode
     {
         get => outlineMode;
-        set { outlineMode = value; needsUpdate = true; }
+        set { outlineMode = value; UpdateMaterialProperties(); }
     }
 
     public Color OutlineColor
     {
         get => outlineColor;
-        set { outlineColor = value; needsUpdate = true; }
+        set { outlineColor = value; UpdateMaterialProperties(); }
     }
 
     public float OutlineWidth
     {
         get => outlineWidth;
-        set { outlineWidth = value; needsUpdate = true; }
+        set { outlineWidth = value; UpdateMaterialProperties(); }
     }
 
     private void Awake()
@@ -77,13 +77,14 @@ public class Outline : MonoBehaviour
             return;
 
         if (renderers == null || outlineMaskMaterial == null || outlineFillMaterial == null) return;
+        UpdateMaterialProperties();
         foreach (var r in renderers)
         {
             if (r == null) continue;
             var mats = new List<Material>(r.sharedMaterials);
             if (!mats.Contains(outlineMaskMaterial)) mats.Add(outlineMaskMaterial);
             if (!mats.Contains(outlineFillMaterial)) mats.Add(outlineFillMaterial);
-            r.materials = mats.ToArray();
+            r.sharedMaterials = mats.ToArray();
         }
     }
 
@@ -99,7 +100,7 @@ public class Outline : MonoBehaviour
             Bake();
     }
 
-    private void Update()
+    private void Start()
     {
         if (needsUpdate)
         {
@@ -117,7 +118,7 @@ public class Outline : MonoBehaviour
             var mats = new List<Material>(r.sharedMaterials);
             mats.Remove(outlineMaskMaterial);
             mats.Remove(outlineFillMaterial);
-            r.materials = mats.ToArray();
+            r.sharedMaterials = mats.ToArray();
         }
     }
 

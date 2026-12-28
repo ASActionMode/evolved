@@ -19,11 +19,6 @@ public class ShootLogicGranny : MonoBehaviour
         if (Uncharged != null) Uncharged.SetActive(true);
         if (Charged != null) Charged.SetActive(false);
     }
-
-    private void Update()
-    {
-    }
-
     public void LoadSFX()
     {
         if (SFXShoot != null && loadSling != null)

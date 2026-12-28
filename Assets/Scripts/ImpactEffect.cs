@@ -9,8 +9,4 @@ public class ImpactEffect : MonoBehaviour
         var se = Object.FindFirstObjectByType<ScreenEffects>();
         se?.HurtPlayer();
     }
-
-    private void Update()
-    {
-    }
 }

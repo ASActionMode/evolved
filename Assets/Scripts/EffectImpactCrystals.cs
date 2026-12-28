@@ -14,8 +14,4 @@ public class EffectImpactCrystals : MonoBehaviour
                 col.attachedRigidbody.AddExplosionForce(PushImpact, transform.position, r);
         }
     }
-
-    private void Update()
-    {
-    }
 }

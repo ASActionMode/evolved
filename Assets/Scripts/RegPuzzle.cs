@@ -19,11 +19,6 @@ public class RegPuzzle : MonoBehaviour
     private void Start()
     {
     }
-
-    private void Update()
-    {
-    }
-
     public void Interacted()
     {
         if (!moreThanOne && performedAction) return;
