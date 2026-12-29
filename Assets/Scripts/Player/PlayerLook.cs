@@ -26,6 +26,8 @@ public class PlayerLook : MonoBehaviour
     private Transform _forcedLookTarget;
     private float _forcedLookSpeed = 10f;
     private Coroutine _dragCoroutine;
+    private bool _wasFocused = true;
+    private int _skipLookFrames;
 
     public float CurrentPitch => _pitch;
 
@@ -56,6 +58,18 @@ public class PlayerLook : MonoBehaviour
 
     private void Update()
     {
+        bool focused = Application.isFocused;
+        if (focused != _wasFocused)
+        {
+            _wasFocused = focused;
+            _skipLookFrames = focused ? 2 : 0;
+            if (!focused)
+                UpdateCursorState(false);
+        }
+
+        if (!focused)
+            return;
+
         if (Paused.IsPaused)
         {
             UpdateCursorState(false);
@@ -71,6 +85,12 @@ public class PlayerLook : MonoBehaviour
 
         bool canLook = IsLookAllowed();
         UpdateCursorState(!canLook ? false : true);
+
+        if (_skipLookFrames > 0)
+        {
+            _skipLookFrames--;
+            canLook = false;
+        }
 
         if (canLook && _forcedLookTarget == null && _dragRestoreTimer <= 0f)
         {

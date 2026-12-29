@@ -84,6 +84,8 @@ namespace Granny3OSP.UI
         private PlayerCrouch _playerCrouchRef;
         private LockPickRay _lockPickRayRef;
         private RayRemoveTraps _trapRayRef;
+        private FallingHolder _fallingHolderRef;
+        private bool _joystickHiddenForLandBad;
 
         private int _joystickPointerId = -1;
         private int _lookPointerId = -1;
@@ -110,7 +112,28 @@ namespace Granny3OSP.UI
         {
             EnsureDocument();
             BindUI();
-        }
+
+            // also i don't know if this is unoptimized --ASActionMode
+            // This is used to hide the crosshair (that DOT in middle of your screen) when E ring occurs.
+            var hudDocRoot = GetComponent<UnityEngine.UIElements.UIDocument>()?.rootVisualElement;
+            if (hudDocRoot != null)
+            {
+                var crosshairEl = hudDocRoot.Q<UnityEngine.UIElements.VisualElement>("Crosshair");
+                var doorRingEl = hudDocRoot.Q<UnityEngine.UIElements.VisualElement>("DoorHighlight");
+                var othersRingEl = hudDocRoot.Q<UnityEngine.UIElements.VisualElement>("OthersHighlight");
+                var climbRingEl = hudDocRoot.Q<UnityEngine.UIElements.VisualElement>("ClimbHighlight");
+
+                hudDocRoot.schedule.Execute(() =>
+                {
+                    bool anyRingActive =
+                        (doorRingEl != null && !doorRingEl.ClassListContains("hidden") && doorRingEl.resolvedStyle.display != UnityEngine.UIElements.DisplayStyle.None) ||
+                        (othersRingEl != null && !othersRingEl.ClassListContains("hidden") && othersRingEl.resolvedStyle.display != UnityEngine.UIElements.DisplayStyle.None) ||
+                        (climbRingEl != null && !climbRingEl.ClassListContains("hidden") && climbRingEl.resolvedStyle.display != UnityEngine.UIElements.DisplayStyle.None);
+
+                    crosshairEl?.EnableInClassList("hidden", anyRingActive);
+                }).Every(30);
+            }
+       	}
 
         private void EnsureDocument()
         {
@@ -680,7 +703,10 @@ namespace Granny3OSP.UI
 
         private void ResetJoystickVisualAndInput()
         {
+            int pointerId = _joystickPointerId;
             _joystickPointerId = -1;
+            if (pointerId != -1 && _touchJoystickBase != null && _touchJoystickBase.HasPointerCapture(pointerId))
+                _touchJoystickBase.ReleasePointer(pointerId);
             if (_touchJoystickKnob != null)
                 _touchJoystickKnob.style.translate = new Translate(0f, 0f, 0f);
             if (InputAssetManager.Instance != null)
@@ -809,7 +835,10 @@ namespace Granny3OSP.UI
 
         private void ResetGrabInput()
         {
+            int pointerId = _grabPointerId;
             _grabPointerId = -1;
+            if (pointerId != -1 && _touchGrabButton != null && _touchGrabButton.HasPointerCapture(pointerId))
+                _touchGrabButton.ReleasePointer(pointerId);
             if (InputAssetManager.Instance != null)
             {
                 InputAssetManager.Instance.SetTouchPrimaryInteract(false);
@@ -820,6 +849,8 @@ namespace Granny3OSP.UI
         private void ResetAllTouchControls()
         {
             ResetJoystickVisualAndInput();
+            if (_lookPointerId != -1 && _touchLookArea != null && _touchLookArea.HasPointerCapture(_lookPointerId))
+                _touchLookArea.ReleasePointer(_lookPointerId);
             _lookPointerId = -1;
             ResetGrabInput();
             if (InputAssetManager.Instance != null)
@@ -834,6 +865,23 @@ namespace Granny3OSP.UI
                 _lockPickRayRef = FindFirstObjectByType<LockPickRay>();
             if (_trapRayRef == null)
                 _trapRayRef = FindFirstObjectByType<RayRemoveTraps>();
+            if (_fallingHolderRef == null)
+                _fallingHolderRef = FindFirstObjectByType<FallingHolder>();
+
+            bool hideJoystick = _fallingHolderRef != null && _fallingHolderRef.IsLandBadPlaying;
+            if (hideJoystick && !_joystickHiddenForLandBad)
+            {
+                _joystickHiddenForLandBad = true;
+                if (_joystickPointerId != -1)
+                    ReleaseTouchJoystick(_joystickPointerId);
+                else
+                    ResetJoystickVisualAndInput();
+            }
+            else if (!hideJoystick)
+            {
+                _joystickHiddenForLandBad = false;
+            }
+            SetVisible(_touchJoystickBase, !hideJoystick);
 
             if (_touchCrouchIcon != null)
             {
@@ -897,7 +945,18 @@ namespace Granny3OSP.UI
             if (b != null) b.clicked += cb;
         }
 
-        public void SetMainHudVisible(bool visible) => SetVisible(_mainUI, visible);
+        public void SetMainHudVisible(bool visible)
+        {
+            SetVisible(_mainUI, visible);
+            if (!visible) ResetTouchInput();
+        }
+
+        public void ResetTouchInput()
+        {
+#if UNITY_ANDROID || UNITY_IOS
+            ResetAllTouchControls();
+#endif
+        }
         public void SetBlackStartAlpha(float a)
         {
             if (_blackStart == null) return;

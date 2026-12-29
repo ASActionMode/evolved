@@ -20,7 +20,7 @@ public class FallingHolder : MonoBehaviour
     public float FallDurationHold = 0.8f;
     public float FallChecker = 0.25f;
     public float FallMega = 1.6f;
-    public float MinLethalFallHeight = 7.0F;
+    public float MinLethalFallHeight = 6.5f;
     public float Speed = 1f;
 
     [Header("Ground Checking")]
@@ -38,6 +38,15 @@ public class FallingHolder : MonoBehaviour
     public bool isFalling;
     public bool isLanding;
     public bool Fell;
+    public bool IsLandBadPlaying
+    {
+        get
+        {
+            if (LandBad == null || playerAnimation == null) return false;
+            if (playerAnimation.GetClip(LandBad.name) == null) return false;
+            return playerAnimation.IsPlaying(LandBad.name);
+        }
+    }
     public bool Damaged;
     public bool DeathFall;
     public float fallDuration;

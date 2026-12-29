@@ -462,12 +462,16 @@ public class PickRay : MonoBehaviour
         if (go.layer == 2 || go.layer == 10 || go.CompareTag("floor"))
             return null;
 
+        bool isDoorActivatorPickup =
+            n.Equals("DoorActivator", System.StringComparison.OrdinalIgnoreCase) ||
+            n.Equals("DoorActivatorAttached", System.StringComparison.OrdinalIgnoreCase);
+
         if (n.IndexOf("Collider", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             n.IndexOf("Trigger", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             n.IndexOf("Preset", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             n.IndexOf("SpotReposition", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             n.IndexOf("Room", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-            n.IndexOf("Door", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            (n.IndexOf("Door", System.StringComparison.OrdinalIgnoreCase) >= 0 && !isDoorActivatorPickup) ||
             n.IndexOf("Window", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             n.IndexOf("Cabinet", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             n.IndexOf("Wall", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -683,7 +687,7 @@ public class PickRay : MonoBehaviour
         var puzzle = go.GetComponentInParent<RegPuzzle>();
         if (puzzle != null && puzzle.enabled)
         {
-            prompt = "Interact";
+            //prompt = "Interact";
             if (execute) puzzle.Interacted();
             return true;
         }
