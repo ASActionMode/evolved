@@ -1,0 +1,35 @@
+name: Promote Artifact to Releases
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Workflow Run ID"
+        required: true
+        type: string
+      release_tag:
+        description: "Release tag to update (e.g, v3.10)"
+        required: true
+        type: string
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+
+    steps:
+      - name: Download artifact from a run
+        uses: actions/download-artifact@v8
+        with:
+          name: evolved-win-x86_64
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          files: evolved.win.x86_64.zip
+          
