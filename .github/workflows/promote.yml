@@ -1,4 +1,4 @@
-name: Promote Artifact to Releases
+name: Promote Artifact to Release
 
 on:
   workflow_dispatch:
@@ -7,8 +7,18 @@ on:
         description: "Workflow Run ID"
         required: true
         type: string
+      platform:
+        description: "Target build to promote"
+        required: true
+        type: choice
+        options:
+          - evolved.win.x86_64.zip
+          - evolved.mac.arm64.zip
+          - evolved.linux.x86_64.zip
+          - evolved.android.arm64.apk
+          - evolved.ios.arm64.ipa
       release_tag:
-        description: "Release tag to update (e.g, v3.10)"
+        description: "Release tag to create (e.g., v3.10)"
         required: true
         type: string
 
@@ -20,16 +30,16 @@ jobs:
       actions: read
 
     steps:
-      - name: Download artifact from a run
+      - name: Download ${{ inputs.platform }} artifact
         uses: actions/download-artifact@v8
         with:
-          name: evolved-win-x86_64
-          run-id: ${{ inputs.run_id }}
+          name: ${{ inputs.platform }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.run_id }}
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.release_tag }}
-          files: evolved.win.x86_64.zip
-          
+          files: ${{ inputs.platform }}
