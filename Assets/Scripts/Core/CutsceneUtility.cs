@@ -13,6 +13,8 @@ namespace Granny3OSP.Core
     {
         public static void DisablePlayerForCutscene(GameObject playerObj)
         {
+            GameHUDController.Instance?.SetMainHudVisible(false);
+
             if (playerObj != null)
             {
                 var fps = playerObj.GetComponent<MobileFPS>();

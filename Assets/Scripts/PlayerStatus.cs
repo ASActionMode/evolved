@@ -145,6 +145,7 @@ public class PlayerStatus : MonoBehaviour
         var crouch = Player != null ? Player.GetComponent<CrouchHolder>() : null;
         crouch?.CrouchStopJumpscare();
         PickRay?.DeathAction();
+        GameHUDController.Instance?.SetMainHudVisible(false);
     }
 
     public void DamageFeet()
@@ -302,6 +303,7 @@ public class PlayerStatus : MonoBehaviour
             spawnPos.y = Mathf.Min(spawnPos.y, ceilHit.point.y - 1.45f);
 
         var rag = Instantiate(RagdollPlayer, spawnPos, spawnRot);
+        GraphicsDriverRendererSwitcher.ApplyIfReady();
         var dr = rag.GetComponent<DeathRagdoll>();
         if (dr != null)
             dr.ElectricDeath = electric;

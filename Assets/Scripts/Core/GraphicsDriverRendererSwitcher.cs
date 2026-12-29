@@ -113,7 +113,8 @@ public class GraphicsDriverRendererSwitcher : MonoBehaviour
         {
             Camera cam = cameras[i];
             if (cam == null) continue;
-            if (cam.TryGetComponent<UniversalAdditionalCameraData>(out var camData))
+            var camData = cam.GetUniversalAdditionalCameraData();
+            if (camData != null)
                 camData.SetRenderer(targetIdx);
         }
     }
