@@ -1,0 +1,95 @@
+name: Build Windows (IL2CPP)
+
+on:
+  workflow_dispatch:
+    inputs:
+      clean_cache:
+        description: 'Skip restoring Unity Library cache'
+        required: false
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Optional GitHub release tag (e.g. v3.1.0) to attach build to'
+        required: false
+        type: string
+        default: ''
+
+jobs:
+  build:
+    name: Build for StandaloneWindows64
+    runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Cache Unity Library
+        if: ${{ !inputs.clean_cache }}
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-StandaloneWindows64-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-StandaloneWindows64-
+
+      - name: Setup Unity
+        uses: RageAgainstThePixel/unity-setup@v3
+        with:
+          unity-version: 6000.3.30f1
+          build-targets: StandaloneWindows64
+          modules: windows-il2cpp
+          cache-installation: true
+
+      - name: Activate Unity License
+        uses: RageAgainstThePixel/activate-unity-license@v3
+        with:
+          license: 'personal'
+          username: ${{ secrets.UNITY_EMAIL }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+          return-license: 'never'
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+
+      - name: Build Unity Project (Windows IL2CPP)
+        shell: pwsh
+        run: |
+          $logPath = Join-Path $env:RUNNER_TEMP "unity-win-build.log"
+          & $env:UNITY_EDITOR_PATH `
+            -batchmode `
+            -nographics `
+            -quit `
+            -projectPath "$env:GITHUB_WORKSPACE" `
+            -buildTarget StandaloneWindows64 `
+            -executeMethod CIBuild.BuildWindows64 `
+            -logFile "$logPath"
+          $exitCode = $LASTEXITCODE
+          if (Test-Path $logPath) {
+            Get-Content $logPath
+          }
+          if ($exitCode -ne 0) {
+            Write-Error "Unity build failed with exit code $exitCode"
+            exit $exitCode
+          }
+
+      - name: Package Windows Build
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "build\StandaloneWindows64\*" -DestinationPath "evolved.win.x86_64.zip" -Force
+
+      - name: Upload Windows Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: evolved-win-x86_64
+          path: evolved.win.x86_64.zip
+
+      - name: Upload to GitHub Release
+        if: inputs.release_tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          files: evolved.win.x86_64.zip

@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using Koenigz.PerfectCulling;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Central runtime visual, quality tier, Global Illumination fallback, and Real-time Lights controller.
@@ -100,7 +102,8 @@ public static class GraphicsSettingsManager
         if (fogObject != null)
             fogObject.SetActive(GameSettingsKeys.GetBool(GameSettingsKeys.FogEnabled, true));
 
-        bool occlu = GameSettingsKeys.GetBool(GameSettingsKeys.OcclusionCulling, true);
+        bool isGameplayScene = string.Equals(SceneManager.GetActiveScene().name, "Scene", System.StringComparison.OrdinalIgnoreCase);
+        bool occlu = isGameplayScene && GameSettingsKeys.GetBool(GameSettingsKeys.OcclusionCulling, true);
         bool rtLights = GameSettingsKeys.GetBool(GameSettingsKeys.RealtimeLights, true);
         bool hardShadows = rtLights && GameSettingsKeys.GetBool(GameSettingsKeys.HardShadows, false);
 
@@ -165,7 +168,35 @@ public static class GraphicsSettingsManager
         if (Application.isPlaying && securityCameras != null && securityCameras.Count > 0)
             SecurityCameraThrottler.RegisterCameras(securityCameras);
 
+        ApplyPerfectCulling(occlu);
+
         GraphicsDriverRendererSwitcher.ApplyIfReady();
+    }
+
+    private static void ApplyPerfectCulling(bool enabled)
+    {
+        if (enabled)
+        {
+            // Enable volumes before cameras so AllVolumes is populated when cameras subscribe.
+            SetBehavioursEnabled<PerfectCullingVolume>(true);
+            SetBehavioursEnabled<PerfectCullingCamera>(true);
+        }
+        else
+        {
+            SetBehavioursEnabled<PerfectCullingCamera>(false);
+            SetBehavioursEnabled<PerfectCullingVolume>(false);
+        }
+    }
+
+    private static void SetBehavioursEnabled<T>(bool enabled) where T : Behaviour
+    {
+        T[] behaviours = Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < behaviours.Length; i++)
+        {
+            T behaviour = behaviours[i];
+            if (behaviour != null && behaviour.enabled != enabled)
+                behaviour.enabled = enabled;
+        }
     }
 
     public static void ApplyAmbientGI(bool rtLights, bool isImpossibleDifficulty)

@@ -1,0 +1,86 @@
+name: Build Linux & Android (IL2CPP)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Platforms to build'
+        required: true
+        type: choice
+        default: 'all'
+        options:
+          - all
+          - StandaloneLinux64
+          - Android
+      release_tag:
+        description: 'Optional GitHub release tag (e.g. v3.1.0) to attach builds to'
+        required: false
+        type: string
+        default: ''
+
+jobs:
+  build:
+    name: Build for ${{ matrix.targetPlatform }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        targetPlatform: ${{ inputs.target == 'all' && fromJSON('["StandaloneLinux64","Android"]') || fromJSON(format('["{0}"]', inputs.target)) }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Build Unity Project
+        id: build
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.3.30f1
+          targetPlatform: ${{ matrix.targetPlatform }}
+          androidExportType: androidPackage
+          containerRegistryImageVersion: '4'
+
+      - name: Package Linux Build
+        if: matrix.targetPlatform == 'StandaloneLinux64'
+        shell: bash
+        run: |
+          cd build/StandaloneLinux64
+          zip -r ../../evolved.linux.x86_64.zip .
+
+      - name: Prepare Android APK
+        if: matrix.targetPlatform == 'Android'
+        shell: bash
+        run: |
+          cp build/Android/*.apk ./evolved.android.arm64.apk
+
+      - name: Upload Linux Artifact
+        if: matrix.targetPlatform == 'StandaloneLinux64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: evolved-linux-x86_64
+          path: evolved.linux.x86_64.zip
+
+      - name: Upload Android Artifact
+        if: matrix.targetPlatform == 'Android'
+        uses: actions/upload-artifact@v4
+        with:
+          name: evolved-android-arm64
+          path: evolved.android.arm64.apk
+
+      - name: Upload to GitHub Release
+        if: inputs.release_tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          files: |
+            evolved.linux.x86_64.zip
+            evolved.android.arm64.apk
+          fail_on_unmatched_files: false
