@@ -4,15 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       clean_cache:
-        description: 'Skip restoring Unity Library cache'
+        description: "Skip restoring the Unity Library cache"
         required: false
         type: boolean
         default: false
       release_tag:
-        description: 'Optional GitHub release tag (e.g. v3.1.0) to attach build to'
+        description: "Optional GitHub release tag (for example, v3.1.0)"
         required: false
         type: string
-        default: ''
+        default: ""
 
 jobs:
   build:
@@ -37,59 +37,139 @@ jobs:
           restore-keys: |
             Library-StandaloneWindows64-
 
-      - name: Setup Unity
-        uses: RageAgainstThePixel/unity-setup@v3
+      - name: Setup Unity CLI
+        uses: Unity-Technologies/setup-unity-cli@v1
         with:
-          unity-version: 6000.3.30f1
-          build-targets: StandaloneWindows64
-          modules: windows-il2cpp
-          cache-installation: true
+          version: 1.4.0
+          cache: true
+          non-interactive: true
 
-      - name: Activate Unity License
-        uses: RageAgainstThePixel/activate-unity-license@v3
-        with:
-          license: 'personal'
-          username: ${{ secrets.UNITY_EMAIL }}
-          password: ${{ secrets.UNITY_PASSWORD }}
-          return-license: 'never'
+      - name: Install Unity Editor and Windows IL2CPP module
+        shell: pwsh
+        run: unity install 6000.3.30f1 --module windows-il2cpp --child-modules --accept-eula --yes
+
+      - name: Activate Unity license
+        id: activate-license
+        shell: pwsh
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:UNITY_EMAIL) -or
+              [string]::IsNullOrWhiteSpace($env:UNITY_PASSWORD)) {
+            throw "Configure the UNITY_EMAIL and UNITY_PASSWORD repository secrets."
+          }
+
+          $licensingClient = Join-Path $env:ProgramFiles "Unity\Hub\Editor\6000.3.30f1\Editor\Data\Resources\Licensing\Client\Unity.Licensing.Client.exe"
+          if (-not (Test-Path -LiteralPath $licensingClient)) {
+            throw "Unity Licensing Client was not found at $licensingClient"
+          }
+
+          $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
+          $startInfo.FileName = $licensingClient
+          $startInfo.UseShellExecute = $false
+          foreach ($argument in @(
+            "--activate-all",
+            "--include-personal",
+            "--username",
+            $env:UNITY_EMAIL,
+            "--password",
+            $env:UNITY_PASSWORD
+          )) {
+            [void]$startInfo.ArgumentList.Add($argument)
+          }
+
+          $process = [System.Diagnostics.Process]::Start($startInfo)
+          if ($null -eq $process) {
+            throw "Could not start Unity Licensing Client at $licensingClient"
+          }
+          try {
+            $process.WaitForExit()
+            $exitCode = $process.ExitCode
+          } finally {
+            $process.Dispose()
+          }
+          if ($exitCode -ne 0) {
+            throw "Unity Personal license activation failed with exit code $exitCode."
+          }
 
       - name: Build Unity Project (Windows IL2CPP)
         shell: pwsh
         run: |
           $logPath = Join-Path $env:RUNNER_TEMP "unity-win-build.log"
-          & $env:UNITY_EDITOR_PATH `
-            -batchmode `
-            -nographics `
-            -quit `
-            -projectPath "$env:GITHUB_WORKSPACE" `
-            -buildTarget StandaloneWindows64 `
-            -executeMethod CIBuild.BuildWindows64 `
-            -logFile "$logPath"
-          $exitCode = $LASTEXITCODE
-          if (Test-Path $logPath) {
-            Get-Content $logPath
+          $editorPath = Join-Path $env:ProgramFiles "Unity\Hub\Editor\6000.3.30f1\Editor\Unity.exe"
+          if (-not (Test-Path -LiteralPath $editorPath)) {
+            throw "Unity Editor was not found at $editorPath"
           }
+
+          $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
+          $startInfo.FileName = $editorPath
+          $startInfo.WorkingDirectory = $env:GITHUB_WORKSPACE
+          $startInfo.UseShellExecute = $false
+          foreach ($argument in @(
+            "-batchmode",
+            "-nographics",
+            "-quit",
+            "-projectPath",
+            $env:GITHUB_WORKSPACE,
+            "-buildTarget",
+            "StandaloneWindows64",
+            "-executeMethod",
+            "CIBuild.BuildWindows64",
+            "-logFile",
+            $logPath
+          )) {
+            [void]$startInfo.ArgumentList.Add($argument)
+          }
+
+          $process = [System.Diagnostics.Process]::Start($startInfo)
+          if ($null -eq $process) {
+            throw "Could not start Unity Editor at $editorPath"
+          }
+          try {
+            $process.WaitForExit()
+            $exitCode = $process.ExitCode
+          } finally {
+            $process.Dispose()
+          }
+
+          if (Test-Path -LiteralPath $logPath) {
+            Get-Content -LiteralPath $logPath -Tail 200
+          } else {
+            Write-Warning "Unity did not create an editor log at $logPath"
+          }
+
           if ($exitCode -ne 0) {
-            Write-Error "Unity build failed with exit code $exitCode"
-            exit $exitCode
+            throw "Unity build failed with exit code $exitCode. Download the unity-win-build-log artifact for the full editor log."
           }
+
+      - name: Upload Unity Editor log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-win-build-log
+          path: ${{ runner.temp }}/unity-win-build.log
+          if-no-files-found: warn
 
       - name: Package Windows Build
         shell: pwsh
         run: |
-          Compress-Archive -Path "build\StandaloneWindows64\*" -DestinationPath "evolved.win.x86_64.zip" -Force
+          $buildPath = Join-Path $env:GITHUB_WORKSPACE "build\StandaloneWindows64"
+          if (-not (Test-Path -LiteralPath $buildPath)) {
+            throw "Unity build output was not found at $buildPath"
+          }
+          Compress-Archive -Path (Join-Path $buildPath "*") -DestinationPath "evolved.win.x86_64.github-actions.zip" -Force
 
       - name: Upload Windows Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: evolved-win-x86_64
-          path: evolved.win.x86_64.zip
+          name: evolved-win-x86_64-github-actions
+          path: evolved.win.x86_64.github-actions.zip
 
       - name: Upload to GitHub Release
-        if: inputs.release_tag != ''
+        if: success() && inputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag }}
-          files: evolved.win.x86_64.zip
+          files: evolved.win.x86_64.github-actions.zip
