@@ -60,10 +60,12 @@ public class FallingHolder : MonoBehaviour
     private bool _wasGrounded = true;
     private float _fallPeakY;
     private float _peakFallSpeed;
+    private PlayerCrouch _playerCrouch;
 
     private void Start()
     {
         _fallPeakY = transform.position.y;
+        _playerCrouch = GetComponent<PlayerCrouch>();
     }
 
     private void Update()
@@ -99,7 +101,15 @@ public class FallingHolder : MonoBehaviour
             float currentDrop = _fallPeakY - transform.position.y;
             float checkerThreshold = Mathf.Max(FallChecker > 0f ? FallChecker : 0.3f, 0.3f);
             if (fallDuration >= checkerThreshold && currentDrop >= 1.35f && _peakFallSpeed <= -4.5f)
-                isFalling = true;
+            {
+                if (!isFalling)
+                {
+                    isFalling = true;
+                    if (_playerCrouch == null) _playerCrouch = GetComponent<PlayerCrouch>();
+                    if (_playerCrouch != null && _playerCrouch.IsCrouched)
+                        _playerCrouch.ForceStand();
+                }
+            }
 
             if (fallDuration >= FallDurationHold && CanFallSound && Falling != null && !Falling.isPlaying && currentDrop >= 2.2f && _peakFallSpeed <= -4.5f)
                 Falling.Play();
