@@ -9,7 +9,7 @@ on:
         type: boolean
         default: false
       release_tag:
-        description: "Optional GitHub release tag (for example, v3.1.0)"
+        description: "GitHub Release tag (e.g. v3.10)"
         required: false
         type: string
         default: ""
@@ -24,13 +24,13 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           lfs: true
 
       - name: Cache Unity Library
         if: ${{ !inputs.clean_cache }}
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: Library
           key: Library-StandaloneWindows64-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
@@ -146,7 +146,7 @@ jobs:
 
       - name: Upload Unity Editor log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unity-win-build-log
           path: ${{ runner.temp }}/unity-win-build.log
@@ -159,17 +159,17 @@ jobs:
           if (-not (Test-Path -LiteralPath $buildPath)) {
             throw "Unity build output was not found at $buildPath"
           }
-          Compress-Archive -Path (Join-Path $buildPath "*") -DestinationPath "evolved.win.x86_64.github-actions.zip" -Force
+          Compress-Archive -Path (Join-Path $buildPath "*") -DestinationPath "evolved.win.x86_64.zip" -Force
 
       - name: Upload Windows Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: evolved-win-x86_64-github-actions
-          path: evolved.win.x86_64.github-actions.zip
+          path: evolved.win.x86_64.zip
+          archive: false
 
       - name: Upload to GitHub Release
         if: success() && inputs.release_tag != ''
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.release_tag }}
-          files: evolved.win.x86_64.github-actions.zip
+          files: evolved.win.x86_64.zip
