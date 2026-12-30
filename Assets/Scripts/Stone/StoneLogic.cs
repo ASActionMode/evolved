@@ -89,12 +89,6 @@ public class StoneLogic : MonoBehaviour
         if (canHurtPlayer && hit.CompareTag("Player"))
         {
             canHurtPlayer = false;
-            var fh = hit.GetComponentInParent<FallingHolder>() ?? Object.FindFirstObjectByType<FallingHolder>();
-            if (fh != null && fh.playerAnimation != null && fh.LandBad != null && fh.playerAnimation.GetClip(fh.LandBad.name) != null)
-            {
-                fh.playerAnimation.Rewind(fh.LandBad.name);
-                fh.playerAnimation.Play(fh.LandBad.name);
-            }
             _ps?.DamageFeet();
             Destroy(gameObject);
         }
