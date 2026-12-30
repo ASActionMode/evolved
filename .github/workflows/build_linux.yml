@@ -4,24 +4,30 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: 'Platforms to build'
+        description: "Platforms to build"
         required: true
         type: choice
-        default: 'all'
+        default: "all"
         options:
           - all
           - StandaloneLinux64
           - Android
+      clean_cache:
+        description: "Skip Caching the Unity Library"
+        required: false
+        type: boolean
+        default: false
       release_tag:
-        description: 'Optional GitHub release tag (e.g. v3.1.0) to attach builds to'
+        description: "GitHub release tag (e.g. v3.10)"
         required: false
         type: string
-        default: ''
+        default: ""
 
 jobs:
   build:
     name: Build for ${{ matrix.targetPlatform }}
     runs-on: ubuntu-latest
+    timeout-minutes: 360
     permissions:
       contents: write
     strategy:
@@ -31,53 +37,150 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           lfs: true
 
-      - name: Build Unity Project
-        id: build
-        uses: game-ci/unity-builder@v4
+      - name: Cache Unity Library
+        if: ${{ !inputs.clean_cache }}
+        uses: actions/cache@v6
+        with:
+          path: Library
+          key: Library-${{ matrix.targetPlatform }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-${{ matrix.targetPlatform }}-
+
+      - name: Setup Unity CLI
+        uses: Unity-Technologies/setup-unity-cli@v1
+        with:
+          version: 1.4.0
+          cache: true
+          non-interactive: true
+
+      - name: Install Unity Editor and target modules
+        shell: bash
+        run: |
+          if [ "${{ matrix.targetPlatform }}" = "StandaloneLinux64" ]; then
+            unity install 6000.3.30f1 --module linux-il2cpp --child-modules --accept-eula --yes
+          elif [ "${{ matrix.targetPlatform }}" = "Android" ]; then
+            unity install 6000.3.30f1 --module android --child-modules --accept-eula --yes
+          fi
+
+      - name: Activate Unity license
+        id: activate-license
+        shell: bash
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
+            echo "Configure the UNITY_EMAIL and UNITY_PASSWORD repository secrets." >&2
+            exit 1
+          fi
+
+          LICENSING_CLIENT="$HOME/Unity/Hub/Editor/6000.3.30f1/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client"
+          if [ ! -f "$LICENSING_CLIENT" ]; then
+            LICENSING_CLIENT="/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client"
+          fi
+          if [ ! -f "$LICENSING_CLIENT" ]; then
+            echo "Unity Licensing Client was not found." >&2
+            exit 1
+          fi
+
+          chmod +x "$LICENSING_CLIENT"
+          "$LICENSING_CLIENT" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD"
+
+      - name: Build Unity Project (${{ matrix.targetPlatform }})
+        shell: bash
+        run: |
+          LOG_PATH="$RUNNER_TEMP/unity-${{ matrix.targetPlatform }}-build.log"
+          EDITOR_PATH="$HOME/Unity/Hub/Editor/6000.3.30f1/Editor/Unity"
+          if [ ! -f "$EDITOR_PATH" ]; then
+            EDITOR_PATH="/opt/unity/Editor/Unity"
+          fi
+          if [ ! -f "$EDITOR_PATH" ]; then
+            echo "Unity Editor was not found." >&2
+            exit 1
+          fi
+
+          if [ "${{ matrix.targetPlatform }}" = "StandaloneLinux64" ]; then
+            BUILD_METHOD="CIBuild.BuildLinux64"
+          else
+            BUILD_METHOD="CIBuild.BuildAndroid"
+          fi
+
+          set +e
+          "$EDITOR_PATH" \
+            -batchmode \
+            -nographics \
+            -quit \
+            -projectPath "$GITHUB_WORKSPACE" \
+            -buildTarget "${{ matrix.targetPlatform }}" \
+            -executeMethod "$BUILD_METHOD" \
+            -logFile "$LOG_PATH"
+          EXIT_CODE=$?
+          set -e
+
+          if [ -f "$LOG_PATH" ]; then
+            tail -n 200 "$LOG_PATH"
+          else
+            echo "::warning::Unity did not create an editor log at $LOG_PATH"
+          fi
+
+          if [ $EXIT_CODE -ne 0 ]; then
+            echo "Unity build failed with exit code $EXIT_CODE. Download the unity-${{ matrix.targetPlatform }}-build-log artifact for the full editor log." >&2
+            exit $EXIT_CODE
+          fi
+
+      - name: Upload Unity Editor log
+        if: always()
+        uses: actions/upload-artifact@v7
         with:
-          unityVersion: 6000.3.30f1
-          targetPlatform: ${{ matrix.targetPlatform }}
-          androidExportType: androidPackage
-          containerRegistryImageVersion: '4'
+          name: unity-${{ matrix.targetPlatform }}-build-log
+          path: ${{ runner.temp }}/unity-${{ matrix.targetPlatform }}-build.log
+          if-no-files-found: warn
 
       - name: Package Linux Build
         if: matrix.targetPlatform == 'StandaloneLinux64'
         shell: bash
         run: |
-          cd build/StandaloneLinux64
-          zip -r ../../evolved.linux.x86_64.zip .
+          if [ ! -d "$GITHUB_WORKSPACE/build/StandaloneLinux64" ]; then
+            echo "Unity build output was not found at $GITHUB_WORKSPACE/build/StandaloneLinux64" >&2
+            exit 1
+          fi
+          (cd "$GITHUB_WORKSPACE/build/StandaloneLinux64" && zip -r "$GITHUB_WORKSPACE/evolved.linux.x86_64.zip" .)
 
       - name: Prepare Android APK
         if: matrix.targetPlatform == 'Android'
         shell: bash
         run: |
-          cp build/Android/*.apk ./evolved.android.arm64.apk
+          APK_FILE=$(find "$GITHUB_WORKSPACE/build/Android" -maxdepth 1 -name "*.apk" | head -n 1)
+          if [ -z "$APK_FILE" ]; then
+            echo "No APK output was found in $GITHUB_WORKSPACE/build/Android" >&2
+            exit 1
+          fi
+          cp "$APK_FILE" "$GITHUB_WORKSPACE/evolved.android.arm64.apk"
 
       - name: Upload Linux Artifact
         if: matrix.targetPlatform == 'StandaloneLinux64'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: evolved-linux-x86_64
+          name: evolved.linux.x86_64
           path: evolved.linux.x86_64.zip
+          archive: false
 
       - name: Upload Android Artifact
         if: matrix.targetPlatform == 'Android'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: evolved-android-arm64
+          name: evolved.android.arm64
           path: evolved.android.arm64.apk
+          archive: false
 
       - name: Upload to GitHub Release
-        if: inputs.release_tag != ''
-        uses: softprops/action-gh-release@v2
+        if: success() && inputs.release_tag != ''
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.release_tag }}
           files: |
