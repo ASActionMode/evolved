@@ -107,6 +107,73 @@ public class Days : MonoBehaviour
     public DoorLogic[] Doors;
 
     private Coroutine _dayRoutine;
+    private Material _normalGuillotineMat;
+    private Material _normalWaterSubMat;
+    private Texture _normalAlligatorTex;
+    private Color _normalAlligatorColor = Color.white;
+    private Color[] _normalLightColors;
+    private readonly System.Collections.Generic.List<Renderer> _fogRenderers = new System.Collections.Generic.List<Renderer>();
+    private readonly System.Collections.Generic.List<Material> _fogNormalMaterials = new System.Collections.Generic.List<Material>();
+
+    private void Awake()
+    {
+        if (guillotineMesh != null) _normalGuillotineMat = guillotineMesh.sharedMaterial;
+        if (waterSubmarineEntrance != null) _normalWaterSubMat = waterSubmarineEntrance.sharedMaterial;
+        if (alligatorWater != null && alligatorWater.sharedMaterial != null)
+        {
+            _normalAlligatorTex = alligatorWater.sharedMaterial.mainTexture;
+            _normalAlligatorColor = alligatorWater.sharedMaterial.color;
+        }
+        if (LightsAffected != null)
+        {
+            _normalLightColors = new Color[LightsAffected.Length];
+            for (int i = 0; i < LightsAffected.Length; i++)
+                _normalLightColors[i] = LightsAffected[i] != null ? LightsAffected[i].color : Color.white;
+        }
+
+        if (groundFog == null)
+            groundFog = GameObject.Find("GroundFog");
+        if (groundFog != null && groundFog.GetComponent<GroundFogController>() == null)
+            groundFog.AddComponent<GroundFogController>();
+
+        CacheFogRenderers();
+    }
+
+    private void CacheFogRenderers()
+    {
+        _fogRenderers.Clear();
+        _fogNormalMaterials.Clear();
+
+        if (fogs != null)
+        {
+            foreach (var fg in fogs)
+            {
+                if (fg == null || _fogRenderers.Contains(fg)) continue;
+                _fogRenderers.Add(fg);
+                _fogNormalMaterials.Add(fg.sharedMaterial);
+            }
+        }
+
+        foreach (var rend in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (rend == null || _fogRenderers.Contains(rend)) continue;
+            var mat = rend.sharedMaterial;
+            if (mat != null && (string.Equals(mat.name, "Fog", System.StringComparison.OrdinalIgnoreCase) ||
+                mat.name.IndexOf("FogNormal", System.StringComparison.OrdinalIgnoreCase) >= 0))
+            {
+                _fogRenderers.Add(rend);
+                _fogNormalMaterials.Add(mat);
+            }
+        }
+    }
+
+    private static void SetMaterialTexture(Material mat, Texture tex)
+    {
+        if (mat == null || tex == null) return;
+        mat.mainTexture = tex;
+        if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+        if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
+    }
 
     private void Start()
     {
@@ -161,11 +228,14 @@ public class Days : MonoBehaviour
 
     private void ApplyNightmareAndSkins()
     {
-        bool nm = GameSettingsKeys.GetBool(GameSettingsKeys.UnlockNightmare, false) &&
-                  GameSettingsKeys.GetBool(GameSettingsKeys.NightmareMode, false);
+        bool nm = GameSettingsKeys.IsNightmareActive();
+
+        // Update all Texture_Changing materials (including NMStuff / NMStuff2) before toggling objects inactive.
+        Texture_Changing.RefreshAll();
 
         if (NMStuff != null) NMStuff.SetActive(nm);
         if (NMStuff2 != null) NMStuff2.SetActive(nm);
+        if (nm && NMStuff != null) NightmareFogController.EnsureNightmareFogs(NMStuff);
 
         if (nm)
         {
@@ -175,21 +245,23 @@ public class Days : MonoBehaviour
             if (IGSource != null && BGNM != null) IGSource.clip = BGNM;
             if (enemySee != null && enemySeeNM != null) enemySee.clip = enemySeeNM;
 
-            if (crow != null && crowNM != null) crow.mainTexture = crowNM;
-            if (water != null && waterNM != null) water.mainTexture = waterNM;
-            if (hotAirBalloonMat != null && NMHotAir != null) hotAirBalloonMat.mainTexture = NMHotAir;
-            if (underwaterSub != null && NMSub != null) underwaterSub.mainTexture = NMSub;
+            SetMaterialTexture(crow, crowNM);
+            SetMaterialTexture(water, waterNM);
+            SetMaterialTexture(hotAirBalloonMat, NMHotAir);
+            SetMaterialTexture(underwaterSub, NMSub);
             if (guillotineMesh != null && guillotineNM != null) guillotineMesh.sharedMaterial = guillotineNM;
             if (waterSubmarineEntrance != null && newNMMaterialWater != null) waterSubmarineEntrance.sharedMaterial = newNMMaterialWater;
             if (alligatorWater != null)
             {
-                if (alligatorNM != null) alligatorWater.material.mainTexture = alligatorNM;
+                if (alligatorNM != null) SetMaterialTexture(alligatorWater.material, alligatorNM);
                 alligatorWater.material.color = alligatorRedColor;
             }
-            if (fogs != null && NMFog != null)
+            if (NMFog != null)
             {
-                foreach (var fg in fogs)
-                    if (fg != null) fg.sharedMaterial = NMFog;
+                for (int i = 0; i < _fogRenderers.Count; i++)
+                {
+                    if (_fogRenderers[i] != null) _fogRenderers[i].sharedMaterial = NMFog;
+                }
             }
             if (buttons != null)
             {
@@ -205,16 +277,37 @@ public class Days : MonoBehaviour
         else
         {
             if (Normal != null) RenderSettings.skybox = Normal;
-            if (crow != null && crowNo != null) crow.mainTexture = crowNo;
-            if (water != null && waterNo != null) water.mainTexture = waterNo;
-            if (hotAirBalloonMat != null && normalHotAir != null) hotAirBalloonMat.mainTexture = normalHotAir;
-            if (underwaterSub != null && normalSub != null) underwaterSub.mainTexture = normalSub;
+            SetMaterialTexture(crow, crowNo);
+            SetMaterialTexture(water, waterNo);
+            SetMaterialTexture(hotAirBalloonMat, normalHotAir);
+            SetMaterialTexture(underwaterSub, normalSub);
+            if (guillotineMesh != null && _normalGuillotineMat != null) guillotineMesh.sharedMaterial = _normalGuillotineMat;
+            if (waterSubmarineEntrance != null && _normalWaterSubMat != null) waterSubmarineEntrance.sharedMaterial = _normalWaterSubMat;
+            if (alligatorWater != null && _normalAlligatorTex != null)
+            {
+                SetMaterialTexture(alligatorWater.material, _normalAlligatorTex);
+                alligatorWater.material.color = _normalAlligatorColor;
+            }
+            for (int i = 0; i < _fogRenderers.Count; i++)
+            {
+                if (_fogRenderers[i] != null && _fogNormalMaterials[i] != null)
+                    _fogRenderers[i].sharedMaterial = _fogNormalMaterials[i];
+            }
             if (buttons != null)
             {
                 foreach (var bm in buttons)
                     if (bm != null) bm.color = normalColor;
             }
+            if (LightsAffected != null && _normalLightColors != null)
+            {
+                for (int i = 0; i < LightsAffected.Length && i < _normalLightColors.Length; i++)
+                {
+                    if (LightsAffected[i] != null) LightsAffected[i].color = _normalLightColors[i];
+                }
+            }
         }
+
+        DynamicGI.UpdateEnvironment();
 
         if (slingShot != null)
         {
@@ -226,7 +319,7 @@ public class Days : MonoBehaviour
                 "Magenta" => slingMagenta,
                 _ => nm ? slingNM : slingNormal
             };
-            if (t != null) slingShot.mainTexture = t;
+            SetMaterialTexture(slingShot, t);
         }
 
         GameHUDController.Instance?.ApplyNightmareHUDTheme(nm);

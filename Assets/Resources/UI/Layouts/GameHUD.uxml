@@ -1,6 +1,6 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
-    <Style src="project://database/Assets/Resources/UI/Styles/Common.uss" />
-    <Style src="project://database/Assets/Resources/UI/Styles/GameHUD.uss" />
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/UI/Styles/Common.uss?fileID=7433441132597879392&amp;guid=351538eacd6684c4e947e016191b4562&amp;type=3#Common" />
+    <Style src="project://database/Assets/Resources/UI/Styles/GameHUD.uss?fileID=7433441132597879392&amp;guid=6730312aa3b2f9a4db4691fb8a19d43d&amp;type=3#GameHUD" />
 
     <ui:VisualElement name="HudRoot" class="root-fullscreen" picking-mode="Ignore">
         <!-- BloodScreens -->

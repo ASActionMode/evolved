@@ -97,6 +97,10 @@ namespace Granny3OSP.UI
 #endif
 
         private bool _bound;
+        private VisualElement _boundRoot;
+        private IVisualElementScheduledItem _crosshairHideSchedule;
+        private StyleSheet _commonStyleSheet;
+        private StyleSheet _hudStyleSheet;
 
         public Paused PausedRef { get; set; }
         public KeyBindManage KeyBindRef { get; set; }
@@ -112,28 +116,15 @@ namespace Granny3OSP.UI
         {
             EnsureDocument();
             BindUI();
+        }
 
-            // also i don't know if this is unoptimized --ASActionMode
-            // This is used to hide the crosshair (that DOT in middle of your screen) when E ring occurs.
-            var hudDocRoot = GetComponent<UnityEngine.UIElements.UIDocument>()?.rootVisualElement;
-            if (hudDocRoot != null)
-            {
-                var crosshairEl = hudDocRoot.Q<UnityEngine.UIElements.VisualElement>("Crosshair");
-                var doorRingEl = hudDocRoot.Q<UnityEngine.UIElements.VisualElement>("DoorHighlight");
-                var othersRingEl = hudDocRoot.Q<UnityEngine.UIElements.VisualElement>("OthersHighlight");
-                var climbRingEl = hudDocRoot.Q<UnityEngine.UIElements.VisualElement>("ClimbHighlight");
-
-                hudDocRoot.schedule.Execute(() =>
-                {
-                    bool anyRingActive =
-                        (doorRingEl != null && !doorRingEl.ClassListContains("hidden") && doorRingEl.resolvedStyle.display != UnityEngine.UIElements.DisplayStyle.None) ||
-                        (othersRingEl != null && !othersRingEl.ClassListContains("hidden") && othersRingEl.resolvedStyle.display != UnityEngine.UIElements.DisplayStyle.None) ||
-                        (climbRingEl != null && !climbRingEl.ClassListContains("hidden") && climbRingEl.resolvedStyle.display != UnityEngine.UIElements.DisplayStyle.None);
-
-                    crosshairEl?.EnableInClassList("hidden", anyRingActive);
-                }).Every(30);
-            }
-       	}
+        private void OnDisable()
+        {
+            _crosshairHideSchedule?.Pause();
+            _crosshairHideSchedule = null;
+            _bound = false;
+            _boundRoot = null;
+        }
 
         private void EnsureDocument()
         {
@@ -151,11 +142,35 @@ namespace Granny3OSP.UI
             }
         }
 
+        private void EnsureStyleSheets(VisualElement root)
+        {
+            if (root == null) return;
+            if (_commonStyleSheet == null) _commonStyleSheet = Resources.Load<StyleSheet>("UI/Styles/Common");
+            if (_hudStyleSheet == null) _hudStyleSheet = Resources.Load<StyleSheet>("UI/Styles/GameHUD");
+
+            if (_commonStyleSheet != null && !root.styleSheets.Contains(_commonStyleSheet))
+                root.styleSheets.Add(_commonStyleSheet);
+            if (_hudStyleSheet != null && !root.styleSheets.Contains(_hudStyleSheet))
+                root.styleSheets.Add(_hudStyleSheet);
+        }
+
         public void BindUI()
         {
             if (uiDocument == null) return;
-            _root = uiDocument.rootVisualElement;
-            if (_root == null || _bound) return;
+            var currentRoot = uiDocument.rootVisualElement;
+            if (currentRoot == null) return;
+
+            EnsureStyleSheets(currentRoot);
+
+            if (_bound && ReferenceEquals(_boundRoot, currentRoot)) return;
+            if (_bound && !ReferenceEquals(_boundRoot, currentRoot))
+            {
+                _crosshairHideSchedule?.Pause();
+                _crosshairHideSchedule = null;
+            }
+
+            _root = currentRoot;
+            _boundRoot = currentRoot;
             _bound = true;
 
             _mainUI = _root.Q<VisualElement>("MainUIElements");
@@ -185,6 +200,17 @@ namespace Granny3OSP.UI
             _doorHighlight = _root.Q<VisualElement>("DoorHighlight");
             _othersHighlight = _root.Q<VisualElement>("OthersHighlight");
             _climbHighlight = _root.Q<VisualElement>("ClimbHighlight");
+
+            // Hide the center crosshair dot whenever an interaction ring is active.
+            _crosshairHideSchedule = _root.schedule.Execute(() =>
+            {
+                bool anyRingActive =
+                    (_doorHighlight != null && !_doorHighlight.ClassListContains("hidden") && _doorHighlight.resolvedStyle.display != DisplayStyle.None) ||
+                    (_othersHighlight != null && !_othersHighlight.ClassListContains("hidden") && _othersHighlight.resolvedStyle.display != DisplayStyle.None) ||
+                    (_climbHighlight != null && !_climbHighlight.ClassListContains("hidden") && _climbHighlight.resolvedStyle.display != DisplayStyle.None);
+
+                _crosshair?.EnableInClassList("hidden", anyRingActive);
+            }).Every(30);
 
             _lockPickPresence = _root.Q<VisualElement>("LockPickPresenceUI");
             _holdEPickLockHint = _root.Q<VisualElement>("HoldEPickLockPickHint");
@@ -313,7 +339,7 @@ namespace Granny3OSP.UI
                 SetVisible(_pauseMenu, true);
             });
 
-            ApplyNightmareHUDTheme(GameSettingsKeys.GetBool(GameSettingsKeys.NightmareMode, false));
+            ApplyNightmareHUDTheme(GameSettingsKeys.IsNightmareActive());
             RefreshGameInfoStats();
 
 #if UNITY_ANDROID || UNITY_IOS

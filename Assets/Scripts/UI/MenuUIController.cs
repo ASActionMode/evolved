@@ -70,6 +70,7 @@ namespace Granny3OSP.UI
         private Label _gjErrorText;
 
         private bool _uiBound;
+        private bool _logoInCorner;
         private int _shopPage = 1;
         private int _achPage = 1;
 
@@ -153,6 +154,10 @@ namespace Granny3OSP.UI
             _root = uiDocument.rootVisualElement;
             if (_root == null || _uiBound) return;
             _uiBound = true;
+            _root.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                if (_logoInCorner) UpdateCornerLogoTransform();
+            });
 
             _logoContainer = _root.Q<VisualElement>("GrannyLogoChapterThree");
             _firstPart = _root.Q<VisualElement>("FirstPart");
@@ -207,7 +212,7 @@ namespace Granny3OSP.UI
             _seedInput = _root.Q<TextField>("TypeSeed");
 
             RegisterClick("Visuals", () => { MainMenuRef?.OnClickSound(); ShowOnlyPanel(_partVisuals, keepLogo: false); });
-            RegisterClick("OptionsBackB", () => { MainMenuRef?.OnClickSound(); ShowOnlyPanel(_firstPart, keepLogo: true); });
+            RegisterClick("OptionsBackB", () => { MainMenuRef?.OnClickSound(); ShowOnlyPanel(_firstPart, keepLogo: true, logoInCorner: false); });
             RegisterClick("ContinueB", () =>
             {
                 MainMenuRef?.OnClickSound();
@@ -215,8 +220,8 @@ namespace Granny3OSP.UI
                     SaveSeedInput();
                 ShowOnlyPanel(_loadItUpPart, keepLogo: false);
             });
-            RegisterClick("VisualsBackB", () => { MainMenuRef?.OnClickSound(); ShowOnlyPanel(_secondPart, keepLogo: false); });
-            RegisterClick("TipsBackB", () => { MainMenuRef?.OnClickSound(); ShowOnlyPanel(_secondPart, keepLogo: false); });
+            RegisterClick("VisualsBackB", () => { MainMenuRef?.OnClickSound(); ShowOnlyPanel(_secondPart, keepLogo: true, logoInCorner: true); });
+            RegisterClick("TipsBackB", () => { MainMenuRef?.OnClickSound(); ShowOnlyPanel(_secondPart, keepLogo: true, logoInCorner: true); });
             RegisterClick("TipsContinueB", () => { MainMenuRef?.OnClickSound(); MainMenuRef?.PlayLoad(); });
 
             // Visuals widgets
@@ -547,7 +552,7 @@ namespace Granny3OSP.UI
             if (_activePanel == _partVisuals || _activePanel == _loadItUpPart)
             {
                 MainMenuRef?.OnClickSound();
-                ShowOnlyPanel(_secondPart, keepLogo: false);
+                ShowOnlyPanel(_secondPart, keepLogo: true, logoInCorner: true);
             }
             else if (_activePanel == _inventorySkins)
             {
@@ -728,7 +733,7 @@ namespace Granny3OSP.UI
 
         private void UpdateVersionDisplay(int ver)
         {
-            string[] labels = { "Game Version (1.0)", "Game Version (1.1)", "Game Version (1.2)" };
+            string[] labels = { "Emulator (1.0)", "Emulator (1.1)", "Emulator (1.2)" };
             if (_verText != null) _verText.text = labels[Mathf.Clamp(ver, 0, 2)];
         }
 
@@ -765,8 +770,14 @@ namespace Granny3OSP.UI
             if (_qualityText != null) _qualityText.text = $"Graphics quality ({qNames[Mathf.Clamp(qual, 0, 3)]})";
         }
 
-        public void ShowOptionsPanel() => ShowOnlyPanel(_secondPart, keepLogo: false);
-        public void ShowMainPanel() => ShowOnlyPanel(_firstPart, keepLogo: true);
+        public void StartPlayTransition()
+        {
+            SetVisible(_firstPart, false);
+            ApplyLogoPlacement(keepLogo: true, logoInCorner: true);
+        }
+
+        public void ShowOptionsPanel() => ShowOnlyPanel(_secondPart, keepLogo: true, logoInCorner: true);
+        public void ShowMainPanel() => ShowOnlyPanel(_firstPart, keepLogo: true, logoInCorner: false);
         public void ShowLoadingPanel() => ShowOnlyPanel(_thirdPart, keepLogo: false);
 
         public void SetLoadingText(string txt)
@@ -1010,15 +1021,50 @@ namespace Granny3OSP.UI
             ShowOnlyPanel(_firstPart, keepLogo: true);
         }
 
-        private void ShowOnlyPanel(VisualElement target, bool keepLogo)
+        private void ShowOnlyPanel(VisualElement target, bool keepLogo, bool logoInCorner = false)
         {
             _activePanel = target;
             VisualElement[] all = { _firstPart, _secondPart, _partVisuals, _loadItUpPart, _thirdPart, _shopPanel, _shopItemSkins, _inventorySkins, _proMenu, _gameJoltModal };
             foreach (var p in all)
                 SetVisible(p, p == target);
-            SetVisible(_logoContainer, keepLogo);
+            ApplyLogoPlacement(keepLogo, logoInCorner);
             _optionsTooltip?.AddToClassList("hidden");
             _visualsTooltip?.AddToClassList("hidden");
+        }
+
+        private void ApplyLogoPlacement(bool keepLogo, bool logoInCorner)
+        {
+            _logoInCorner = keepLogo && logoInCorner;
+            SetVisible(_logoContainer, keepLogo);
+            if (_logoContainer == null) return;
+
+            if (_logoInCorner)
+            {
+                UpdateCornerLogoTransform();
+                _logoContainer.AddToClassList("logo-container--corner");
+            }
+            else
+            {
+                _logoContainer.style.translate = new StyleTranslate(StyleKeyword.Null);
+                _logoContainer.RemoveFromClassList("logo-container--corner");
+            }
+        }
+
+        private void UpdateCornerLogoTransform()
+        {
+            if (_logoContainer == null || _root == null) return;
+            float w = _root.resolvedStyle.width;
+            float h = _root.resolvedStyle.height;
+            if (float.IsNaN(w) || w <= 1f) w = 1920f;
+            if (float.IsNaN(h) || h <= 1f) h = 1080f;
+
+            // Keep scaled (0.50) logo cleanly to the right of OptionsBackB (x: 72..292)
+            // and well clear of the bottom edge and UnlockablesRow.
+            float targetCenterX = Mathf.Max(292f + 36f + 205f, w * 0.28f);
+            float targetCenterY = Mathf.Max(800f, h - 182f);
+            float dx = targetCenterX - w * 0.5f;
+            float dy = targetCenterY - 322f;
+            _logoContainer.style.translate = new StyleTranslate(new Translate(dx, dy));
         }
 
         private static void SetVisible(VisualElement el, bool visible)

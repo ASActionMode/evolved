@@ -19,13 +19,26 @@ public static class GraphicsSettingsManager
         public float Range;
         public float SpotAngle;
         public float InnerSpotAngle;
+        public Color Color;
         public LightShadows Shadows;
         public bool InitiallyEnabled;
         public Light RuntimeLight;
         public Light ProxyLight;
     }
 
+    private struct SceneFogSnapshot
+    {
+        public bool Fog;
+        public FogMode FogMode;
+        public Color FogColor;
+        public float FogDensity;
+        public float FogStartDistance;
+        public float FogEndDistance;
+        public float ReflectionIntensity;
+    }
+
     private static readonly Dictionary<int, LightSnapshot> _lightSnapshots = new Dictionary<int, LightSnapshot>();
+    private static readonly Dictionary<int, SceneFogSnapshot> _fogSnapshots = new Dictionary<int, SceneFogSnapshot>();
     private static readonly Dictionary<UniversalRenderPipelineAsset, int> _origUrpMaxAddLights = new Dictionary<UniversalRenderPipelineAsset, int>();
     private static bool _quittingHooked;
 
@@ -41,6 +54,7 @@ public static class GraphicsSettingsManager
         ApplyQualityAndDisplay(null);
         bool rtLights = GameSettingsKeys.GetBool(GameSettingsKeys.RealtimeLights, true);
         ApplyAmbientGI(rtLights, false);
+        ApplyPostProcessing(null);
     }
 
     private static void RestoreUrpAssetsOnQuit()
@@ -52,6 +66,7 @@ public static class GraphicsSettingsManager
         }
         _origUrpMaxAddLights.Clear();
         _lightSnapshots.Clear();
+        _fogSnapshots.Clear();
     }
 
     public static void ApplyAll(GameObject fogObject = null, GameObject menuMoonLight = null, bool isImpossibleDifficulty = false)
@@ -105,6 +120,7 @@ public static class GraphicsSettingsManager
         bool isGameplayScene = string.Equals(SceneManager.GetActiveScene().name, "Scene", System.StringComparison.OrdinalIgnoreCase);
         bool occlu = isGameplayScene && GameSettingsKeys.GetBool(GameSettingsKeys.OcclusionCulling, true);
         bool rtLights = GameSettingsKeys.GetBool(GameSettingsKeys.RealtimeLights, true);
+        bool nightmare = GameSettingsKeys.IsNightmareActive();
         bool hardShadows = rtLights && GameSettingsKeys.GetBool(GameSettingsKeys.HardShadows, false);
 
         if (!hardShadows || qual == 0)
@@ -201,15 +217,33 @@ public static class GraphicsSettingsManager
 
     public static void ApplyAmbientGI(bool rtLights, bool isImpossibleDifficulty)
     {
+        bool nightmare = GameSettingsKeys.IsNightmareActive();
+
+        int sceneHandle = SceneManager.GetActiveScene().handle;
+        if (!_fogSnapshots.TryGetValue(sceneHandle, out var fogSnap))
+        {
+            fogSnap = new SceneFogSnapshot
+            {
+                Fog = RenderSettings.fog,
+                FogMode = RenderSettings.fogMode,
+                FogColor = RenderSettings.fogColor,
+                FogDensity = RenderSettings.fogDensity,
+                FogStartDistance = RenderSettings.fogStartDistance,
+                FogEndDistance = RenderSettings.fogEndDistance,
+                ReflectionIntensity = RenderSettings.reflectionIntensity
+            };
+            _fogSnapshots[sceneHandle] = fogSnap;
+        }
+
         // Always provide non-black Trilight spherical-harmonics GI so dynamic / non-lightmapped
         // URP/Lit items (traps, nest, pickables, Granny, Grandpa) never collapse to black.
         // Static baked house surfaces (LIGHTMAP_ON) bypass SampleSH, so when Real-time Lights is OFF
         // the house keeps its exact baked look while dynamic objects sit near Unlit readability.
         RenderSettings.ambientMode = AmbientMode.Trilight;
-        RenderSettings.ambientIntensity = 1f;
-        RenderSettings.subtractiveShadowColor = rtLights
-            ? new Color(0.20f, 0.22f, 0.28f, 1f)
-            : new Color(0.32f, 0.34f, 0.38f, 1f);
+        RenderSettings.ambientIntensity = nightmare ? 0.55f : 1f;
+        RenderSettings.subtractiveShadowColor = nightmare
+            ? new Color(0.06f, 0.03f, 0.04f, 1f)
+            : (rtLights ? new Color(0.20f, 0.22f, 0.28f, 1f) : new Color(0.32f, 0.34f, 0.38f, 1f));
 
         Color baseEq = rtLights ? new Color(0.26f, 0.28f, 0.33f, 1f) : new Color(0.82f, 0.82f, 0.84f, 1f);
         Color topSky = rtLights ? new Color(0.36f, 0.42f, 0.52f, 1f) : new Color(0.92f, 0.94f, 0.98f, 1f);
@@ -223,6 +257,31 @@ public static class GraphicsSettingsManager
             baseEq *= scale;
             topSky *= scale;
             botGnd *= scale;
+        }
+
+        if (nightmare)
+        {
+            float nmScale = rtLights ? 0.32f : 0.24f;
+            baseEq = new Color(baseEq.r * nmScale * 1.25f, baseEq.g * nmScale * 0.72f, baseEq.b * nmScale * 0.72f, 1f);
+            topSky = new Color(topSky.r * nmScale * 1.20f, topSky.g * nmScale * 0.68f, topSky.b * nmScale * 0.68f, 1f);
+            botGnd = new Color(botGnd.r * nmScale * 1.15f, botGnd.g * nmScale * 0.72f, botGnd.b * nmScale * 0.72f, 1f);
+
+            bool isMenu = string.Equals(SceneManager.GetActiveScene().name, "Menu", System.StringComparison.OrdinalIgnoreCase);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = new Color(0.035f, 0.008f, 0.010f, 1f);
+            RenderSettings.fogDensity = isMenu ? 0.034f : 0.055f;
+            RenderSettings.reflectionIntensity = 0.28f;
+        }
+        else
+        {
+            RenderSettings.fog = fogSnap.Fog;
+            RenderSettings.fogMode = fogSnap.FogMode;
+            RenderSettings.fogColor = fogSnap.FogColor;
+            RenderSettings.fogDensity = fogSnap.FogDensity;
+            RenderSettings.fogStartDistance = fogSnap.FogStartDistance;
+            RenderSettings.fogEndDistance = fogSnap.FogEndDistance;
+            RenderSettings.reflectionIntensity = fogSnap.ReflectionIntensity;
         }
 
         RenderSettings.ambientSkyColor = topSky;
@@ -263,6 +322,7 @@ public static class GraphicsSettingsManager
         for (int i = 0; i < deadKeys.Count; i++)
             _lightSnapshots.Remove(deadKeys[i]);
 
+        bool nightmare = GameSettingsKeys.IsNightmareActive();
         bool hardShadows = rtLights && GameSettingsKeys.GetBool(GameSettingsKeys.HardShadows, false);
         var culledPunctualLights = rtLights ? new List<RealtimeLightDistanceCuller.ManagedLightEntry>(48) : null;
         int windowProxied = 0;
@@ -306,6 +366,7 @@ public static class GraphicsSettingsManager
                     Range = l.range,
                     SpotAngle = l.spotAngle,
                     InnerSpotAngle = l.innerSpotAngle,
+                    Color = l.color,
                     Shadows = l.shadows,
                     InitiallyEnabled = l.enabled,
                     RuntimeLight = l
@@ -332,11 +393,12 @@ public static class GraphicsSettingsManager
                 l.enabled = false;
                 l.shadows = LightShadows.None;
 
-                snap.ProxyLight.color = l.color;
+                snap.ProxyLight.color = (nightmare && isMoonLight) ? new Color(0.50f, 0.18f, 0.18f, 1f) : snap.Color;
                 snap.ProxyLight.gameObject.SetActive(rtLights && snap.InitiallyEnabled);
                 snap.ProxyLight.enabled = rtLights && snap.InitiallyEnabled;
                 if (rtLights)
                 {
+                    ApplyTargetLightSettings(snap.ProxyLight, l, snap, isMoonLight, isWindowLight, isSubwayLight, nightmare);
                     if (isWindowLight) windowProxied++;
                     else if (isMoonLight) moonApplied++;
                 }
@@ -344,20 +406,22 @@ public static class GraphicsSettingsManager
             else if (isToggleableWorldLight)
             {
                 l.enabled = rtLights && snap.InitiallyEnabled;
+                if (isMoonLight)
+                    l.color = nightmare ? new Color(0.50f, 0.18f, 0.18f, 1f) : snap.Color;
                 if (rtLights && (isMoonLight || isWindowLight || isSubwayLight))
                 {
-                    ApplyTargetLightSettings(l, l, snap, isMoonLight, isWindowLight, isSubwayLight);
+                    ApplyTargetLightSettings(l, l, snap, isMoonLight, isWindowLight, isSubwayLight, nightmare);
                     if (isWindowLight) windowDirect++;
                     else if (isMoonLight) moonApplied++;
                 }
                 else if (rtLights && isEnvSpotOrPoint)
                 {
-                    l.intensity = snap.Intensity * 1.6f;
-                    l.range = snap.Range * 1.25f;
+                    l.intensity = snap.Intensity * (nightmare ? 0.65f : 1.6f);
+                    l.range = snap.Range * (nightmare ? 0.9f : 1.25f);
                 }
                 else
                 {
-                    l.intensity = snap.Intensity;
+                    l.intensity = snap.Intensity * (nightmare ? 0.45f : 1f);
                     l.range = snap.Range;
                     if (l.type == LightType.Spot)
                     {
@@ -421,28 +485,28 @@ public static class GraphicsSettingsManager
         proxy.cullingMask = l.cullingMask;
         proxy.renderingLayerMask = l.renderingLayerMask == 0 ? 1 : l.renderingLayerMask;
         proxy.renderMode = l.renderMode;
-        ApplyTargetLightSettings(proxy, l, snap, isMoonLight, isWindowLight, isSubwayLight);
+        ApplyTargetLightSettings(proxy, l, snap, isMoonLight, isWindowLight, isSubwayLight, GameSettingsKeys.IsNightmareActive());
         return proxy;
     }
 
-    private static void ApplyTargetLightSettings(Light target, Light source, LightSnapshot snap, bool isMoonLight, bool isWindowLight, bool isSubwayLight)
+    private static void ApplyTargetLightSettings(Light target, Light source, LightSnapshot snap, bool isMoonLight, bool isWindowLight, bool isSubwayLight, bool nightmare)
     {
-        target.range = isWindowLight ? snap.Range * 0.92f : (isSubwayLight ? snap.Range * 1.25f : snap.Range);
+        float nmMul = nightmare ? 0.38f : 1f;
+        target.range = (isWindowLight ? snap.Range * 0.92f : (isSubwayLight ? snap.Range * 1.25f : snap.Range)) * (nightmare ? 0.88f : 1f);
         if (target.type == LightType.Spot)
         {
             target.spotAngle = isWindowLight ? Mathf.Min(100f, snap.SpotAngle * 1.1f) : snap.SpotAngle;
             target.innerSpotAngle = Mathf.Max(snap.InnerSpotAngle, target.spotAngle * 0.72f);
         }
-        target.intensity = isMoonLight
+        target.intensity = (isMoonLight
             ? 1.0f
-            : (isWindowLight ? Mathf.Clamp(snap.Intensity * 9.5f, 30f, 40f) : Mathf.Clamp(snap.Intensity * 1.45f, 36f, 48f));
+            : (isWindowLight ? Mathf.Clamp(snap.Intensity * 9.5f, 30f, 40f) : Mathf.Clamp(snap.Intensity * 1.45f, 36f, 48f))) * nmMul;
     }
 
     public static void ApplyPostProcessing(VolumeProfile preferredProfile)
     {
         Volume vol = Object.FindFirstObjectByType<Volume>();
         VolumeProfile activeProfile = preferredProfile != null ? preferredProfile : (vol != null ? vol.sharedProfile : null);
-        if (activeProfile == null) return;
 
         bool masterEffects = GameSettingsKeys.GetBool("ImageEffects", true);
         bool cg = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectColorGrading, true);
@@ -451,11 +515,14 @@ public static class GraphicsSettingsManager
         bool bloom = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectBloom, false);
         bool chase = masterEffects && GameSettingsKeys.GetBool(GameSettingsKeys.EffectChase, true);
 
-        if (activeProfile.TryGet<ColorAdjustments>(out var ca)) ca.active = cg;
-        if (activeProfile.TryGet<Tonemapping>(out var tm)) tm.active = cg;
-        if (activeProfile.TryGet<MotionBlur>(out var mblur)) mblur.active = mb;
-        if (activeProfile.TryGet<DepthOfField>(out var depth)) depth.active = dof;
-        if (activeProfile.TryGet<Bloom>(out var bl)) bl.active = bloom;
-        if (activeProfile.TryGet<ChromaticAberration>(out var chr)) chr.active = chase;
+        if (activeProfile != null)
+        {
+            if (activeProfile.TryGet<ColorAdjustments>(out var ca)) ca.active = cg;
+            if (activeProfile.TryGet<Tonemapping>(out var tm)) tm.active = cg;
+            if (activeProfile.TryGet<MotionBlur>(out var mblur)) mblur.active = mb;
+            if (activeProfile.TryGet<DepthOfField>(out var depth)) depth.active = dof;
+            if (activeProfile.TryGet<Bloom>(out var bl)) bl.active = bloom;
+            if (activeProfile.TryGet<ChromaticAberration>(out var chr)) chr.active = chase;
+        }
     }
 }

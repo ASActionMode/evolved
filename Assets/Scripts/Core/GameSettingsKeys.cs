@@ -71,6 +71,11 @@ public static class GameSettingsKeys
     public const string WeaponKey = "WP_KEY";
     public const string InputBindingOverrides = "InputBindingOverrides";
 
+    public static bool IsNightmareActive()
+    {
+        return GetBool(UnlockNightmare, false) && GetBool(NightmareMode, false);
+    }
+
     public static bool GetBool(string key, bool defaultValue = false)
     {
         return PlayerPrefs.GetInt(key, defaultValue ? 1 : 0) == 1;

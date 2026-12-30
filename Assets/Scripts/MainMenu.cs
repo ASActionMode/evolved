@@ -144,8 +144,7 @@ public class MainMenu : MonoBehaviour
         AudioListener.volume = vol;
 
         bool musicOn = GameSettingsKeys.GetBool(GameSettingsKeys.MusicEnabled, true);
-        bool nightmare = GameSettingsKeys.GetBool(GameSettingsKeys.NightmareMode, false) &&
-                         GameSettingsKeys.GetBool(GameSettingsKeys.UnlockNightmare, false);
+        bool nightmare = GameSettingsKeys.IsNightmareActive();
 
         if (bgAudio != null)
         {
@@ -173,11 +172,14 @@ public class MainMenu : MonoBehaviour
 
     public void ApplyNightmareVisuals()
     {
-        bool nightmare = GameSettingsKeys.GetBool(GameSettingsKeys.NightmareMode, false) &&
-                         GameSettingsKeys.GetBool(GameSettingsKeys.UnlockNightmare, false);
+        bool nightmare = GameSettingsKeys.IsNightmareActive();
 
         Material sky = nightmare ? NMSky : NormalSky;
-        if (sky != null) RenderSettings.skybox = sky;
+        if (sky != null)
+        {
+            RenderSettings.skybox = sky;
+            DynamicGI.UpdateEnvironment();
+        }
 
         if (r != null)
         {
@@ -201,10 +203,19 @@ public class MainMenu : MonoBehaviour
                 "Magenta" => slingMagenta,
                 _ => nightmare ? slingNM : slingNormal
             };
-            if (tex != null) slingShot.mainTexture = tex;
+            if (tex != null)
+            {
+                slingShot.mainTexture = tex;
+                if (slingShot.HasProperty("_BaseMap")) slingShot.SetTexture("_BaseMap", tex);
+                if (slingShot.HasProperty("_MainTex")) slingShot.SetTexture("_MainTex", tex);
+            }
         }
 
+        Texture_Changing.RefreshAll();
+        ToggleOn_CertainColor.RefreshAll();
         ApplyAudioSettings();
+        ApplyVisualSettings();
+        ApplyPostProcessingSettings();
     }
 
     public void SyncPreviewCharacters()
@@ -291,6 +302,7 @@ public class MainMenu : MonoBehaviour
 
     public void OnClickPlay()
     {
+        MenuUIController.Instance?.StartPlayTransition();
         StartCoroutine(TimerLeanInToOptions());
     }
 

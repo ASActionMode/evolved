@@ -2,11 +2,6 @@
     <Style src="project://database/Assets/Resources/UI/Styles/Common.uss?fileID=7433441132597879392&amp;guid=351538eacd6684c4e947e016191b4562&amp;type=3#Common"/>
     <Style src="project://database/Assets/Resources/UI/Styles/Menu.uss?fileID=7433441132597879392&amp;guid=91fc7acfae8349146be564fc8f4dde91&amp;type=3#Menu"/>
     <ui:VisualElement name="MenuRoot" class="root-fullscreen menu-root">
-        <ui:VisualElement name="GrannyLogoChapterThree" picking-mode="Ignore" class="logo-container">
-            <ui:VisualElement name="GrannyTree" picking-mode="Ignore" class="logo-tree"/>
-            <ui:VisualElement name="GrannyText" picking-mode="Ignore" class="logo-title"/>
-            <ui:Label name="EvolvedText" text="OSP" picking-mode="Ignore" class="osp-label logo-evolved"/>
-        </ui:VisualElement>
         <ui:VisualElement name="FirstPart" picking-mode="Ignore" class="menu-layer">
             <ui:Label name="VersionNumber" text="V3.10" picking-mode="Ignore" class="osp-label version-label"/>
             <ui:Button name="PlayB" class="play-btn"/>
@@ -19,39 +14,40 @@
         <ui:VisualElement name="SecondPart" class="menu-layer menu-backdrop hidden">
             <ui:Label name="OptionsT" text="OPTIONS" picking-mode="Ignore" class="osp-label header-title"/>
             <ui:Label name="GeneralT" text="General" picking-mode="Ignore" class="osp-label section-header-general"/>
-            <ui:Toggle name="Option_Slendrina" label="Slendrina" value="true" class="osp-toggle" style="position: absolute; left: 100px; top: 225px;"/>
-            <ui:Toggle name="Option_Granny" label="Granny" value="true" class="osp-toggle" style="position: absolute; left: 280px; top: 225px;"/>
-            <ui:Toggle name="Option_Grandpa" label="Grandpa" value="true" class="osp-toggle" style="position: absolute; left: 465px; top: 225px;"/>
-            <ui:Toggle name="Option_Music" label="Music" value="true" class="osp-toggle" style="position: absolute; left: 100px; top: 350px;"/>
-            <ui:Toggle name="Option_SmoothM" label="Smooth movement" value="true" class="osp-toggle" style="position: absolute; left: 420px; top: 350px;"/>
-            <ui:Label name="UnlockedT" text="Unlockables" picking-mode="Ignore" class="osp-label section-header-unlockables"/>
-            <ui:Label name="InfoT" text="A list of &quot;purchased&quot; options through the ingame shop in the main menu." picking-mode="Ignore" class="osp-label unlockables-info"/>
-            <ui:Label name="NothingUnlockedText" text="In order to unlock anything, make sure you have enough coins you&apos;ve earned from escaping in the game and then navigate the Shop (ESC to go back)" picking-mode="Ignore" class="osp-label nothing-unlocked-label hidden"/>
-            <ui:Toggle name="Option_NM" label="Nightmare" value="false" class="osp-toggle" style="position: absolute; left: 92px; top: 635px;"/>
-            <ui:VisualElement name="Wrap_GrannyWP" style="position: absolute; left: 255px; top: 635px; flex-direction: row; align-items: flex-end;">
-                <ui:Toggle name="Option_GrannyWP" label="Granny with Slingshot" value="false" class="osp-toggle"/>
-                <ui:Label name="WarnGrannyWP" text="(?)" class="osp-label warn-icon"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="Wrap_Extras" style="position: absolute; left: 555px; top: 635px; flex-direction: row; align-items: flex-end;">
-                <ui:Toggle name="Option_Extras" label="Extras" value="false" class="osp-toggle"/>
-                <ui:Label name="WarnExtras" text="(?)" class="osp-label warn-icon"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="VersionSliderContainer" class="slider-block" style="left: 92px; top: 795px;">
-                <ui:Label name="Ver_Text" text="Game Version (1.2)" picking-mode="Ignore" class="osp-label slider-caption"/>
-                <ui:Slider name="VersionSlider" low-value="0" high-value="2" value="2" class="osp-slider"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="Wrap_Seed" style="position: absolute; left: 455px; top: 785px; flex-direction: row; align-items: flex-end;">
-                <ui:Toggle name="Option_VarietyItems" label="Seed Spawn System" value="false" class="osp-toggle"/>
-                <ui:Label name="WarnSeed" text="(?)" class="osp-label warn-icon"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="Line1" picking-mode="Ignore" class="divider-vertical"/>
-            <ui:VisualElement name="Line2" picking-mode="Ignore" class="divider-horizontal-left"/>
-            <ui:VisualElement class="slider-block" style="left: 790px; top: 195px;">
+            <ui:Toggle name="Option_Slendrina" label="Slendrina" value="true" class="osp-toggle" style="position: absolute; left: 100px; top: 185px;"/>
+            <ui:Toggle name="Option_Granny" label="Granny" value="true" class="osp-toggle" style="position: absolute; left: 280px; top: 185px;"/>
+            <ui:Toggle name="Option_Grandpa" label="Grandpa" value="true" class="osp-toggle" style="position: absolute; left: 465px; top: 185px;"/>
+            <ui:Toggle name="Option_Music" label="Music" value="true" class="osp-toggle" style="position: absolute; left: 100px; top: 300px;"/>
+            <ui:Toggle name="Option_SmoothM" label="Smooth movement" value="true" class="osp-toggle" style="position: absolute; left: 420px; top: 300px;"/>
+            <ui:VisualElement class="slider-block" style="left: 735px; top: 145px; width: 340px;">
                 <ui:Label text="Audio volume" picking-mode="Ignore" class="osp-label slider-caption"/>
                 <ui:Slider name="VolumeSlider" low-value="0" high-value="1" value="0.8" class="osp-slider"/>
             </ui:VisualElement>
             <ui:Button name="Visuals" text="VISUALS" class="osp-outline-btn visuals-btn"/>
-            <ui:VisualElement class="slider-block" style="right: 120px; top: 125px;">
+            <ui:VisualElement name="Line2" picking-mode="Ignore" class="divider-horizontal-left"/>
+            <ui:Label name="InfoT" text="A list of &quot;purchased&quot; options through the ingame shop in the main menu." picking-mode="Ignore" class="osp-label unlockables-info"/>
+            <ui:Label name="UnlockedT" text="Unlockables" picking-mode="Ignore" class="osp-label section-header-unlockables"/>
+            <ui:Label name="NothingUnlockedText" text="In order to unlock anything, make sure you have enough coins you&apos;ve earned from escaping in the game and then navigate the Shop (ESC to go back)" picking-mode="Ignore" class="osp-label nothing-unlocked-label hidden"/>
+            <ui:VisualElement name="UnlockablesRow" picking-mode="Ignore" class="unlockables-row">
+                <ui:Toggle name="Option_NM" label="Nightmare" value="false" class="osp-toggle unlockable-item"/>
+                <ui:VisualElement name="Wrap_GrannyWP" class="unlockable-item warn-wrap">
+                    <ui:Toggle name="Option_GrannyWP" label="Granny with Slingshot" value="false" class="osp-toggle"/>
+                    <ui:Label name="WarnGrannyWP" text="(?)" class="osp-label warn-icon"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="Wrap_Seed" class="unlockable-item warn-wrap">
+                    <ui:Toggle name="Option_VarietyItems" label="Seed Spawn System" value="false" class="osp-toggle"/>
+                    <ui:Label name="WarnSeed" text="(?)" class="osp-label warn-icon"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="Wrap_Extras" class="unlockable-item warn-wrap">
+                    <ui:Toggle name="Option_Extras" label="Extras" value="false" class="osp-toggle"/>
+                    <ui:Label name="WarnExtras" text="(?)" class="osp-label warn-icon"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="VersionSliderContainer" class="unlockable-slider">
+                    <ui:Label name="Ver_Text" text="Emulator (1.2)" picking-mode="Ignore" class="osp-label slider-caption"/>
+                    <ui:Slider name="VersionSlider" low-value="0" high-value="2" value="2" class="osp-slider" style="width: 170px;"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="slider-block" style="right: 120px; top: 100px;">
                 <ui:Label name="Diff_Text" text="Difficulty - Easy" picking-mode="Ignore" class="osp-label slider-caption"/>
                 <ui:Slider name="DiffSlider" low-value="0" high-value="3" value="1" class="osp-slider" style="width: 390px;"/>
             </ui:VisualElement>
@@ -59,7 +55,7 @@
                 <ui:Label name="DiffBoxTitle" text="Difficulty: Normal" picking-mode="Ignore" class="osp-label diff-box-title"/>
                 <ui:Label name="DiffBoxDesc" text="* Enemies move at normal speed" picking-mode="Ignore" class="osp-label diff-box-desc"/>
             </ui:VisualElement>
-            <ui:VisualElement name="PresetSliderContainer" class="slider-block" style="right: 125px; top: 590px;">
+            <ui:VisualElement name="PresetSliderContainer" class="slider-block" style="right: 125px; top: 530px;">
                 <ui:Label name="Preset_Text" text="Item Preset Chooser (In order)" picking-mode="Ignore" class="osp-label slider-caption"/>
                 <ui:Slider name="PresetSlider" low-value="0" high-value="7" value="0" class="osp-slider" style="width: 370px;"/>
             </ui:VisualElement>
@@ -69,9 +65,14 @@
                 <ui:Label name="SaveEnterSeed" text="*ENTER to Save*" picking-mode="Ignore" class="osp-label hidden" style="font-size: 18px; margin-bottom: 6px;"/>
                 <ui:Toggle name="Option_RandomSeed" label="Random" value="true" class="osp-toggle"/>
             </ui:VisualElement>
-            <ui:Label name="OptionsTooltip" text="" picking-mode="Ignore" class="osp-label hover-tooltip-box hidden"/>
-            <ui:Button name="OptionsBackB" text="BACK" class="osp-outline-btn" style="position: absolute; left: 78px; bottom: 52px; width: 220px; height: 74px; font-size: 34px;"/>
+            <ui:Label name="OptionsTooltip" text="" picking-mode="Ignore" class="osp-label hover-tooltip-box options-tooltip-pos hidden"/>
+            <ui:Button name="OptionsBackB" text="BACK" class="osp-outline-btn" style="position: absolute; left: 72px; bottom: 52px; width: 220px; height: 74px; font-size: 34px;"/>
             <ui:Button name="ContinueB" class="continue-btn"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="GrannyLogoChapterThree" picking-mode="Ignore" class="logo-container">
+            <ui:VisualElement name="GrannyTree" picking-mode="Ignore" class="logo-tree"/>
+            <ui:VisualElement name="GrannyText" picking-mode="Ignore" class="logo-title"/>
+            <ui:Label name="EvolvedText" text="OSP" picking-mode="Ignore" class="osp-label logo-evolved"/>
         </ui:VisualElement>
         <ui:VisualElement name="PartVisuals" class="menu-layer menu-backdrop hidden">
             <ui:Label name="VisualsT" text="VISUALS" picking-mode="Ignore" class="osp-label header-title"/>
@@ -89,6 +90,7 @@
                 <ui:Label name="Quality_Text" text="Graphics quality (high)" picking-mode="Ignore" class="osp-label slider-caption"/>
                 <ui:Slider name="QualitySlider" low-value="0" high-value="3" value="2" class="osp-slider"/>
             </ui:VisualElement>
+            <ui:Toggle name="Option_Fog" label="Ground Fog" value="true" class="osp-toggle" style="position: absolute; left: 265px; top: 445px;"/>
             <ui:Toggle name="Option_Vsync" label="V-Sync" value="true" class="osp-toggle" style="position: absolute; left: 560px; top: 445px;"/>
             <ui:Toggle name="Option_Limping" label="Limping" value="true" class="osp-toggle" style="position: absolute; left: 830px; top: 445px;"/>
             <ui:Toggle name="Option_RealtimeLights" label="Real-time Lights" value="true" class="osp-toggle" style="position: absolute; left: 1110px; top: 445px;"/>
@@ -102,7 +104,7 @@
             <ui:Toggle name="Option_ChaseEffect" label="Chase Effect" value="true" class="osp-toggle" style="position: absolute; left: 970px; top: 800px;"/>
             <ui:Toggle name="Option_AmbientOcc" label="Ambient Occlusion" value="true" class="osp-toggle" style="position: absolute; left: 1185px; top: 800px;"/>
             <ui:Toggle name="Option_Bloom" label="Bloom" value="false" class="osp-toggle" style="position: absolute; left: 1445px; top: 800px;"/>
-            <ui:VisualElement style="position: absolute; left: 1615px; top: 800px; flex-direction: row; align-items: flex-end;">
+            <ui:VisualElement class="warn-wrap" style="position: absolute; left: 1615px; top: 800px;">
                 <ui:Toggle name="Option_Occlu" label="Occlusion Culling" value="true" class="osp-toggle"/>
                 <ui:Label name="WarnOcclu" text="(?)" class="osp-label warn-icon"/>
             </ui:VisualElement>
@@ -264,7 +266,7 @@
         </ui:VisualElement>
         <ui:VisualElement name="ProMenu" class="menu-layer menu-backdrop hidden">
             <ui:Label text="ACHIEVEMENTS" picking-mode="Ignore" class="osp-label" style="position: absolute; left: 90px; top: 55px; font-size: 50px; -unity-text-align: middle-left;"/>
-            <ui:Label name="RouteAchievementsNotice" text="Note: the &quot;unlock all routes&quot; achievements only work on the latest version from the &quot;game version&quot; slider." picking-mode="Ignore" class="osp-label" style="position: absolute; left: 560px; top: 55px; width: 780px; font-size: 23px;"/>
+            <ui:Label name="RouteAchievementsNotice" text="Note: the &quot;unlock all routes&quot; achievements only work on the latest version from the &quot;Emulator&quot; slider." picking-mode="Ignore" class="osp-label" style="position: absolute; left: 560px; top: 55px; width: 780px; font-size: 23px;"/>
             <ui:Label name="ListCounterPro" text="1 / 2" picking-mode="Ignore" class="osp-label" style="position: absolute; right: 90px; top: 44px; font-size: 64px;"/>
             <ui:VisualElement name="AchievementsContainer" picking-mode="Ignore" class="ach-grid"/>
             <ui:Button name="ProArrowBack" text="&lt;" class="arrow-btn hidden" style="position: absolute; left: 48px; top: 470px;"/>
