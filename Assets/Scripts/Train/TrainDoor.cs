@@ -28,8 +28,16 @@ public class TrainDoor : MonoBehaviour
         if (animDoors != null)
         {
             string clip = ResolveClipName(closed);
-            if (!string.IsNullOrEmpty(clip)) animDoors.Play(clip);
-            else if (animDoors.clip != null) animDoors.Play();
+            if (!string.IsNullOrEmpty(clip))
+            {
+                animDoors.Play(clip);
+                DoorPassThrough.Begin(animDoors, clip);
+            }
+            else if (animDoors.clip != null)
+            {
+                animDoors.Play();
+                DoorPassThrough.Begin(animDoors, animDoors.clip.name);
+            }
         }
         if (audioDoors != null)
         {

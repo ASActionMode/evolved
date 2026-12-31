@@ -28,7 +28,10 @@ public class ItemSetAsChild : MonoBehaviour
     {
         yield return new WaitForSeconds(0.5f);
         if (AnimationLater && Anim != null && CloseDoor != null && (_targetAnimated == null || _targetAnimated.Closed))
+        {
             Anim.Play(CloseDoor.name);
+            DoorPassThrough.Begin(Anim, CloseDoor.name);
+        }
         if (offSomeSpecifics)
         {
             if (transform.childCount == 0)

@@ -13,7 +13,11 @@ public class SubwayGate : MonoBehaviour
             smashedTheGateOut = true;
             if (crashEffects != null) crashEffects.SetActive(true);
             var anim = GetComponent<Animation>();
-            if (anim != null && anim.clip != null) anim.Play();
+            if (anim != null && anim.clip != null)
+            {
+                anim.Play();
+                DoorPassThrough.Begin(anim, anim.clip.name);
+            }
         }
     }
 }

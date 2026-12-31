@@ -71,7 +71,10 @@ public class DoorLogic : MonoBehaviour
         EnemyPassingThrough = false;
         Closed = true;
         if (AnimatedObject != null && CloseAnimation != null)
+        {
             AnimatedObject.Play(CloseAnimation.name);
+            DoorPassThrough.Begin(AnimatedObject, CloseAnimation.name);
+        }
     }
 
     private IEnumerator OpeningAction()
@@ -79,7 +82,11 @@ public class DoorLogic : MonoBehaviour
         _busy = true;
         Closed = false;
         if (Audio != null && OpenSound != null) Audio.PlayOneShot(OpenSound);
-        if (AnimatedObject != null && OpenAnimation != null) AnimatedObject.Play(OpenAnimation.name);
+        if (AnimatedObject != null && OpenAnimation != null)
+        {
+            AnimatedObject.Play(OpenAnimation.name);
+            DoorPassThrough.Begin(AnimatedObject, OpenAnimation.name);
+        }
         yield return new WaitForSeconds(Mathf.Max(0.15f, OpeningTimer));
         _busy = false;
     }
@@ -89,7 +96,11 @@ public class DoorLogic : MonoBehaviour
         _busy = true;
         Closed = true;
         if (Audio != null && CloseSound != null) Audio.PlayOneShot(CloseSound);
-        if (AnimatedObject != null && CloseAnimation != null) AnimatedObject.Play(CloseAnimation.name);
+        if (AnimatedObject != null && CloseAnimation != null)
+        {
+            AnimatedObject.Play(CloseAnimation.name);
+            DoorPassThrough.Begin(AnimatedObject, CloseAnimation.name);
+        }
         yield return new WaitForSeconds(Mathf.Max(0.15f, ClosingTimer));
         _busy = false;
     }
@@ -106,7 +117,11 @@ public class DoorLogic : MonoBehaviour
         EnemyPassingThrough = true;
         Closed = false;
         if (Audio != null && OpenSound != null) Audio.PlayOneShot(OpenSound);
-        if (AnimatedObject != null && OpenAnimation != null) AnimatedObject.Play(OpenAnimation.name);
+        if (AnimatedObject != null && OpenAnimation != null)
+        {
+            AnimatedObject.Play(OpenAnimation.name);
+            DoorPassThrough.Begin(AnimatedObject, OpenAnimation.name);
+        }
 
         yield return new WaitForSeconds(Mathf.Max(2.2f, OpeningTimer + 1.8f));
 
@@ -114,7 +129,11 @@ public class DoorLogic : MonoBehaviour
         {
             Closed = true;
             if (Audio != null && CloseSound != null) Audio.PlayOneShot(CloseSound);
-            if (AnimatedObject != null && CloseAnimation != null) AnimatedObject.Play(CloseAnimation.name);
+            if (AnimatedObject != null && CloseAnimation != null)
+            {
+                AnimatedObject.Play(CloseAnimation.name);
+                DoorPassThrough.Begin(AnimatedObject, CloseAnimation.name);
+            }
             yield return new WaitForSeconds(Mathf.Max(0.15f, ClosingTimer));
         }
 
