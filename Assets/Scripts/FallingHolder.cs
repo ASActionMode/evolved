@@ -47,6 +47,9 @@ public class FallingHolder : MonoBehaviour
             return playerAnimation.IsPlaying(LandBad.name);
         }
     }
+    // From Programmer ASActionMode: In order tvent o preplayer from crouching during landBad anim, i added this bool.vent 
+    public bool IsCrouchStateLocked => _landBadLocks > 0 || IsLandBadPlaying || _stoneStunActive;
+
     public bool IsStoneStunActive => _stoneStunActive;
 
     private bool _stoneStunActive;
@@ -74,10 +77,12 @@ public class FallingHolder : MonoBehaviour
     private bool _wasGrounded = true;
     private float _fallPeakY;
     private float _peakFallSpeed;
+    private PlayerCrouch _playerCrouch;
 
     private void Awake()
     {
         CacheStandPose();
+        _playerCrouch = GetComponent<PlayerCrouch>();
     }
 
     private void OnDisable()
@@ -121,6 +126,11 @@ public class FallingHolder : MonoBehaviour
         bool grounded = isFalling ? onFloor : (onFloor || IsCloseToGround());
         if (!grounded)
         {
+            // yes I did this in two places 
+            if (_playerCrouch == null) _playerCrouch = GetComponent<PlayerCrouch>();
+            if (_playerCrouch != null && _playerCrouch.IsCrouched)
+                _playerCrouch.ForceStand();
+
             if (_wasGrounded)
             {
                 _fallPeakY = transform.position.y;
@@ -136,7 +146,15 @@ public class FallingHolder : MonoBehaviour
             float currentDrop = _fallPeakY - transform.position.y;
             float checkerThreshold = Mathf.Max(FallChecker > 0f ? FallChecker : 0.3f, 0.3f);
             if (fallDuration >= checkerThreshold && currentDrop >= 1.35f && _peakFallSpeed <= -4.5f)
-                isFalling = true;
+            {
+                if (!isFalling)
+                {
+                    isFalling = true;
+                    if (_playerCrouch == null) _playerCrouch = GetComponent<PlayerCrouch>();
+                    if (_playerCrouch != null && _playerCrouch.IsCrouched)
+                        _playerCrouch.ForceStand();
+                }
+            }
 
             if (fallDuration >= FallDurationHold && CanFallSound && Falling != null && !Falling.isPlaying && currentDrop >= 2.2f && _peakFallSpeed <= -4.5f)
                 Falling.Play();
@@ -313,6 +331,10 @@ public class FallingHolder : MonoBehaviour
             _landBadRestoreAbleToMove = FPS == null || FPS.AbleToMove;
             if (FPS != null) FPS.AbleToMove = false;
         }
+      // PROGRAMMER ASACTIONMODE: disable crouch script during landBad animation  // 
+        if (_playerCrouch == null) _playerCrouch = GetComponent<PlayerCrouch>();
+        if (_playerCrouch != null) _playerCrouch.enabled = false;
+        
         _landBadLocks++;
     }
 
@@ -325,6 +347,10 @@ public class FallingHolder : MonoBehaviour
         bool canRestore = PlayerStatus == null || (!PlayerStatus.Killed && !PlayerStatus.IsJumpscared);
         if (FPS != null && canRestore && _landBadRestoreAbleToMove)
             FPS.AbleToMove = true;
+
+        // re-enable PlayerCrouch once LandBad finishes (yes yes)
+        if (_playerCrouch != null && canRestore)
+            _playerCrouch.enabled = true;
     }
 
     private void CacheStandPose()
