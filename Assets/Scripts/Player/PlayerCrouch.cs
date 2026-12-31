@@ -188,6 +188,15 @@ public class PlayerCrouch : MonoBehaviour
         SyncLegacyFlags();
         PlayClip(standClip);
     }
+   
+    public void ForceStand()
+    {
+        if (!IsCrouched) return;
+        IsCrouched = false;
+        SyncLegacyFlags();
+        PlayClip(standClip);
+    }
+
 
     public void ForceStandForJumpscare()
     {
