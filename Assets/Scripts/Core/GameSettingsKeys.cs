@@ -43,6 +43,7 @@ public static class GameSettingsKeys
     public const string EffectDepthOfField = "EFFECT_DOF";
     public const string EffectMotionBlur = "EFFECT_MB";
     public const string EffectBloom = "EFFECT_BLOOM";
+    public const string ShowFPS = "ShowFPS";                  // 1=On, 0=Off
 
     // Economy & Shop Unlocks
     public const string Coins = "Coins";

@@ -50,6 +50,12 @@ namespace Granny3OSP.UI
         private VisualElement _outlinePreview;
         private Toggle _optFog, _optVsync, _optLimping, _optRealtimeLights, _optHardShadows, _optImageEffects;
         private Toggle _optColorGrading, _optMotionBlur, _optDOF, _optChaseEffect, _optAO, _optBloom, _optOcclu;
+        private Toggle _optShowFPS;
+        private Label _fpsLabel;
+        private bool _fpsEnabled;
+        private int _fpsFrames;
+        private float _fpsElapsed;
+        private const float FpsRefreshInterval = 0.25f;
         private VisualElement _activePanel;
 
         // Loading / Shop / Achievements / Gacha widgets
@@ -159,6 +165,7 @@ namespace Granny3OSP.UI
                 if (_logoInCorner) UpdateCornerLogoTransform();
             });
 
+            _fpsLabel = _root.Q<Label>("FpsCounter");
             _logoContainer = _root.Q<VisualElement>("GrannyLogoChapterThree");
             _firstPart = _root.Q<VisualElement>("FirstPart");
             _secondPart = _root.Q<VisualElement>("SecondPart");
@@ -247,6 +254,7 @@ namespace Granny3OSP.UI
             _optAO = _root.Q<Toggle>("Option_AmbientOcc");
             _optBloom = _root.Q<Toggle>("Option_Bloom");
             _optOcclu = _root.Q<Toggle>("Option_Occlu");
+            _optShowFPS = _root.Q<Toggle>("Option_ShowFPS");
 
             // Loading / Shop / Capsule / Inventory / Achievements
             _loadingText = _root.Q<Label>("LoadingT");
@@ -418,6 +426,7 @@ namespace Granny3OSP.UI
             BindBoolToggle(_optAO, GameSettingsKeys.EffectAmbientOcclusion, true, () => MainMenuRef?.ApplyPostProcessingSettings());
             BindBoolToggle(_optBloom, GameSettingsKeys.EffectBloom, false, () => MainMenuRef?.ApplyPostProcessingSettings());
             BindBoolToggle(_optOcclu, GameSettingsKeys.OcclusionCulling, true, () => MainMenuRef?.ApplyVisualSettings());
+            BindBoolToggle(_optShowFPS, GameSettingsKeys.ShowFPS, false, RefreshFpsLabelSetting);
 
             BindIntSlider(_diffSlider, GameSettingsKeys.Difficulty, 1, UpdateDifficultyDisplay);
 
@@ -533,6 +542,8 @@ namespace Granny3OSP.UI
             AttachHoverTooltip(_optDOF, _visualsTooltip, ieTip);
             AttachHoverTooltip(_optChaseEffect, _visualsTooltip, ieTip);
             AttachHoverTooltip(_optBloom, _visualsTooltip, ieTip);
+            AttachHoverTooltip(_optShowFPS, _visualsTooltip,
+                "Show FPS: Displays your current frames per second in the top-left corner of the screen.");
         }
 
         private void SaveSeedInput()
@@ -585,6 +596,60 @@ namespace Granny3OSP.UI
             {
                 tooltipLabel.AddToClassList("hidden");
             });
+        }
+
+        private void Update()
+        {
+            if (!_uiBound || !_fpsEnabled || _fpsLabel == null) return;
+
+            _fpsFrames++;
+            _fpsElapsed += Time.unscaledDeltaTime;
+            if (_fpsElapsed < FpsRefreshInterval) return;
+
+            int fps = Mathf.RoundToInt(_fpsFrames / _fpsElapsed);
+            _fpsLabel.text = $"FPS  {fps}";
+            _fpsFrames = 0;
+            _fpsElapsed = 0f;
+        }
+
+        private void RefreshFpsLabelSetting()
+        {
+            _fpsEnabled = GameSettingsKeys.GetBool(GameSettingsKeys.ShowFPS, false);
+            _fpsFrames = 0;
+            _fpsElapsed = 0f;
+
+            if (_fpsLabel == null) return;
+            if (_fpsEnabled)
+            {
+                _fpsLabel.text = "FPS  --";
+                _fpsLabel.RemoveFromClassList("hidden");
+            }
+            else
+            {
+                _fpsLabel.AddToClassList("hidden");
+            }
+            UpdateFpsLabelPlacement();
+        }
+
+        private void UpdateFpsLabelPlacement()
+        {
+            if (_fpsLabel == null) return;
+
+            if (_activePanel == _firstPart)
+            {
+                _fpsLabel.style.left = 28f;
+                _fpsLabel.style.top = 58f;
+            }
+            else if (_activePanel == _partVisuals)
+            {
+                _fpsLabel.style.left = 310f;
+                _fpsLabel.style.top = 52f;
+            }
+            else
+            {
+                _fpsLabel.style.left = 24f;
+                _fpsLabel.style.top = 12f;
+            }
         }
 
         public void RefreshAllFromPrefs()
@@ -676,6 +741,8 @@ namespace Granny3OSP.UI
             SetToggleSilent(_optAO, GameSettingsKeys.GetBool(GameSettingsKeys.EffectAmbientOcclusion, true));
             SetToggleSilent(_optBloom, GameSettingsKeys.GetBool(GameSettingsKeys.EffectBloom, false));
             SetToggleSilent(_optOcclu, GameSettingsKeys.GetBool(GameSettingsKeys.OcclusionCulling, true));
+            SetToggleSilent(_optShowFPS, GameSettingsKeys.GetBool(GameSettingsKeys.ShowFPS, false));
+            RefreshFpsLabelSetting();
 
             if (_gjNameLabel != null)
                 _gjNameLabel.text = PlayerPrefs.GetString("GJ_Username", "Guest");
@@ -1024,6 +1091,7 @@ namespace Granny3OSP.UI
         private void ShowOnlyPanel(VisualElement target, bool keepLogo, bool logoInCorner = false)
         {
             _activePanel = target;
+            UpdateFpsLabelPlacement();
             VisualElement[] all = { _firstPart, _secondPart, _partVisuals, _loadItUpPart, _thirdPart, _shopPanel, _shopItemSkins, _inventorySkins, _proMenu, _gameJoltModal };
             foreach (var p in all)
                 SetVisible(p, p == target);

@@ -219,6 +219,23 @@
     top: 4.5%;
 }
 
+.fps-counter {
+    position: absolute;
+    left: 24px;
+    top: 10px;
+    font-size: 28px;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-left;
+}
+
+.timer-label--below-fps {
+    top: 52px;
+}
+
+.timer-label--mobile.timer-label--below-fps {
+    top: 12%;
+}
+
 /* Mobile Touch Controls (matched to reference layout, no button outlines) */
 .touch-look-area {
     position: absolute;

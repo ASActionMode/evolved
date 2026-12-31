@@ -47,6 +47,20 @@ public class FallingHolder : MonoBehaviour
             return playerAnimation.IsPlaying(LandBad.name);
         }
     }
+    public bool IsStoneStunActive => _stoneStunActive;
+
+    private bool _stoneStunActive;
+    private int _landBadLocks;
+    private bool _landBadRestoreAbleToMove;
+    private bool _standPoseCached;
+    private Vector3 _standRigLocalPosition;
+    private Quaternion _standRigLocalRotation;
+    private Transform _standCameraPivot;
+    private bool _standCameraPivotCached;
+    private Vector3 _standCameraPivotLocalPosition;
+    private Quaternion _standCameraPivotLocalRotation;
+    private Coroutine _stoneStunRoutine;
+
     public bool Damaged;
     public bool DeathFall;
     public float fallDuration;
@@ -60,6 +74,29 @@ public class FallingHolder : MonoBehaviour
     private bool _wasGrounded = true;
     private float _fallPeakY;
     private float _peakFallSpeed;
+
+    private void Awake()
+    {
+        CacheStandPose();
+    }
+
+    private void OnDisable()
+    {
+        if (_stoneStunRoutine != null)
+        {
+            StopCoroutine(_stoneStunRoutine);
+            _stoneStunRoutine = null;
+        }
+        if (_landBadLocks > 0)
+        {
+            _landBadLocks = 0;
+            if (FPS != null && _landBadRestoreAbleToMove &&
+                (PlayerStatus == null || (!PlayerStatus.Killed && !PlayerStatus.IsJumpscared)))
+                FPS.AbleToMove = true;
+            _landBadRestoreAbleToMove = false;
+        }
+        _stoneStunActive = false;
+    }
 
     private void Start()
     {
@@ -201,10 +238,140 @@ public class FallingHolder : MonoBehaviour
 
     private IEnumerator LockMovementDuringLandBad(float duration)
     {
-        if (FPS != null) FPS.AbleToMove = false;
-        yield return new WaitForSeconds(duration);
-        if (FPS != null && (PlayerStatus == null || !PlayerStatus.Killed))
+        BeginLandBadMovementLock();
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            if (PlayerStatus != null && (PlayerStatus.Killed || PlayerStatus.IsJumpscared))
+                break;
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+        EndLandBadMovementLock();
+    }
+
+    public bool PlayStoneHitLandBad()
+    {
+        if (_stoneStunActive) return false;
+        if (PlayerStatus != null && (PlayerStatus.Killed || PlayerStatus.IsJumpscared)) return false;
+        if (playerAnimation == null || LandBad == null || playerAnimation.GetClip(LandBad.name) == null) return false;
+        if (!gameObject.activeInHierarchy) return false;
+
+        _stoneStunRoutine = StartCoroutine(StoneHitStunRoutine());
+        return true;
+    }
+
+    private IEnumerator StoneHitStunRoutine()
+    {
+        _stoneStunActive = true;
+        ResetFallState();
+        StopCameraHurtClip();
+        FacePlayerForward();
+        BeginLandBadMovementLock();
+
+        playerAnimation.Stop();
+        AnimationState state = playerAnimation[LandBad.name];
+        if (state != null) state.speed = 1f;
+        playerAnimation.Rewind(LandBad.name);
+        playerAnimation.Play(LandBad.name);
+
+        float duration = LandBad.length > 0f ? LandBad.length : 1f;
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            if (PlayerStatus != null && (PlayerStatus.Killed || PlayerStatus.IsJumpscared))
+                break;
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        _stoneStunActive = false;
+        if (_landBadLocks <= 1 && playerAnimation != null)
+            playerAnimation.Stop(LandBad.name);
+        EndLandBadMovementLock();
+        _stoneStunRoutine = null;
+    }
+
+    private void StopCameraHurtClip()
+    {
+        if (FPS == null) return;
+        Animation camAnim = FPS.CameraAnim;
+        if (camAnim == null)
+        {
+            Transform pivot = ResolveCameraPivot();
+            if (pivot != null) camAnim = pivot.GetComponent<Animation>();
+        }
+        if (camAnim == null || !camAnim.IsPlaying("playerHurt")) return;
+        camAnim.Stop("playerHurt");
+        RestoreCameraPivotStandPose();
+    }
+
+    private void BeginLandBadMovementLock()
+    {
+        if (_landBadLocks == 0)
+        {
+            _landBadRestoreAbleToMove = FPS == null || FPS.AbleToMove;
+            if (FPS != null) FPS.AbleToMove = false;
+        }
+        _landBadLocks++;
+    }
+
+    private void EndLandBadMovementLock()
+    {
+        _landBadLocks = Mathf.Max(0, _landBadLocks - 1);
+        if (_landBadLocks > 0) return;
+
+        RestoreStandPose();
+        bool canRestore = PlayerStatus == null || (!PlayerStatus.Killed && !PlayerStatus.IsJumpscared);
+        if (FPS != null && canRestore && _landBadRestoreAbleToMove)
             FPS.AbleToMove = true;
+    }
+
+    private void CacheStandPose()
+    {
+        if (!_standPoseCached && playerAnimation != null)
+        {
+            Transform rig = playerAnimation.transform;
+            _standRigLocalPosition = rig.localPosition;
+            _standRigLocalRotation = rig.localRotation;
+            _standPoseCached = true;
+        }
+        if (_standCameraPivotCached) return;
+        _standCameraPivot = ResolveCameraPivot();
+        if (_standCameraPivot == null) return;
+        _standCameraPivotLocalPosition = _standCameraPivot.localPosition;
+        _standCameraPivotLocalRotation = _standCameraPivot.localRotation;
+        _standCameraPivotCached = true;
+    }
+
+    private Transform ResolveCameraPivot()
+    {
+        if (FPS == null) return null;
+        if (FPS.CameraAnim != null) return FPS.CameraAnim.transform;
+        if (FPS.CamPivot == null) return null;
+        if (FPS.CamPivot.GetComponent<Animation>() != null) return FPS.CamPivot;
+        Transform parent = FPS.CamPivot.parent;
+        return parent != null && parent.GetComponent<Animation>() != null ? parent : null;
+    }
+
+    private void RestoreCameraPivotStandPose()
+    {
+        if (!_standCameraPivotCached || _standCameraPivot == null) return;
+        _standCameraPivot.localPosition = _standCameraPivotLocalPosition;
+        _standCameraPivot.localRotation = _standCameraPivotLocalRotation;
+    }
+
+    private void RestoreStandPose()
+    {
+        if (_standPoseCached && playerAnimation != null)
+        {
+            Transform rig = playerAnimation.transform;
+            rig.localPosition = _standRigLocalPosition;
+            rig.localRotation = _standRigLocalRotation;
+        }
+        RestoreCameraPivotStandPose();
+        if (FPS != null) FPS.ResetRotation();
+        else GetComponent<PlayerLook>()?.ResetLook();
     }
 
     private IEnumerator WaitForAnimationEnd(string animName)

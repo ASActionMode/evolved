@@ -38,7 +38,7 @@ namespace Granny3OSP.UI
         private VisualElement _blackStart, _blackEnd, _gameOverText, _theEndText;
         private VisualElement _dayBanner;
 
-        private Label _timerLabel, _dropHint, _balloonSitHint, _grannyGoneText, _grandpaGoneText, _itemHighlightText, _needHintText;
+        private Label _timerLabel, _fpsLabel, _dropHint, _balloonSitHint, _grannyGoneText, _grandpaGoneText, _itemHighlightText, _needHintText;
         private VisualElement _crosshair, _doorHighlight, _othersHighlight, _climbHighlight;
         private VisualElement _lockPickPresence, _holdEPickLockHint, _lockPickRelated, _lockpickWiggleIcon, _lockpickCircularProgress, _lockpickMeterSource;
         private float _lockpickProgress01;
@@ -97,6 +97,10 @@ namespace Granny3OSP.UI
 #endif
 
         private bool _bound;
+        private bool _fpsEnabled;
+        private int _fpsFrames;
+        private float _fpsElapsed;
+        private const float FpsRefreshInterval = 0.25f;
         private VisualElement _boundRoot;
         private IVisualElementScheduledItem _crosshairHideSchedule;
         private StyleSheet _commonStyleSheet;
@@ -189,6 +193,8 @@ namespace Granny3OSP.UI
             _dayBanner = _root.Q<VisualElement>("DayBanner");
 
             _timerLabel = _root.Q<Label>("TimerGame");
+            _fpsLabel = _root.Q<Label>("FpsCounter");
+            RefreshFpsCounterSetting();
             _dropHint = _root.Q<Label>("DropObjectAction");
             EnsureBalloonSitHint();
             _grannyGoneText = _root.Q<Label>("GrannyGoneManage");
@@ -352,10 +358,48 @@ namespace Granny3OSP.UI
         private void Update()
         {
             if (!_bound) return;
+            UpdateFpsCounter();
             UpdateLockpickWiggleAnimation();
 #if UNITY_ANDROID || UNITY_IOS
             UpdateTouchControlVisuals();
 #endif
+        }
+
+        private void RefreshFpsCounterSetting()
+        {
+            _fpsEnabled = GameSettingsKeys.GetBool(GameSettingsKeys.ShowFPS, false);
+            _fpsFrames = 0;
+            _fpsElapsed = 0f;
+
+            if (_fpsLabel != null)
+            {
+                if (_fpsEnabled)
+                {
+                    _fpsLabel.text = "FPS  --";
+                    _fpsLabel.RemoveFromClassList("hidden");
+                }
+                else
+                {
+                    _fpsLabel.AddToClassList("hidden");
+                }
+            }
+
+            if (_timerLabel != null)
+                _timerLabel.EnableInClassList("timer-label--below-fps", _fpsEnabled);
+        }
+
+        private void UpdateFpsCounter()
+        {
+            if (!_fpsEnabled || _fpsLabel == null) return;
+
+            _fpsFrames++;
+            _fpsElapsed += Time.unscaledDeltaTime;
+            if (_fpsElapsed < FpsRefreshInterval) return;
+
+            int fps = Mathf.RoundToInt(_fpsFrames / _fpsElapsed);
+            _fpsLabel.text = $"FPS  {fps}";
+            _fpsFrames = 0;
+            _fpsElapsed = 0f;
         }
 
         private bool _lockpickIconReset = true;
@@ -532,6 +576,12 @@ namespace Granny3OSP.UI
 
             if (_timerLabel != null)
                 _timerLabel.AddToClassList("timer-label--mobile");
+
+            if (_fpsLabel != null)
+            {
+                _fpsLabel.style.left = Length.Percent(11f);
+                _fpsLabel.style.top = Length.Percent(4.5f);
+            }
 
             SetVisible(_dropHint, false);
             SetVisible(_holdEPickLockHint, false);

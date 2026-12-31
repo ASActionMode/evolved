@@ -95,6 +95,7 @@
             <ui:Toggle name="Option_Limping" label="Limping" value="true" class="osp-toggle" style="position: absolute; left: 830px; top: 445px;"/>
             <ui:Toggle name="Option_RealtimeLights" label="Real-time Lights" value="true" class="osp-toggle" style="position: absolute; left: 1110px; top: 445px;"/>
             <ui:Toggle name="Option_HardShadows" label="Hard Shadows" value="false" class="osp-toggle" style="position: absolute; left: 1450px; top: 445px;"/>
+            <ui:Toggle name="Option_ShowFPS" label="Show FPS" value="false" class="osp-toggle" style="position: absolute; left: 265px; top: 545px;"/>
             <ui:VisualElement picking-mode="Ignore" class="divider-horizontal"/>
             <ui:Label text="Image Effects" picking-mode="Ignore" class="osp-label" style="position: absolute; top: 675px; left: 0; right: 0; font-size: 50px;"/>
             <ui:Toggle name="Option_ImageEffects" label="Image effects" value="true" class="osp-toggle" style="position: absolute; left: 60px; top: 800px;"/>
@@ -290,6 +291,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:Label name="FpsCounter" text="FPS  --" picking-mode="Ignore" class="osp-label fps-counter hidden"/>
         <ui:VisualElement name="BlackFade" picking-mode="Ignore" enabled="true" class="black-fade-overlay" style="align-items: auto; justify-content: flex-start; align-self: flex-end;"/>
     </ui:VisualElement>
 </ui:UXML>
