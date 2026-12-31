@@ -151,6 +151,8 @@ public class AI_Granny : MonoBehaviour
     private float _nextMoveDestTime;
     private Vector3 _lastMoveTarget;
     private int _lastTrapCount = -1;
+    private bool _playerStunnedByStone;
+    private Coroutine _slingshotThrowRoutine;
 
     private void Start()
     {
@@ -272,9 +274,9 @@ public class AI_Granny : MonoBehaviour
         EnsureHeadLookController();
         if (_headLook == null) return;
 
-        bool canTrack = target != null && !CaughtPlayer && !IsDying && !dizzy && !Throwing &&
+        bool canTrack = target != null && !CaughtPlayer && !IsDying && !dizzy && !Throwing && !_playerStunnedByStone &&
                         (IsChasing || (EnemyVision != null && EnemyVision.Seeing));
-        _headLook.target = target;
+        _headLook.target = _playerStunnedByStone ? null : target;
         _headLook.trackingEnabled = canTrack;
     }
 
@@ -318,6 +320,21 @@ public class AI_Granny : MonoBehaviour
 
         if (_cachedFallingHolder == null && Player != null)
             _cachedFallingHolder = Player.GetComponent<FallingHolder>();
+        _playerStunnedByStone = _cachedFallingHolder != null && _cachedFallingHolder.IsStoneStunActive;
+        if (_playerStunnedByStone)
+        {
+            TimerShoot = 0f;
+            if (_slingshotThrowRoutine != null || Throwing)
+            {
+                if (_slingshotThrowRoutine != null)
+                {
+                    StopCoroutine(_slingshotThrowRoutine);
+                    _slingshotThrowRoutine = null;
+                }
+                Throwing = false;
+                SetAgentStopped(false);
+            }
+        }
         bool blockedByFall = _cachedFallingHolder != null && (_cachedFallingHolder.isFalling || _cachedFallingHolder.isLanding);
 
         if (RayCheckP != null)
@@ -404,14 +421,14 @@ public class AI_Granny : MonoBehaviour
 
         bool slingshotEquipped = HasSlingshot && slingshotWP != null && slingshotWP.activeSelf;
         if (slingshotEquipped && !Throwing && EnemyVision != null && EnemyVision.Seeing && IsChasing &&
-            !blockedByFall && !PlayerStatus.HidingUnderThings)
+            !blockedByFall && !_playerStunnedByStone && !PlayerStatus.HidingUnderThings)
         {
             TimerShoot += Time.deltaTime;
             if (TimerShoot >= TimerMaxShoot)
             {
                 TimerShoot = 0f;
                 Throwing = true;
-                StartCoroutine(SlingshotRockThrow());
+                _slingshotThrowRoutine = StartCoroutine(SlingshotRockThrow());
             }
         }
 
@@ -614,7 +631,7 @@ public class AI_Granny : MonoBehaviour
         {
             if (ScreenEffects != null) ScreenEffects.NormalSee = true;
             CurrentTarget = PlayerSpot != null ? PlayerSpot.position : Player.position;
-            bool shouldTrackHead = EnemyVision != null && (EnemyVision.IsChasing || EnemyVision.Seeing);
+            bool shouldTrackHead = !_playerStunnedByStone && EnemyVision != null && (EnemyVision.IsChasing || EnemyVision.Seeing);
             if (shouldTrackHead)
             {
                 if (MusicBG != null) MusicBG.GrannyHunting = true;
@@ -655,7 +672,7 @@ public class AI_Granny : MonoBehaviour
                 }
             }
 
-            Agent.speed = !IsOpeningDoor && !Throwing ? Run_Speed : 0f;
+            Agent.speed = !IsOpeningDoor && (!Throwing || _playerStunnedByStone) ? Run_Speed : 0f;
             MurderNoiseObjs();
             TimerNearNoise = 0f;
             AtDishes = false;
@@ -802,9 +819,9 @@ public class AI_Granny : MonoBehaviour
                 return;
             }
 
-            if (!Throwing) PlayClip(Idle, 1f);
-            else LookAtThings(Player.gameObject, 15f);
-            if (!IsOpeningDoor && !Throwing) LookAtThings(BedTarget().gameObject, 15f);
+            if (Throwing && !_playerStunnedByStone) LookAtThings(Player.gameObject, 15f);
+            else PlayClip(Idle, 1f);
+            if (!IsOpeningDoor && !Throwing && !_playerStunnedByStone) LookAtThings(BedTarget().gameObject, 15f);
             return;
         }
 
@@ -812,11 +829,11 @@ public class AI_Granny : MonoBehaviour
         {
             PlayClip(WalkAnim, Walk_Anim);
         }
-        else if (IsFollowingSound || IsSearching || (IsChasing && !Throwing))
+        else if (IsFollowingSound || IsSearching || (IsChasing && (!Throwing || _playerStunnedByStone)))
         {
             PlayClip(WalkAnim, Run_Anim);
         }
-        else if (IsChasing) LookAtThings(Player.gameObject, 15f);
+        else if (IsChasing && !_playerStunnedByStone) LookAtThings(Player.gameObject, 15f);
     }
 
     private void UpdateStuckRecovery()
@@ -1052,6 +1069,7 @@ public class AI_Granny : MonoBehaviour
     public void ResetAIDecision()
     {
         StopAllCoroutines();
+        _slingshotThrowRoutine = null;
         MurderNoiseObjs();
 
         CaughtPlayer = false;
@@ -1110,12 +1128,17 @@ public class AI_Granny : MonoBehaviour
         PlayClipByName("Granny_Shoot", 1f);
         yield return new WaitForSeconds(0.45f);
 
-        var shooter = GetComponentInChildren<ShootLogicGranny>();
-        if (shooter != null) shooter.ShootStone(1);
+        bool stunned = _playerStunnedByStone || (_cachedFallingHolder != null && _cachedFallingHolder.IsStoneStunActive);
+        if (!stunned)
+        {
+            var shooter = GetComponentInChildren<ShootLogicGranny>();
+            if (shooter != null) shooter.ShootStone(1);
+        }
 
         yield return new WaitForSeconds(0.55f);
         if (Agent != null && Agent.isOnNavMesh && !IsDying) Agent.isStopped = false;
         Throwing = false;
+        _slingshotThrowRoutine = null;
     }
 
     public void ChaseAction()

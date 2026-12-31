@@ -150,8 +150,12 @@ public class PlayerStatus : MonoBehaviour
 
     public void DamageFeet()
     {
-        if (ScreenEffects != null) ScreenEffects.HurtPlayer();
+        if (Killed || IsJumpscared) return;
+        if (ScreenEffects != null) ScreenEffects.HurtPlayer(false);
         if (_localAudio != null && SoundHurt != null) _localAudio.PlayOneShot(SoundHurt);
+        var falling = Player != null ? Player.GetComponent<FallingHolder>() : null;
+        if (falling == null) falling = FindFirstObjectByType<FallingHolder>();
+        falling?.PlayStoneHitLandBad();
     }
 
     public void DamageSpider()

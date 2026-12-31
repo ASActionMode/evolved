@@ -73,9 +73,32 @@ public class StoneEnhanced : MonoBehaviour
         SpawnImpact(transform.position, other);
     }
 
+    private bool IsPlayerCollider(Collider col)
+    {
+        if (col == null) return false;
+        if (col.GetComponentInParent<MobileFPS>() != null) return true;
+        return col.CompareTag("Player");
+    }
+
+    private static void DisableGrannyImpactHurt(GameObject fx)
+    {
+        if (fx == null) return;
+        var effects = fx.GetComponentsInChildren<ImpactEffect>(true);
+        for (int i = 0; i < effects.Length; i++)
+            effects[i].enabled = false;
+        var logics = fx.GetComponentsInChildren<StoneLogic>(true);
+        for (int i = 0; i < logics.Length; i++)
+        {
+            logics[i].canHurtGeneral = false;
+            logics[i].canHurtPlayer = false;
+            logics[i].enabled = false;
+        }
+    }
+
     private bool IsDirectTriggerTarget(Collider col)
     {
         if (col == null) return false;
+        if (grannyShot && IsPlayerCollider(col)) return true;
         if (IsHeadCollider(col) && (col.GetComponentInParent<AI_Granny>() != null || col.GetComponentInParent<AI_Grandpa>() != null))
             return true;
         if (col.GetComponentInParent<CrowChimney>() != null ||
@@ -135,7 +158,17 @@ public class StoneEnhanced : MonoBehaviour
         GameObject spawnedFx = fx != null ? Instantiate(fx, point, Quaternion.identity) : null;
         bool handledDirectHit = false;
 
-        if (!grannyShot && hitCol != null)
+        if (grannyShot)
+        {
+            DisableGrannyImpactHurt(spawnedFx);
+            if (IsPlayerCollider(hitCol))
+            {
+                handledDirectHit = true;
+                var ps = Object.FindFirstObjectByType<PlayerStatus>();
+                if (ps != null) ps.DamageFeet();
+            }
+        }
+        else if (hitCol != null)
         {
             var ec = Object.FindFirstObjectByType<EnemyController>();
             var granny = hitCol.GetComponentInParent<AI_Granny>();

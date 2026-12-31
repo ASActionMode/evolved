@@ -583,6 +583,15 @@
     -unity-background-image-tint-color: rgb(0, 0, 0);
 }
 
+.fps-counter {
+    position: absolute;
+    left: 24px;
+    top: 12px;
+    font-size: 26px;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-left;
+}
+
 .black-fade-overlay {
     position: absolute;
     left: 0;
