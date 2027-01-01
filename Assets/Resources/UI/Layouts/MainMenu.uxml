@@ -39,7 +39,7 @@
                     <ui:Label name="WarnSeed" text="(?)" class="osp-label warn-icon"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="Wrap_Extras" class="unlockable-item warn-wrap">
-                    <ui:Toggle name="Option_Extras" label="Extras" value="false" class="osp-toggle"/>
+                    <ui:DropdownField name="Option_Extras" label="Extras" index="0" class="osp-dropdown"/>
                     <ui:Label name="WarnExtras" text="(?)" class="osp-label warn-icon"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="VersionSliderContainer" class="unlockable-slider">

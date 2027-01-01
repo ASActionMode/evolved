@@ -36,7 +36,8 @@ namespace Granny3OSP.UI
 
         // Options widgets
         private Toggle _optSlendrina, _optGranny, _optGrandpa, _optMusic, _optSmooth;
-        private Toggle _optNM, _optGrannyWP, _optSeed, _optExtras, _optRandomSeed;
+        private Toggle _optNM, _optGrannyWP, _optSeed, _optRandomSeed;
+        private DropdownField _optExtras;
         private Slider _diffSlider, _volumeSlider, _versionSlider, _presetSlider;
         private Label _diffText, _verText, _presetText, _diffBoxTitle, _diffBoxDesc;
         private Label _nothingUnlockedText, _optionsTooltip, _saveEnterSeed;
@@ -195,7 +196,9 @@ namespace Granny3OSP.UI
             _optNM = _root.Q<Toggle>("Option_NM");
             _optGrannyWP = _root.Q<Toggle>("Option_GrannyWP");
             _optSeed = _root.Q<Toggle>("Option_VarietyItems");
-            _optExtras = _root.Q<Toggle>("Option_Extras");
+            _optExtras = _root.Q<DropdownField>("Option_Extras");
+            if (_optExtras != null)
+                _optExtras.choices = new List<string> { "Off", "Evolved", "Enhanced" };
             _optRandomSeed = _root.Q<Toggle>("Option_RandomSeed");
             _wrapGrannyWP = _root.Q<VisualElement>("Wrap_GrannyWP");
             _wrapSeed = _root.Q<VisualElement>("Wrap_Seed");
@@ -381,7 +384,15 @@ namespace Granny3OSP.UI
             BindBoolToggle(_optSmooth, GameSettingsKeys.SmoothMovement, true, null);
             BindBoolToggle(_optNM, GameSettingsKeys.NightmareMode, false, () => MainMenuRef?.ApplyNightmareVisuals());
             BindBoolToggle(_optGrannyWP, GameSettingsKeys.GrannyWeapon, false, () => MainMenuRef?.SyncPreviewCharacters());
-            BindBoolToggle(_optExtras, GameSettingsKeys.ExtrasEnabled, false, null);
+            if (_optExtras != null)
+            {
+                _optExtras.RegisterValueChangedCallback(_ =>
+                {
+                    int idx = Mathf.Clamp(_optExtras.index, GameSettingsKeys.ExtrasModeOff, GameSettingsKeys.ExtrasModeEnhanced);
+                    GameSettingsKeys.SetExtrasMode(idx);
+                    MainMenuRef?.OnClickSound();
+                });
+            }
             BindBoolToggle(_optSeed, GameSettingsKeys.SeedSystemEnabled, false, RefreshSeedAndPresetVisibility);
             BindBoolToggle(_optRandomSeed, GameSettingsKeys.RandomSeed, true, RefreshSeedInputState);
 
@@ -681,7 +692,12 @@ namespace Granny3OSP.UI
             SetToggleSilent(_optNM, unlockedNM && GameSettingsKeys.GetBool(GameSettingsKeys.NightmareMode, false));
             SetToggleSilent(_optGrannyWP, unlockedGrannyWP && GameSettingsKeys.GetBool(GameSettingsKeys.GrannyWeapon, false));
             SetToggleSilent(_optSeed, unlockedSeed && GameSettingsKeys.GetBool(GameSettingsKeys.SeedSystemEnabled, false));
-            SetToggleSilent(_optExtras, unlockedExtras && GameSettingsKeys.GetBool(GameSettingsKeys.ExtrasEnabled, false));
+            if (_optExtras != null && _optExtras.choices != null && _optExtras.choices.Count >= 3)
+            {
+                int extrasMode = unlockedExtras ? GameSettingsKeys.GetExtrasMode() : GameSettingsKeys.ExtrasModeOff;
+                int clamped = Mathf.Clamp(extrasMode, 0, _optExtras.choices.Count - 1);
+                _optExtras.SetValueWithoutNotify(_optExtras.choices[clamped]);
+            }
             SetToggleSilent(_optRandomSeed, GameSettingsKeys.GetBool(GameSettingsKeys.RandomSeed, true));
 
             if (_diffSlider != null)

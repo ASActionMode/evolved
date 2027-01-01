@@ -13,6 +13,10 @@ public class HandleObjects : MonoBehaviour
     public GameObject Seed_11;
     public GameObject Seed_10;
     public GameObject SeedStuff;
+    [Header("Extras Modes")]
+    public GameObject extrasEnhanced;
+    public GameObject cellarObject;
+    public GameObject gravelPassageObject;
     public GameObject[] ExtrasItems;
     public GameObject ExtrasPlace;
     public GameObject[] disabledForExtras;
@@ -47,8 +51,11 @@ public class HandleObjects : MonoBehaviour
         PresetChoosenCurrent = chosen;
         PlayerPrefs.Save();
 
-        bool extras = GameSettingsKeys.GetBool(GameSettingsKeys.UnlockExtras, false) &&
-                      GameSettingsKeys.GetBool(GameSettingsKeys.ExtrasEnabled, false);
+        int extrasMode = GameSettingsKeys.GetExtrasMode();
+        bool extrasAny = extrasMode != GameSettingsKeys.ExtrasModeOff;
+        bool extrasEvolved = extrasMode == GameSettingsKeys.ExtrasModeEvolved;
+        bool extrasEnhancedOn = extrasMode == GameSettingsKeys.ExtrasModeEnhanced;
+
         bool grannySling = GameSettingsKeys.GetBool(GameSettingsKeys.UnlockGrannyWP, false) &&
                            GameSettingsKeys.GetBool(GameSettingsKeys.GrannyWeapon, false);
 
@@ -56,28 +63,44 @@ public class HandleObjects : MonoBehaviour
         if (sling != null) sling.SetActive(!grannySling);
         if (baton != null) baton.SetActive(grannySling);
 
-        if (ExtrasPlace != null) ExtrasPlace.SetActive(extras);
+        if (ExtrasPlace != null) ExtrasPlace.SetActive(extrasEvolved);
+        if (extrasEnhanced != null) extrasEnhanced.SetActive(extrasEnhancedOn);
+
+        if (cellarObject != null)
+        {
+            bool enableCellar = !extrasEnhancedOn;
+            cellarObject.SetActive(enableCellar);
+            if (enableCellar && cellarObject.transform.parent != null &&
+                cellarObject.transform.parent.name == "Cellar")
+            {
+                cellarObject.transform.parent.gameObject.SetActive(true);
+            }
+        }
+
+        if (gravelPassageObject != null)
+            gravelPassageObject.SetActive(!extrasAny);
+
         if (ExtrasItems != null)
         {
             foreach (var obj in ExtrasItems)
-                if (obj != null) obj.SetActive(extras);
+                if (obj != null) obj.SetActive(extrasEvolved);
         }
         if (disabledForExtras != null)
         {
             foreach (var obj in disabledForExtras)
-                if (obj != null) obj.SetActive(!extras);
+                if (obj != null) obj.SetActive(!extrasAny);
         }
-        if (facilityRobot != null) facilityRobot.SetActive(extras);
-        if (triggerEatRegister != null) triggerEatRegister.SetActive(extras);
+        if (facilityRobot != null) facilityRobot.SetActive(extrasEvolved);
+        if (triggerEatRegister != null) triggerEatRegister.SetActive(extrasEvolved);
         if (registerButtons != null)
         {
             foreach (var btn in registerButtons)
-                if (btn != null) btn.SetActive(extras);
+                if (btn != null) btn.SetActive(extrasEvolved);
         }
         if (submarine != null)
         {
-            submarine.SetActive(extras);
-            if (extras && teleportSubmarinePoint != null)
+            submarine.SetActive(extrasEvolved);
+            if (extrasEvolved && teleportSubmarinePoint != null)
             {
                 submarine.transform.position = teleportSubmarinePoint.position;
                 submarine.transform.rotation = teleportSubmarinePoint.rotation;
@@ -90,10 +113,10 @@ public class HandleObjects : MonoBehaviour
         int ver = verUnlocked ? Mathf.Clamp(PlayerPrefs.GetInt(GameSettingsKeys.GameVersion, 2), 0, 2) : 2;
 
         if (SeedStuff != null) SeedStuff.SetActive(useSeed);
-        if (Seed_Main != null) Seed_Main.SetActive(useSeed && ver == 2 && !extras);
-        if (Seed_Extra != null) Seed_Extra.SetActive(useSeed && extras);
-        if (Seed_11 != null) Seed_11.SetActive(useSeed && ver == 1 && !extras);
-        if (Seed_10 != null) Seed_10.SetActive(useSeed && ver == 0 && !extras);
+        if (Seed_Main != null) Seed_Main.SetActive(useSeed && ver == 2 && !extrasAny);
+        if (Seed_Extra != null) Seed_Extra.SetActive(useSeed && extrasAny);
+        if (Seed_11 != null) Seed_11.SetActive(useSeed && ver == 1 && !extrasAny);
+        if (Seed_10 != null) Seed_10.SetActive(useSeed && ver == 0 && !extrasAny);
 
         int diff = DifficultyLevel.Current;
         if (AmmoThere != null) AmmoThere.SetActive(diff < 3); // Extreme/Impossible limit extra ammo

@@ -1444,9 +1444,13 @@ namespace Granny3OSP.UI
             string[] presetWords = { "One", "Two", "Three", "Four", "Five", "Six" };
             string presetStr = seed ? $"Seed : {PlayerPrefs.GetInt(GameSettingsKeys.GameSeed, 0)}" : $"Preset : {presetWords[p - 1]}";
 
-            bool extras = GameSettingsKeys.GetBool(GameSettingsKeys.UnlockExtras, false) &&
-                          GameSettingsKeys.GetBool(GameSettingsKeys.ExtrasEnabled, false);
-            string extrasStr = extras ? "Extras : On" : "Extras : Off";
+            int extrasMode = GameSettingsKeys.GetExtrasMode();
+            string extrasStr = extrasMode switch
+            {
+                GameSettingsKeys.ExtrasModeEvolved => "Extras : Evolved",
+                GameSettingsKeys.ExtrasModeEnhanced => "Extras : Enhanced",
+                _ => "Extras : Off"
+            };
 
             SetText(_statDiff, diffStr);
             SetText(_statGranny, grannyStr);

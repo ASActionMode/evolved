@@ -19,6 +19,10 @@ public static class GameSettingsKeys
     public const string GrannyWeapon = "GrannyWP";            // 0=Bat, 1=Slingshot
     public const string NightmareMode = "Nightmare";          // 1=On, 0=Off
     public const string ExtrasEnabled = "Extras";             // 1=On, 0=Off
+    public const string ExtrasMode = "ExtrasMode";            // 0=Off, 1=Evolved, 2=Enhanced
+    public const int ExtrasModeOff = 0;
+    public const int ExtrasModeEvolved = 1;
+    public const int ExtrasModeEnhanced = 2;
     public const string SeedSystemEnabled = "SeedSystem";     // 1=On, 0=Off
     public const string GameSeed = "GameSeed";                // int seed
     public const string RandomSeed = "RandomSeed";            // 1=Random, 0=Custom
@@ -75,6 +79,23 @@ public static class GameSettingsKeys
     public static bool IsNightmareActive()
     {
         return GetBool(UnlockNightmare, false) && GetBool(NightmareMode, false);
+    }
+
+    public static int GetExtrasMode()
+    {
+        if (!GetBool(UnlockExtras, false))
+            return ExtrasModeOff;
+        if (PlayerPrefs.HasKey(ExtrasMode))
+            return Mathf.Clamp(PlayerPrefs.GetInt(ExtrasMode, ExtrasModeOff), ExtrasModeOff, ExtrasModeEnhanced);
+        return GetBool(ExtrasEnabled, false) ? ExtrasModeEvolved : ExtrasModeOff;
+    }
+
+    public static void SetExtrasMode(int mode)
+    {
+        int clamped = Mathf.Clamp(mode, ExtrasModeOff, ExtrasModeEnhanced);
+        PlayerPrefs.SetInt(ExtrasMode, clamped);
+        PlayerPrefs.SetInt(ExtrasEnabled, clamped > ExtrasModeOff ? 1 : 0);
+        PlayerPrefs.Save();
     }
 
     public static bool GetBool(string key, bool defaultValue = false)
