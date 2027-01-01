@@ -68,9 +68,8 @@ public class HandleObjects : MonoBehaviour
 
         if (cellarObject != null)
         {
-            bool enableCellar = !extrasEnhancedOn;
-            cellarObject.SetActive(enableCellar);
-            if (enableCellar && cellarObject.transform.parent != null &&
+            cellarObject.SetActive(true);
+            if (cellarObject.transform.parent != null &&
                 cellarObject.transform.parent.name == "Cellar")
             {
                 cellarObject.transform.parent.gameObject.SetActive(true);
@@ -88,7 +87,11 @@ public class HandleObjects : MonoBehaviour
         if (disabledForExtras != null)
         {
             foreach (var obj in disabledForExtras)
-                if (obj != null) obj.SetActive(!extrasAny);
+            {
+                if (obj == null) continue;
+                bool keepEnabled = obj == gravelPassageObject ? !extrasAny : !extrasEvolved;
+                obj.SetActive(keepEnabled);
+            }
         }
         if (facilityRobot != null) facilityRobot.SetActive(extrasEvolved);
         if (triggerEatRegister != null) triggerEatRegister.SetActive(extrasEvolved);
