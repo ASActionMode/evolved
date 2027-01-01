@@ -235,7 +235,7 @@ public class Days : MonoBehaviour
 
         if (NMStuff != null) NMStuff.SetActive(nm);
         if (NMStuff2 != null) NMStuff2.SetActive(nm);
-        if (nm && NMStuff != null) NightmareFogController.EnsureNightmareFogs(NMStuff);
+        if (NMStuff != null) NightmareFogController.EnsureNightmareFogs(NMStuff, nm);
 
         if (nm)
         {

@@ -16,7 +16,7 @@ Material:
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 2970
+  m_CustomRenderQueue: 3000
   stringTagMap:
     RenderType: Transparent
   disabledShaderPasses: []
@@ -30,28 +30,22 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _CloudCoverage: 0.24
-    - _CloudScale: 1.45
-    - _Cull: 1
-    - _DensityContrast: 1.15
-    - _FloorFadeRange: 5
-    - _HorizonFlatten: 0.26
-    - _HorizonGlowStrength: 0.78
-    - _MaxCameraDistance: 76
-    - _MinWorldY: -20
-    - _Opacity: 0.82
-    - _SceneFogInfluence: 0
-    - _SelfShadowStrength: 0.78
-    - _SoftIntersectionDist: 4
-    - _SwirlSpeed: 0.2
-    - _SwirlStrength: 0.26
+    - _Contrast: 1.05
+    - _Coverage: 0.26
+    - _Cull: 0
+    - _FarFadeEnd: 78
+    - _FarFadeStart: 38
+    - _NearFadeEnd: 6
+    - _NearFadeStart: 2.2
+    - _Opacity: 0.26
+    - _SceneFogInfluence: 0.3
+    - _SoftIntersectionDist: 2
     m_Colors:
-    - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _DriftSpeed: {r: 0.022, g: 0.014, b: -0.016, a: 0.019}
-    - _HighlightColor: {r: 0.66, g: 0.018, b: 0.018, a: 1}
-    - _HorizonTint: {r: 0.68, g: 0.018, b: 0.015, a: 1}
-    - _MidColor: {r: 0.36, g: 0.008, b: 0.008, a: 1}
-    - _ShadowColor: {r: 0.055, g: 0.002, b: 0.003, a: 1}
+    - _Color: {r: 0.56, g: 0.15, b: 0.15, a: 1}
+    - _DriftSpeed: {r: 0.014, g: 0.022, b: -0.01, a: 0.032}
+    - _TileScaleA: {r: 1.15, g: 0.85, b: 0, a: 0}
+    - _TileScaleB: {r: 1.85, g: 1.35, b: 0, a: 0}
+    - _Tint: {r: 0.32, g: 0.075, b: 0.075, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &4525747206932928342

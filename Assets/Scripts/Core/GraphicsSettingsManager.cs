@@ -222,15 +222,22 @@ public static class GraphicsSettingsManager
         int sceneHandle = SceneManager.GetActiveScene().handle;
         if (!_fogSnapshots.TryGetValue(sceneHandle, out var fogSnap))
         {
+            bool looksLikeBakedNightmareFog =
+                RenderSettings.fog &&
+                RenderSettings.fogMode == FogMode.ExponentialSquared &&
+                RenderSettings.fogColor.r <= 0.14f &&
+                RenderSettings.fogColor.g <= 0.04f &&
+                RenderSettings.fogDensity >= 0.02f;
+
             fogSnap = new SceneFogSnapshot
             {
-                Fog = RenderSettings.fog,
+                Fog = looksLikeBakedNightmareFog ? false : RenderSettings.fog,
                 FogMode = RenderSettings.fogMode,
-                FogColor = RenderSettings.fogColor,
-                FogDensity = RenderSettings.fogDensity,
+                FogColor = looksLikeBakedNightmareFog ? new Color(0.5f, 0.5f, 0.5f, 1f) : RenderSettings.fogColor,
+                FogDensity = looksLikeBakedNightmareFog ? 0.01f : RenderSettings.fogDensity,
                 FogStartDistance = RenderSettings.fogStartDistance,
                 FogEndDistance = RenderSettings.fogEndDistance,
-                ReflectionIntensity = RenderSettings.reflectionIntensity
+                ReflectionIntensity = looksLikeBakedNightmareFog ? 1f : RenderSettings.reflectionIntensity
             };
             _fogSnapshots[sceneHandle] = fogSnap;
         }
@@ -269,8 +276,8 @@ public static class GraphicsSettingsManager
             bool isMenu = string.Equals(SceneManager.GetActiveScene().name, "Menu", System.StringComparison.OrdinalIgnoreCase);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = new Color(0.035f, 0.008f, 0.010f, 1f);
-            RenderSettings.fogDensity = isMenu ? 0.034f : 0.055f;
+            RenderSettings.fogColor = new Color(0.11f, 0.025f, 0.025f, 1f);
+            RenderSettings.fogDensity = isMenu ? 0.016f : 0.022f;
             RenderSettings.reflectionIntensity = 0.28f;
         }
         else

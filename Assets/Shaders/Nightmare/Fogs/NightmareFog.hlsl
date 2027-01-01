@@ -1,147 +1,76 @@
 #ifndef GRANNY3OSP_NIGHTMARE_FOG_INCLUDED
 #define GRANNY3OSP_NIGHTMARE_FOG_INCLUDED
 
-float NightmareHash21(float2 p)
+// Builds a camera-facing vertical Y-billboard from a Unity Plane (-5..+5 local XZ).
+float3 ComputeVerticalMistBillboardPos(
+    float3 positionOS,
+    float3 originWS,
+    float3 axisRightWS,
+    float3 axisForwardWS,
+    float3 cameraPos)
 {
-    p = frac(p * float2(127.1, 311.7));
-    p += dot(p, p + 34.23);
-    return frac(p.x * p.y);
+    float scaleX = length(axisRightWS);
+    float scaleY = length(axisForwardWS);
+
+    float3 toCamXZ = cameraPos - originWS;
+    toCamXZ.y = 0.0;
+    float distXZ = length(toCamXZ);
+    float3 viewForwardXZ = (distXZ > 0.0001) ? (toCamXZ / distXZ) : float3(0.0, 0.0, 1.0);
+    float3 billboardRightWS = float3(viewForwardXZ.z, 0.0, -viewForwardXZ.x);
+
+    return originWS
+        + billboardRightWS * (positionOS.x * scaleX)
+        + float3(0.0, 1.0, 0.0) * (positionOS.z * scaleY);
 }
 
-float NightmareNoise2D(float2 p)
-{
-    float2 i = floor(p);
-    float2 f = frac(p);
-    float2 u = f * f * (3.0 - 2.0 * f);
-
-    float a = NightmareHash21(i);
-    float b = NightmareHash21(i + float2(1.0, 0.0));
-    float c = NightmareHash21(i + float2(0.0, 1.0));
-    float d = NightmareHash21(i + float2(1.0, 1.0));
-
-    return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
-}
-
-float NightmareFbm4(float2 p)
-{
-    float sum = 0.0;
-    float amp = 0.52;
-
-    [unroll]
-    for (int i = 0; i < 4; ++i)
-    {
-        sum += amp * NightmareNoise2D(p);
-        p = float2(p.x * 1.64 - p.y * 1.16, p.x * 1.16 + p.y * 1.64) + float2(7.3, 13.7);
-        amp *= 0.5;
-    }
-
-    return sum;
-}
-
-// Clamps dome vertices inside camera far clip so distant walls never slice the sky sphere.
-float3 ClampNightmareDomePosition(float3 worldPos, float3 cameraPos, float maxCameraDistance)
-{
-    float3 offset = worldPos - cameraPos;
-    float dist = length(offset);
-    if (dist > maxCameraDistance && dist > 0.0001)
-    {
-        worldPos = cameraPos + (offset / dist) * maxCameraDistance;
-    }
-    return worldPos;
-}
-
-// Raymarches multi-slice volumetric clouds along view ray direction without physical motion.
-half4 EvaluateVolumetricNightmareSky(
+// Fast 2-sample vertical morning mist rising and drifting gently inside the curtain shader.
+half2 EvaluateNightmareVerticalMist(
     TEXTURE2D_PARAM(noiseTex, samplerNoise),
-    float3 viewDirWS,
+    float2 curtainUV,
+    float3 originWS,
     float timeSec,
-    float horizonFlatten,
-    float cloudScale,
+    float2 tileScaleA,
+    float2 tileScaleB,
     float4 driftSpeed,
-    float swirlSpeed,
-    float swirlStrength,
-    half cloudCoverage,
-    half densityContrast,
-    half selfShadowStrength,
-    half3 highlightColor,
-    half3 midColor,
-    half3 shadowColor,
-    half3 horizonTint,
-    half horizonGlowStrength,
-    half overallOpacity)
+    half coverage,
+    half contrast)
 {
-    float up = max(viewDirWS.y, 0.0);
-    float2 skyBaseUV = viewDirWS.xz / (up + max(horizonFlatten, 0.05));
+    // Seed each of the 9 fog curtains uniquely by world origin XZ.
+    float2 seed = originWS.xz * 0.037 + float2(originWS.y * 0.053, -originWS.y * 0.041);
 
-    float2 flowA = driftSpeed.xy * timeSec;
-    float2 flowB = driftSpeed.zw * timeSec;
-    float warpT = timeSec * swirlSpeed;
+    // Negative Y drift makes cloud wisps visibly rise upward along the vertical curtain.
+    float2 uvA = curtainUV * tileScaleA + seed + float2(driftSpeed.x, -abs(driftSpeed.y)) * timeSec;
+    float2 uvB = curtainUV * tileScaleB - seed * 1.35 + float2(driftSpeed.z, -abs(driftSpeed.w)) * timeSec;
 
-    half3 accumColor = half3(0.0h, 0.0h, 0.0h);
-    half accumAlpha = 0.0h;
-    half transmittance = 1.0h;
+    half texA = SAMPLE_TEXTURE2D(noiseTex, samplerNoise, uvA).r;
+    half texB = SAMPLE_TEXTURE2D(noiseTex, samplerNoise, uvB).r;
+    half mist = saturate(texA * 0.58h + texB * 0.42h);
 
-    const int SLICE_COUNT = 5;
-    [unroll]
-    for (int i = 0; i < SLICE_COUNT; ++i)
-    {
-        float sliceFrac = (float)i / (float)(SLICE_COUNT - 1);
-        float sliceScale = cloudScale * (1.0 + sliceFrac * 0.42);
-        float2 sliceShift = float2(i * 0.37, i * -0.29);
+    half shaped = smoothstep(coverage, 0.96h, mist);
+    half density = pow(max(shaped, 0.0001h), contrast);
 
-        float2 p = skyBaseUV * sliceScale + flowA * (1.0 + sliceFrac * 0.35) + sliceShift;
-
-        float2 warp = float2(
-            NightmareFbm4(p * 1.15 + float2(warpT * 0.28, -warpT * 0.21)) - 0.5,
-            NightmareFbm4(p * 1.15 + float2(-warpT * 0.23, warpT * 0.31) + float2(4.7, 8.9)) - 0.5);
-        p += warp * swirlStrength;
-
-        half texN = SAMPLE_TEXTURE2D(noiseTex, samplerNoise, p * 0.55 + flowB * 0.5).r;
-        half procN = (half)NightmareFbm4(p * 1.35);
-        half rawCloud = saturate(texN * 0.42h + procN * 0.68h);
-
-        // Directional self-shadowing sample offset toward the upper-dark zenith so cloud bellies brood.
-        half shadowSample = (half)NightmareFbm4(p * 1.35 + float2(0.18, 0.22));
-        half lightMask = saturate((rawCloud - shadowSample * selfShadowStrength) * 1.55h + (1.0h - sliceFrac) * 0.32h);
-
-        half sliceDensity = smoothstep(cloudCoverage, 0.96h, rawCloud);
-        sliceDensity = saturate(pow(max(sliceDensity, 0.0001h), densityContrast));
-
-        // Slightly soften near horizon so glowing lower crimson mist stays seamless above walls.
-        half sliceAlpha = sliceDensity * lerp(0.28h, 0.44h, (half)(1.0 - sliceFrac));
-
-        half3 sliceLit = lerp(shadowColor, midColor, smoothstep(0.08h, 0.52h, lightMask));
-        sliceLit = lerp(sliceLit, highlightColor, smoothstep(0.42h, 0.92h, lightMask));
-
-        accumColor += transmittance * sliceLit * sliceAlpha;
-        accumAlpha += transmittance * sliceAlpha;
-        transmittance *= (1.0h - sliceAlpha);
-    }
-
-    half3 finalCol = (accumAlpha > 0.001h) ? (accumColor / accumAlpha) : midColor;
-
-    // Add deep blood-crimson atmospheric horizon glow just above the brick walls and roofline.
-    half horizonBand = pow(1.0h - saturate((half)up * 2.4h), 1.75h);
-    finalCol = lerp(finalCol, horizonTint, saturate(horizonBand * horizonGlowStrength));
-
-    // Blend smooth horizon mist alpha with upper volumetric cloud alpha while remaining translucent.
-    half finalAlpha = saturate(max(accumAlpha, horizonBand * 0.72h) * overallOpacity);
-    return half4(finalCol, finalAlpha);
+    return half2(density, mist);
 }
 
-half ComputeNightmareDomeFade(
-    float worldPosY,
-    float minWorldY,
-    float floorFadeRange,
-    float3 viewDirWS,
+half ComputeVerticalMistFade(
+    float2 curtainUV,
     float eyeDepth,
     float rawSceneDepth,
     float4 zBufferParams,
-    half softIntersectionDist)
+    half softIntersectionDist,
+    half nearFadeStart,
+    half nearFadeEnd,
+    half farFadeStart,
+    half farFadeEnd)
 {
-    half airFloorFade = (half)saturate((worldPosY - minWorldY) / max(floorFadeRange, 0.01));
-    half belowHorizonFade = smoothstep(-0.14h, 0.03h, (half)viewDirWS.y);
-    half baseFade = airFloorFade * belowHorizonFade;
+    half hFade = smoothstep(0.0h, 0.28h, (half)curtainUV.x) * (1.0h - smoothstep(0.72h, 1.0h, (half)curtainUV.x));
+    half vBottom = smoothstep(0.02h, 0.34h, (half)curtainUV.y);
+    half vTop = 1.0h - smoothstep(0.62h, 1.0h, (half)curtainUV.y);
+    half curtainMask = hFade * vBottom * vTop;
+
+    half nearFade = smoothstep(nearFadeStart, max(nearFadeEnd, nearFadeStart + 0.01h), (half)eyeDepth);
+    half farFade = 1.0h - smoothstep(farFadeStart, max(farFadeEnd, farFadeStart + 0.1h), (half)eyeDepth);
+    half baseFade = curtainMask * nearFade * farFade;
 
     if (abs(rawSceneDepth - UNITY_RAW_FAR_CLIP_VALUE) < 1e-6)
     {

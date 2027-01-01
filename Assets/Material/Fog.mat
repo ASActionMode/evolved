@@ -36,8 +36,8 @@ Material:
     m_Floats:
     - _Alpha: 0.02
     - _Contrast: 1.25
-    - _DistortRotationSpeed: 0.34
-    - _DistortSpeed: 0.197
+    - _DistortRotationSpeed: 0.2
+    - _DistortSpeed: 0.12
     - _FarFadeEnd: 68
     - _FarFadeStart: 24
     - _FogDistance: 1
@@ -50,13 +50,13 @@ Material:
     - _Opacity: 0.42
     - _Period: 3
     - _SecondaryScale: 0.068
-    - _Speed2X: -0.015
-    - _Speed2Y: 0.019
-    - _SpeedX: 0.022
-    - _SpeedY: 0.014
+    - _Speed2X: -0.009
+    - _Speed2Y: 0.011
+    - _SpeedX: 0.013
+    - _SpeedY: 0.008
     - _UseWorldSpace: 1
     - _VertexWaveAmp: 0.035
-    - _VertexWaveSpeed: 0.65
+    - _VertexWaveSpeed: 0.4
     - _WorldScale: 0.042
     m_Colors:
     - _Color: {r: 0.78, g: 0.82, b: 0.86, a: 1}

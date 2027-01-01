@@ -3,36 +3,28 @@ Shader "Granny3OSP/NightmareFog"
     Properties
     {
         [Header(Textures)]
-        [MainTexture] _NoiseTex ("Swirling Cloud Texture", 2D) = "white" {}
+        [MainTexture] _NoiseTex ("Vertical Mist Texture", 2D) = "white" {}
 
-        [Header(Crimson and Shadow Palette)]
-        [MainColor] _Color ("Primary Tint", Color) = (1, 1, 1, 1)
-        _HighlightColor ("Crimson Highlight Color", Color) = (0.66, 0.018, 0.018, 1)
-        _MidColor ("Deep Blood Midtone", Color) = (0.36, 0.008, 0.008, 1)
-        _ShadowColor ("Soot Shadow Color", Color) = (0.055, 0.002, 0.003, 1)
-        _HorizonTint ("Horizon Crimson Glow", Color) = (0.68, 0.018, 0.015, 1)
-        _HorizonGlowStrength ("Horizon Glow Strength", Range(0, 1.5)) = 0.78
+        [Header(Morning Red Mist Palette)]
+        [MainColor] _Color ("Mist Highlight Color", Color) = (0.56, 0.15, 0.15, 1)
+        _Tint ("Mist Shadow Tint", Color) = (0.32, 0.075, 0.075, 1)
+        _Opacity ("Overall Opacity", Range(0, 1)) = 0.26
+        _Coverage ("Open Patch Threshold", Range(0, 0.8)) = 0.26
+        _Contrast ("Wisp Contrast", Range(0.3, 2.5)) = 1.05
 
-        [Header(Volumetric Density and Transparency)]
-        _Opacity ("Overall Opacity", Range(0, 1.5)) = 0.82
-        _CloudCoverage ("Cloud Coverage Threshold", Range(0, 0.8)) = 0.24
-        _DensityContrast ("Cloud Contrast", Range(0.3, 3)) = 1.15
-        _SelfShadowStrength ("Self Shadow Depth", Range(0, 1.5)) = 0.78
+        [Header(Vertical Curtain Tiling and Rise)]
+        _TileScaleA ("Primary Curtain Tiling (XY)", Vector) = (1.15, 0.85, 0, 0)
+        _TileScaleB ("Secondary Curtain Tiling (XY)", Vector) = (1.85, 1.35, 0, 0)
+        _DriftSpeed ("Drift X and Rise Y (XY Primary, ZW Secondary)", Vector) = (0.014, 0.022, -0.010, 0.032)
 
-        [Header(Internal Shader Drift and Swirl)]
-        _HorizonFlatten ("Horizon Curvature Flatten", Range(0.05, 1.2)) = 0.26
-        _CloudScale ("Cloud Pattern Scale", Float) = 1.45
-        _DriftSpeed ("Cloud Drift (XY Primary, ZW Secondary)", Vector) = (0.022, 0.014, -0.016, 0.019)
-        _SwirlSpeed ("Internal Swirl Speed", Range(0, 2)) = 0.20
-        _SwirlStrength ("Internal Swirl Distortion", Range(0, 1)) = 0.26
-
-        [Header(Dome Bounds and Soft Fading)]
-        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull Mode", Float) = 1
-        _MaxCameraDistance ("Max Camera Distance Clamp", Float) = 76.0
-        _MinWorldY ("Air Floor Fade Height Y", Float) = -20.0
-        _FloorFadeRange ("Air Floor Fade Softness", Range(0.5, 25)) = 5.0
-        _SoftIntersectionDist ("Soft Scene Intersection", Range(0.1, 15)) = 4.0
-        _SceneFogInfluence ("URP Scene Fog Influence", Range(0, 1)) = 0.0
+        [Header(Soft Depth and Distance Fading)]
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull Mode", Float) = 0
+        _SoftIntersectionDist ("Soft Geometry Intersection", Range(0.05, 8)) = 2.0
+        _NearFadeStart ("Near Fade Start", Range(0, 8)) = 2.2
+        _NearFadeEnd ("Near Fade End", Range(0.5, 15)) = 6.0
+        _FarFadeStart ("Far Fade Start", Range(5, 80)) = 38.0
+        _FarFadeEnd ("Far Fade End", Range(10, 120)) = 78.0
+        _SceneFogInfluence ("URP Scene Fog Influence", Range(0, 1)) = 0.30
     }
 
     SubShader
@@ -41,14 +33,14 @@ Shader "Granny3OSP/NightmareFog"
         {
             "RenderPipeline" = "UniversalPipeline"
             "RenderType" = "Transparent"
-            "Queue" = "Transparent-30"
+            "Queue" = "Transparent"
             "IgnoreProjector" = "True"
         }
-        LOD 200
+        LOD 150
 
         Pass
         {
-            Name "NightmareVolumetricFogForward"
+            Name "NightmareVerticalFogForward"
             Tags { "LightMode" = "UniversalForward" }
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
@@ -70,24 +62,18 @@ Shader "Granny3OSP/NightmareFog"
             CBUFFER_START(UnityPerMaterial)
                 float4 _NoiseTex_ST;
                 half4 _Color;
-                half4 _HighlightColor;
-                half4 _MidColor;
-                half4 _ShadowColor;
-                half4 _HorizonTint;
-                half _HorizonGlowStrength;
+                half4 _Tint;
                 half _Opacity;
-                half _CloudCoverage;
-                half _DensityContrast;
-                half _SelfShadowStrength;
-                float _HorizonFlatten;
-                float _CloudScale;
+                half _Coverage;
+                half _Contrast;
+                float4 _TileScaleA;
+                float4 _TileScaleB;
                 float4 _DriftSpeed;
-                float _SwirlSpeed;
-                float _SwirlStrength;
-                float _MaxCameraDistance;
-                float _MinWorldY;
-                float _FloorFadeRange;
                 half _SoftIntersectionDist;
+                half _NearFadeStart;
+                half _NearFadeEnd;
+                half _FarFadeStart;
+                half _FarFadeEnd;
                 half _SceneFogInfluence;
             CBUFFER_END
 
@@ -100,9 +86,10 @@ Shader "Granny3OSP/NightmareFog"
             struct Varyings
             {
                 float4 positionHCS : SV_POSITION;
-                float3 positionWS : TEXCOORD0;
-                float eyeDepth : TEXCOORD1;
-                float fogFactor : TEXCOORD2;
+                float2 curtainUV : TEXCOORD0;
+                float3 originWS : TEXCOORD1;
+                float eyeDepth : TEXCOORD2;
+                float fogFactor : TEXCOORD3;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -114,10 +101,19 @@ Shader "Granny3OSP/NightmareFog"
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
-                float3 worldPos = TransformObjectToWorld(input.positionOS.xyz);
-                worldPos = ClampNightmareDomePosition(worldPos, _WorldSpaceCameraPos, _MaxCameraDistance);
+                float3 originWS = TransformObjectToWorld(float3(0.0, 0.0, 0.0));
+                float3 axisRightWS = TransformObjectToWorld(float3(1.0, 0.0, 0.0)) - originWS;
+                float3 axisForwardWS = TransformObjectToWorld(float3(0.0, 0.0, 1.0)) - originWS;
 
-                output.positionWS = worldPos;
+                float3 worldPos = ComputeVerticalMistBillboardPos(
+                    input.positionOS.xyz,
+                    originWS,
+                    axisRightWS,
+                    axisForwardWS,
+                    _WorldSpaceCameraPos);
+
+                output.originWS = originWS;
+                output.curtainUV = input.positionOS.xz * 0.1 + 0.5;
                 output.positionHCS = TransformWorldToHClip(worldPos);
 
                 float3 viewPos = TransformWorldToView(worldPos);
@@ -131,49 +127,40 @@ Shader "Granny3OSP/NightmareFog"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
-                float3 viewDirWS = normalize(input.positionWS - _WorldSpaceCameraPos);
-
-                half4 skyCloud = EvaluateVolumetricNightmareSky(
+                half2 mistData = EvaluateNightmareVerticalMist(
                     TEXTURE2D_ARGS(_NoiseTex, sampler_NoiseTex),
-                    viewDirWS,
+                    input.curtainUV,
+                    input.originWS,
                     _Time.y,
-                    _HorizonFlatten,
-                    _CloudScale,
+                    _TileScaleA.xy,
+                    _TileScaleB.xy,
                     _DriftSpeed,
-                    _SwirlSpeed,
-                    _SwirlStrength,
-                    _CloudCoverage,
-                    _DensityContrast,
-                    _SelfShadowStrength,
-                    _HighlightColor.rgb,
-                    _MidColor.rgb,
-                    _ShadowColor.rgb,
-                    _HorizonTint.rgb,
-                    _HorizonGlowStrength,
-                    _Opacity);
+                    _Coverage,
+                    _Contrast);
 
                 float2 screenUV = GetNormalizedScreenSpaceUV(input.positionHCS);
                 float rawDepth = SampleSceneDepth(screenUV);
-                half fade = ComputeNightmareDomeFade(
-                    input.positionWS.y,
-                    _MinWorldY,
-                    _FloorFadeRange,
-                    viewDirWS,
+                half fade = ComputeVerticalMistFade(
+                    input.curtainUV,
                     input.eyeDepth,
                     rawDepth,
                     _ZBufferParams,
-                    _SoftIntersectionDist);
+                    _SoftIntersectionDist,
+                    _NearFadeStart,
+                    _NearFadeEnd,
+                    _FarFadeStart,
+                    _FarFadeEnd);
 
-                half3 col = skyCloud.rgb * _Color.rgb;
-                half alpha = saturate(skyCloud.a * _Color.a * fade);
+                half3 fogCol = lerp(_Tint.rgb, _Color.rgb, mistData.y);
+                half alpha = saturate(mistData.x * _Opacity * _Color.a * fade);
 
                 if (_SceneFogInfluence > 0.001h)
                 {
-                    half3 fogged = MixFog(col, input.fogFactor);
-                    col = lerp(col, fogged, _SceneFogInfluence);
+                    half3 fogged = MixFog(fogCol, input.fogFactor);
+                    fogCol = lerp(fogCol, fogged, _SceneFogInfluence);
                 }
 
-                return half4(col, alpha);
+                return half4(fogCol, alpha);
             }
             ENDHLSL
         }

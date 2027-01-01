@@ -12,10 +12,10 @@ using UnityEngine.Rendering.Universal;
 public class GroundFogController : MonoBehaviour
 {
     [Header("Wind & Animation")]
-    [SerializeField] private Vector2 primaryGustAmplitude = new Vector2(0.014f, 0.009f);
-    [SerializeField] private Vector2 secondaryGustAmplitude = new Vector2(-0.010f, 0.012f);
-    [SerializeField] private float gustFrequency = 0.28f;
-    [SerializeField] private float nightmareSpeedMultiplier = 1.35f;
+    [SerializeField] private Vector2 primaryGustAmplitude = new Vector2(0.008f, 0.005f);
+    [SerializeField] private Vector2 secondaryGustAmplitude = new Vector2(-0.006f, 0.007f);
+    [SerializeField] private float gustFrequency = 0.18f;
+    [SerializeField] private float nightmareSpeedMultiplier = 1.20f;
 
     [Header("Materials")]
     [SerializeField] private Material normalFogMaterial;
